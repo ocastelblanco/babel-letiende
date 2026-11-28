@@ -74,3 +74,15 @@ comparar-evals.mjs resumenes/<corrida>.json         línea base (linea-base.json
 - Tolerancias opcionales: `--tolerancia-categoria 0.15`, `--tolerancia-global 0.05`, `--max-errores 0.1`, `--permitir-casos-distintos`.
 - Códigos de salida: 0 pasa, 1 falla, 2 uso o archivo inválido.
 
+
+## Comparaciones fuera de la suite
+
+`asistente-ia/evals/comparaciones/` guarda casos que **no** son parte de la suite ni de la línea base (si lo fueran, los ids dejarían de coincidir y la compuerta fallaría). Se corren con `--casos-archivo`:
+
+```bash
+EVALS_CLAVE=production node asistente-ia/scripts/ejecutar-evals.mjs --prompt v3,v4,v5 \
+  --casos-archivo asistente-ia/evals/comparaciones/politicas-herramienta.json --repeticiones 5 --rpm 60
+node asistente-ia/scripts/resumir-politicas.mjs asistente-ia/evals/resultados/<corrida>.jsonl
+```
+
+`politicas-herramienta.json` (15 preguntas) mide si las políticas rinden igual detrás de la herramienta `consultar_politicas` (`politicas: herramienta` en el encabezado del prompt, v2 y v3) que en el contexto (v4 y v5). Resultado y límites: [bitácora 06 §8](../bitacora/06-evaluacion.md).

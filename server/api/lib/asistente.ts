@@ -325,7 +325,7 @@ export function mensajesParaModelo(
   mensajes: MensajeConversacion[],
   libros: LibroParaModelo[],
   ahoraMs: number = Date.now(),
-  politicas: { tema: string; texto: string }[] = [],
+  politicas: { tema: string; texto: string }[] | null = [],
   recomendadosAntes: { bookId: string; titulo: string; autor: string }[] = [],
 ): MensajeConversacion[] {
   const ultimo = mensajes.length - 1;
@@ -340,7 +340,7 @@ export function mensajesParaModelo(
     posicion === ultimo
       ? {
           rol: mensaje.rol,
-          texto: `${fecha}\n\nPOLITICAS_DE_LA_LIBRERIA:\n${JSON.stringify(politicas)}\n\nLIBROS_DISPONIBLES:\n${JSON.stringify(libros)}${bloqueRecomendadosAntes}\n\nMENSAJE_DE_LA_PERSONA:\n${mensaje.texto}`,
+          texto: `${fecha}\n\n${politicas === null ? '' : `POLITICAS_DE_LA_LIBRERIA:\n${JSON.stringify(politicas)}\n\n`}LIBROS_DISPONIBLES:\n${JSON.stringify(libros)}${bloqueRecomendadosAntes}\n\nMENSAJE_DE_LA_PERSONA:\n${mensaje.texto}`,
         }
       : mensaje,
   );
@@ -698,6 +698,11 @@ export interface PromptAsistente {
   instrucciones: string;
   /** El prompt está escrito para usar herramientas (encabezado `herramientas: true`). Las versiones sin ese dato no las usan. */
   herramientas: boolean;
+  /**
+   * Dónde viven las políticas de la librería: `contexto` (bloque `POLITICAS_DE_LA_LIBRERIA`, el valor por defecto y el de
+   * producción desde v4) o `herramienta` (`consultar_politicas`, v2 y v3: solo para medirlas en la Fase 4c).
+   */
+  politicas: 'contexto' | 'herramienta';
 }
 
 const prompts = new Map<string, PromptAsistente>();
@@ -747,6 +752,7 @@ export function cargarPrompt(
     motivo: campos[3] as string,
     instrucciones,
     herramientas: encabezado.get('herramientas') === 'true',
+    politicas: encabezado.get('politicas') === 'herramienta' ? 'herramienta' : 'contexto',
   };
   prompts.set(clave, prompt);
   return prompt;

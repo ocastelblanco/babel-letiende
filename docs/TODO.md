@@ -654,9 +654,15 @@ Rama `feature/evals-compuerta`. Bitácora 06 §7.
 - [x] Workflow manual `asistente-evals-compuerta.yml`: compara dos archivos en git, sin secretos ni cuota.
 - [ ] Tras el despliegue: correr el workflow con `asistente-ia/evals/resumenes/20261124-1020-v5.json` (la línea base contra sí misma debe pasar).
 
-## Tarea 20 — Fase 4c, parte 2: políticas como herramienta o como contexto (`T-0043`) — pendiente
+## Tarea 20 — Fase 4c, parte 2: políticas como herramienta o como contexto (`T-0043`) — IMPLEMENTADA, PR abierto (2026-11-28)
 
-`consultar_politicas` detrás de una opción del encabezado del prompt, unas 15 preguntas de políticas con repeticiones, contra v3 (herramienta) y v4 (contexto). Detalle en `asistente-ia/PLAN.md`, Fase 4, `T-0043`. Usa cuota de Gemini: va después de la compuerta y con la clave de pago.
+Rama `feature/evals-politicas-herramienta`. Detalle en `asistente-ia/bitacora/06-evaluacion.md` §8.
+
+- [x] `consultar_politicas` vuelve al código detrás del encabezado del prompt `politicas: herramienta` (por defecto `contexto`; v2 y v3 la llevan, sus instrucciones no cambian). Sin la opción, la herramienta «no existe» para el modelo y producción no cambia.
+- [x] 15 preguntas de políticas (`asistente-ia/evals/comparaciones/politicas-herramienta.json`, fuera de la suite para no mover la línea base), ejecutor con `--casos-archivo` y `resumir-politicas.mjs` (acierto, alucinación, omisión, latencia, tokens).
+- [x] Corrida con la clave de pago: v3, v4 y v5, 15 casos × 5 repeticiones. v3 (herramienta) 48 % de acierto y omitió la herramienta en el 49 %; v4 96 %; v5 100 %. Se confirma `contexto`.
+- [x] El workflow de la compuerta acepta el nombre del resumen sin la ruta.
+- [ ] Verificación del usuario: revisar la bitácora §8 (sobre todo «Lo que esto no demuestra») y fusionar.
 
 ## Hotfix — Ficha pública sin datos internos — COMPLETO (PR #153 fusionado; verificado en `staging` y en producción el 2026-11-17)
 

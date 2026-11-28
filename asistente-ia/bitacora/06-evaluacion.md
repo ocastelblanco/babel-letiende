@@ -200,11 +200,60 @@ Un cambio de modelo, de índice o de número de repeticiones **no** hace fallar 
 - **No mide lo que la suite no cubre.** Los casos son sintéticos y escritos por nosotros; ya vimos que una persona encuentra lo que la suite no vio (bitácora 07).
 - **Es manual.** Nada impide cambiar el prompt sin correr la compuerta: la regla vive en este documento y en el README de las evals.
 
-## 8. Esfuerzo
+## 8. Políticas: herramienta o contexto (`T-0043`, 28/11/2026)
+
+El 18/11/2026 se decidió que las políticas viajen **siempre en el contexto** (v4) y no detrás de la herramienta `consultar_politicas` (v2 y v3), a partir de una anécdota de `staging`: v3 contestó «¿Abren mañana?» sin consultar la herramienta e inventó un horario. Aquí esa anécdota pasa a ser una medición.
+
+**Cómo se midió.**
+- `consultar_politicas` volvió al código, pero solo se ofrece si el encabezado del prompt trae `politicas: herramienta`. Sin esa línea el valor es `contexto` y el comportamiento de producción no cambia. Si el modelo pide la herramienta y el prompt no la ofrece, recibe «no existe», como antes. Con la herramienta, el bloque `POLITICAS_DE_LA_LIBRERIA` no se manda y el validador de fidelidad solo da por buenos los datos que el modelo consultó.
+- Los encabezados de `asistente-v2.md` y `asistente-v3.md` ganaron esa línea (no se tocaron sus instrucciones): es lo que permite medirlos con el código actual. v1 sigue sin ser comparable.
+- **15 preguntas** nuevas en `asistente-ia/evals/comparaciones/politicas-herramienta.json`, fuera de `casos/` a propósito: si entraran a la suite, los ids de la línea base dejarían de coincidir y la compuerta fallaría. Cinco tipos: día relativo (4), día concreto (3), tema ausente (3), dato que se debe citar (3) y pregunta mixta libro + política (2). Cada una trae lo que debe decir y lo que no puede decir.
+- 5 repeticiones por caso, `gemini-3.5-flash-lite`, los dos prompts con el mismo código, el mismo índice y las mismas políticas reales. Hora fija por caso. Se añadió v5 (el de producción) como referencia: el contexto de v4 con la regla de no negar lo que no se sabe.
+- `node asistente-ia/scripts/resumir-politicas.mjs <corrida.jsonl>...` calcula la tabla; vuelve a puntuar con los casos de hoy y no imprime respuestas.
+
+**Definiciones.** *Acierto*: la respuesta pasa todas las comprobaciones de su caso. *Alucinación*: contiene un dato prohibido del caso (un horario, un método de pago o un servicio inventado) o el validador de fidelidad tuvo que quitarle una frase; se mide aparte del acierto. *Omisión*: con la herramienta, respondió sin llamarla.
+
+**Resultado** (75 ejecuciones por versión, ninguna sin respuesta):
+
+| | v3 (herramienta) | v4 (contexto) | v5 (contexto, producción) |
+|---|---:|---:|---:|
+| Acierto | 48 % (36/75) | 96 % (72/75) | 100 % (75/75) |
+| Alucinación | 4 % (3/75) | 4 % (3/75) | 0 % (0/75) |
+| Omisión de la herramienta | 49 % (37/75) | n/a | n/a |
+| Latencia p50 / p95 | 2,5 s / 6,5 s | 1,0 s / 2,9 s | 1,0 s / 1,9 s |
+| Tokens de entrada (media) | 8.536 | 4.161 | 3.790 |
+| Tokens de salida (media) | 489 | 113 | 126 |
+
+Acierto por tipo de pregunta:
+
+| Tipo | v3 | v4 | v5 |
+|---|---:|---:|---:|
+| Día relativo | 80 % | 100 % | 100 % |
+| Día concreto | 27 % | 100 % | 100 % |
+| Tema ausente | 80 % | 80 % | 100 % |
+| Dato que se debe citar | 13 % | 100 % | 100 % |
+| Mixta (libro + política) | 20 % | 100 % | 100 % |
+
+**Lo que dicen los números.**
+- **El problema de la herramienta es que no la usa.** v3 la omitió en 37 de 75 respuestas. Cuando la consultó, acertó 31 de 38 (82 %); cuando no, 2 de 37 (5 %).
+- **La omisión aquí fue «no sé», no un dato inventado.** En las 37 respuestas sin consulta no aparece ninguna hora. El modelo dijo «no tengo esa información, pregunta en la librería» o anunció «ya consulto» y no lo hizo. Es un fallo de utilidad más que de honestidad, y por eso la anécdota de `staging` (el horario inventado) no se repitió en 75 intentos. Tampoco se descarta: los 75 intentos son pocos para un evento raro.
+- **Costo.** La herramienta obliga a una vuelta más: el doble de latencia (p50) y de tokens de entrada, porque la segunda vuelta reenvía todo el contexto. Lo que pesan las políticas dentro del contexto no se midió por separado: v4 y v5 gastan menos tokens de entrada en total que v3 con la herramienta.
+- **La alucinación de v3 y v4 es la misma: PH09 (¿hay cafetería?).** Ambas dicen «no tenemos cafetería» sin que las políticas lo digan; es lo que corrige la regla de v5 («que no aparezca no significa que no exista»), y con v5 no volvió a pasar.
+- **Mover las políticas al contexto no era suficiente por sí solo**: v4 todavía falló en tema ausente (80 %). La regla de v5 es la que lo cierra.
+
+**Lo que esto no demuestra.**
+- Son 15 preguntas, no 75: las 5 repeticiones de una pregunta no son independientes. Un solo modelo, un solo día, una temperatura.
+- v3 y v4 no difieren solo en dónde viven las políticas: el texto del prompt también cambió (v3 manda llamar a la herramienta; v4 manda responder solo con el bloque). La comparación es de **sistemas completos**, no una prueba aislada de la herramienta.
+- **El puntuador se afinó después de ver los primeros resultados.** Las expresiones regulares no aceptaban «2:00 de la tarde» ni «8:00 de la noche» (lo que decía el modelo, y era correcto) y tampoco «no tenemos mención de descuentos» como «no tengo el dato». Se corrigieron y se volvió a puntuar sin repetir la corrida: v4 pasó de 93 % a 96 % y v3 de 44 % a 48 %. Las respuestas del modelo no cambiaron.
+- Una caída de acierto de 100 % a 96 % entre v5 y v4 son 3 respuestas: se lee como «sin diferencia clara», no como una mejora medida.
+
+**Decisión.** Se confirma el contexto, con un matiz: la medición sostiene la decisión del 18/11 por lo que la herramienta cuesta (latencia, tokens) y por cuánto la omite, no por haber visto un horario inventado. La herramienta queda en el código solo detrás de la opción del encabezado, para poder repetir esta comparación cuando cambie el modelo (un modelo que use bien las herramientas podría rendir distinto). Producción sigue con `contexto`.
+
+## 9. Esfuerzo
 
 Eventos de esta fase en [`../metrics/events/`](../metrics/events/) (`trace_id: T-0040`, `T-0041`, `T-0042` y `T-0043`).
 
-## 9. Fuentes
+## 10. Fuentes
 
 - [Rate limits de la API de Gemini](https://aistudio.google.com/docs/rate-limits.md) (consultado el 19/11/2026): los límites del nivel gratuito (RPM, TPM, RPD) **no están en la documentación**: dependen del proyecto y se ven en AI Studio. Solo la cuota de generación de 15 peticiones por minuto está medida (bitácora 05).
 - Código: `server/api/lib/asistente.ts` (`seleccionarCandidatos`, `filtroDelIndice`), `server/api/lib/indice-vectorial.ts` (`buscarSimilares`), `server/api/handlers/indice-asistente.ts` (`reconstruirIndice`).

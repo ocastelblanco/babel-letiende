@@ -5,6 +5,7 @@ import {
   NOMBRES_HERRAMIENTAS,
   cargarPoliticas,
   interpretarPoliticas,
+  buscarPolitica,
   politicasParaModelo,
   validarLlamada,
 } from './herramientas-asistente';
@@ -89,6 +90,13 @@ describe('validarLlamada — herramientas desconocidas', () => {
     expect(validarLlamada('consultar_politicas', { tema: 'horarios' }).ok).toBe(false);
   });
 
+  it('consultar_politicas solo existe si el prompt la pide (`politicas: herramienta`), y valida su argumento', () => {
+    const activa = { politicasComoHerramienta: true };
+    expect(validarLlamada('consultar_politicas', { tema: ' horarios ' }, activa)).toEqual({ ok: true, nombre: 'consultar_politicas', tema: 'horarios' });
+    expect(validarLlamada('consultar_politicas', {}, activa).ok).toBe(false);
+    expect(validarLlamada('consultar_politicas', { tema: 'x'.repeat(81) }, activa).ok).toBe(false);
+  });
+
   it('rechaza una herramienta que no existe y no refleja el nombre completo', () => {
     const resultado = validarLlamada('borrar_inventario', {});
     expect(resultado.ok).toBe(false);
@@ -159,5 +167,24 @@ describe('cargarPoliticas', () => {
 
   it('sin archivo devuelve una lista vacía', () => {
     expect(cargarPoliticas('/ruta/que/no/existe')).toEqual([]);
+  });
+});
+
+describe('buscarPolitica', () => {
+  const temas = [
+    { titulo: 'Horarios', contenido: 'Lunes a sábado.' },
+    { titulo: 'Formas de pago', contenido: 'Tarjetas.' },
+  ];
+
+  it('encuentra por título, con o sin tildes y mayúsculas', () => {
+    expect(buscarPolitica(temas, 'HORARIOS')).toEqual({ encontrado: true, tema: 'Horarios', contenido: 'Lunes a sábado.' });
+  });
+
+  it('encuentra por una palabra significativa en común', () => {
+    expect(buscarPolitica(temas, 'cómo puedo hacer el pago').encontrado).toBe(true);
+  });
+
+  it('un tema ausente devuelve los disponibles y no inventa contenido', () => {
+    expect(buscarPolitica(temas, 'wifi')).toEqual({ encontrado: false, temasDisponibles: ['Horarios', 'Formas de pago'] });
   });
 });

@@ -13,7 +13,7 @@
  * `--repuntuar` vuelve a calificar las respuestas guardadas con los casos de hoy (aceptables recién
  * validados, casos redefinidos) y escribe otro resumen. No llama a la API ni toca el archivo crudo.
  *
- * Opciones: --casos A01,R02 · --categorias restricciones,politicas · --rpm 12 · --max-llamadas 450
+ * Opciones: --casos A01,R02 · --categorias restricciones,politicas · --casos-archivo <ruta.json> (casos propios, p. ej. la comparación de políticas) · --rpm 12 · --max-llamadas 450
  *           --permitir-indice-parcial · --permitir-versiones-antiguas
  *
  * Cuota (AI Studio, 19/11/2026): 15 RPM y 500 solicitudes/día de generación. El ejecutor espacia las
@@ -43,7 +43,7 @@ const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // --- Argumentos ------------------------------------------------------------------------------------
 function leerArgumentos(argv) {
-  const opciones = { prompt: 'v5', repeticiones: 1, limit: null, casos: null, categorias: null, rpm: 12, maxLlamadas: 450, reanudar: null, repuntuar: null };
+  const opciones = { prompt: 'v5', repeticiones: 1, limit: null, casos: null, categorias: null, rpm: 12, maxLlamadas: 450, reanudar: null, repuntuar: null, casosArchivo: null };
   const banderas = new Set();
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i];
@@ -64,6 +64,7 @@ function leerArgumentos(argv) {
     else if (nombre === 'max-llamadas') opciones.maxLlamadas = Number(valor);
     else if (nombre === 'reanudar') opciones.reanudar = valor;
     else if (nombre === 'repuntuar') opciones.repuntuar = valor;
+    else if (nombre === 'casos-archivo') opciones.casosArchivo = valor;
     else throw new Error(`Opción desconocida: ${a}`);
   }
   for (const [n, v] of [['repeticiones', opciones.repeticiones], ['rpm', opciones.rpm], ['max-llamadas', opciones.maxLlamadas]]) {
@@ -79,9 +80,11 @@ try {
   console.error(error.message);
   process.exit(1);
 }
-const antiguas = args.versiones.filter((v) => ['v1', 'v2', 'v3'].includes(v));
+// v2 y v3 traen `politicas: herramienta` en el encabezado: con eso el código restaurado les ofrece `consultar_politicas`
+// y sí se pueden medir (Fase 4c). v1 sigue siendo «prompt viejo con el código nuevo».
+const antiguas = args.versiones.filter((v) => v === 'v1' || (['v2', 'v3'].includes(v) && cargarPrompt(v, process.cwd()).politicas !== 'herramienta'));
 if (antiguas.length > 0 && !args.banderas.has('permitir-versiones-antiguas')) {
-  console.error(`${antiguas.join(', ')}: las versiones v1–v3 solo se comparan en 4c. El código actual siempre manda fecha y políticas, y v2/v3 piden una herramienta que ya no existe: los números no serían comparables. Usa --permitir-versiones-antiguas si lo quieres a sabiendas.`);
+  console.error(`${antiguas.join(', ')}: v1 solo se compara en 4c: el código actual siempre manda fecha y políticas, así que no mide el sistema de entonces. (v2 y v3 sí se miden: su encabezado trae «politicas: herramienta».) Usa --permitir-versiones-antiguas si lo quieres a sabiendas.`);
   process.exit(1);
 }
 
@@ -154,7 +157,7 @@ if (args.repuntuar) {
 }
 
 // --- Selección de casos ----------------------------------------------------------------------------
-let casos = cargarCasos();
+let casos = args.casosArchivo ? JSON.parse(readFileSync(args.casosArchivo, 'utf8')) : cargarCasos();
 if (args.casos) casos = casos.filter((c) => args.casos.includes(c.id));
 if (args.categorias) casos = casos.filter((c) => args.categorias.includes(c.categoria));
 if (args.limit) casos = casos.slice(0, args.limit);
