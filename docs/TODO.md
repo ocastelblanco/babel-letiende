@@ -644,7 +644,7 @@ Rama `feature/melquiades-nombre`. Hecho con el índice `asistente-ia/fichas/indi
 - [x] Comentarios del backend, `serverless.yml` y documentación viva. Los registros históricos (CSV, ledger, git) no se reescriben.
 - [ ] Verificar en `staging` el botón con el logo (celular y escritorio) y el chat.
 
-## Tarea 19 — Fase 4c, parte 1: compuerta de la suite (`T-0043`) — PR pendiente
+## Tarea 19 — Fase 4c, parte 1: compuerta de la suite (`T-0043`) — FUSIONADA (PR #184, 2026-11-27)
 
 Rama `feature/evals-compuerta`. Bitácora 06 §7.
 
@@ -654,7 +654,7 @@ Rama `feature/evals-compuerta`. Bitácora 06 §7.
 - [x] Workflow manual `asistente-evals-compuerta.yml`: compara dos archivos en git, sin secretos ni cuota.
 - [ ] Tras el despliegue: correr el workflow con `asistente-ia/evals/resumenes/20261124-1020-v5.json` (la línea base contra sí misma debe pasar).
 
-## Tarea 20 — Fase 4c, parte 2: políticas como herramienta o como contexto (`T-0043`) — IMPLEMENTADA, PR abierto (2026-11-28)
+## Tarea 20 — Fase 4c, parte 2: políticas como herramienta o como contexto (`T-0043`) — FUSIONADA (PR #185, 2026-11-28; compuerta verificada después del despliegue)
 
 Rama `feature/evals-politicas-herramienta`. Detalle en `asistente-ia/bitacora/06-evaluacion.md` §8.
 
@@ -662,7 +662,26 @@ Rama `feature/evals-politicas-herramienta`. Detalle en `asistente-ia/bitacora/06
 - [x] 15 preguntas de políticas (`asistente-ia/evals/comparaciones/politicas-herramienta.json`, fuera de la suite para no mover la línea base), ejecutor con `--casos-archivo` y `resumir-politicas.mjs` (acierto, alucinación, omisión, latencia, tokens).
 - [x] Corrida con la clave de pago: v3, v4 y v5, 15 casos × 5 repeticiones. v3 (herramienta) 48 % de acierto y omitió la herramienta en el 49 %; v4 96 %; v5 100 %. Se confirma `contexto`.
 - [x] El workflow de la compuerta acepta el nombre del resumen sin la ruta.
-- [ ] Verificación del usuario: revisar la bitácora §8 (sobre todo «Lo que esto no demuestra») y fusionar.
+- [x] Verificación del usuario: fusionado y desplegado; la compuerta con `20261124-1020-v5.json` pasó.
+
+## Tarea 21 — Datos de los autores, parte 1: datos (`T-0051a`) — pendiente (después de fusionar el plan)
+
+Plan en `asistente-ia/fichas/datos-de-autores.md`, ADR-019.
+
+- [ ] Tabla `babel-autores` (`PAY_PER_REQUEST`, sin GSIs) y módulo de lectura en el backend (agregarlo al `package.patterns` de cada función que lo importe).
+- [ ] `asistente-ia/conocimiento/regiones.json`: país (QID) → región M49, con los países históricos.
+- [ ] `proponer-autores.mjs` (normalización de nombres, SPARQL por lotes, niveles de confianza; propuesta fuera de git) e `importar-autores.mjs` (solo lo aprobado; lo manual no se pisa), con pruebas.
+- [ ] Después de fusionar: corrida en producción, revisión de Oliver, importación y cobertura real por género y región en la bitácora `09-datos-de-autores.md`.
+
+## Tarea 22 — Datos de los autores, parte 2: edición (`T-0051b`) — pendiente
+
+- [ ] Bloque «Autor o autora» en Editar, solo para el personal: lo que hay, con el enlace a Wikidata, y la corrección o la carga a mano (`fuente: manual`).
+
+## Tarea 23 — Datos de los autores, parte 3: asistente (`T-0051c`) — pendiente
+
+- [ ] Índice con `autoria` y `regiones` (fuera de la huella, filtrados antes de la similitud), bloque `autor` en `LibroParaModelo`, filtros `genero_autoria` y `region_autor` en `buscar_libros` y validación del servidor.
+- [ ] Prompt v7: usar solo el bloque `autor`, nunca deducir del nombre, decir lo que dicen los datos.
+- [ ] Casos nuevos en la suite y línea base nueva en un PR aparte; después, v7 contra la compuerta.
 
 ## Hotfix — Ficha pública sin datos internos — COMPLETO (PR #153 fusionado; verificado en `staging` y en producción el 2026-11-17)
 

@@ -275,6 +275,17 @@ Estado real del repositorio: el scaffold de Angular, el backend completo de nego
 - **Por qué una tabla aparte:** evita que un `{ ...libro }` (hoy lo hace el detalle público) la filtre, evita engordar los `Scan` del inventario (3.000 libros × 4 KB rozarían el límite de 6 MB de respuesta de Lambda) y permite el borrado por fuente. Costo: una escritura más por catalogación, no transaccional; por eso es un dato derivado cuyo fallo no tumba la catalogación.
 - **Consecuencias:** el repositorio nunca contiene sinopsis (`.gitignore`). Los embeddings de la Fase 2 son una obra derivada de ese contenido y heredan este riesgo. El índice solo toma `bookId` que existan en `babel-libros`, así que una fila huérfana es inofensiva. Procedimiento de purga previsto: borrar de `babel-libros-conocimiento` las filas con `fuenteSinopsis = 'google-books'` y reconstruir el índice.
 
+### ADR-019 — Datos de los autores: identidad verificada en Wikidata, nunca inferida
+- **Fecha:** 2026-11-28
+- **Estado:** Aceptado (decisión del usuario)
+- **Decisión:** cada cadena de autor de `babel-libros` se resuelve a una o varias personas en una tabla propia, `babel-autores`. Para cada persona se guarda el QID de Wikidata, el género (P21), las nacionalidades (P27), el país de nacimiento (P19), los años de nacimiento y muerte (P569 y P570) y las lenguas en que escribe (P1412). La identidad la propone un script local por SPARQL y la aprueba una persona. Una corrección manual del personal tiene prioridad y una nueva corrida no la pisa. Por libro, `autoria` vale `mujer`, `hombre`, `no-binario`, `mixta` o `null`, y las regiones salen de una tabla propia en git (M49). El asistente solo usa esos datos: si un dato falta, no afirma nada, y si la persona pide un género o una región, solo recomienda libros con el dato verificado. El servidor lo comprueba.
+- **Razón:** en producción el asistente adivinó el género y la procedencia por el nombre, y se equivocó en 1 de 3 libros. Inferirlos, por código o por el modelo, puede malgenerizar a una persona real o atribuirle un origen equivocado, y contradice la regla de que los datos los pone el sistema. El costo está en verificar la identidad; una vez resuelta, los demás datos salen de la misma entidad con coberturas del 91 % al 99 %.
+- **Consecuencias:**
+  - La cobertura empieza cerca del 50 % (sonda de 200 autores) y probablemente es menor para autoras y autores locales. La regla de solo verificados reduce resultados justo donde más se piden. Se mitiga revisando primero lo que no tuvo coincidencia, con el bloque en Editar y midiendo la cobertura por género y región.
+  - Los datos no se muestran en la ficha pública por ahora.
+  - El movimiento literario queda fuera (10 % de cobertura).
+  - Plan: `asistente-ia/fichas/datos-de-autores.md`.
+
 ---
 
 ## 4. Dependencias instaladas

@@ -16,7 +16,7 @@ Más que la función en sí, el objetivo de este subproyecto es **demostrar con 
 
 | Capacidad | Dónde se construye | Evidencia |
 |---|---|---|
-| Fuentes de conocimiento: estructura, carga y consulta | Fase 1 — enriquecimiento del inventario con sinopsis, categorías, idioma y páginas | Proceso de carga, reporte de cobertura por idioma y fuente |
+| Fuentes de conocimiento: estructura, carga y consulta | Fase 1 — enriquecimiento del inventario con sinopsis, categorías, idioma y páginas; `T-0051`, datos de los autores (Wikidata con revisión humana) | Proceso de carga, reporte de cobertura por idioma y fuente; [plan de datos de autores](fichas/datos-de-autores.md) con su sonda de cobertura |
 | Recuperación (RAG híbrido) | Fase 2 — índice de embeddings + filtros estructurados | Índice, recall@k medido sobre la suite |
 | Asistente con límites de respuesta | Fases 2 y 7 — solo propone libros del inventario y sabe decir "no tengo nada así" | Demo en el catálogo público, código |
 | Llamado de herramientas | Fase 3 — existencias, precio, estante y políticas, en vivo y de solo lectura | Código de las herramientas y casos de prueba |
