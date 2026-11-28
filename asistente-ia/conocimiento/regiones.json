@@ -1,0 +1,365 @@
+{
+  "_nota": "Regiones por ISO 3166-1 alfa-3, según la clasificación geográfica M49 de la ONU (subregiones) con los nombres en español. Taiwán (TWN) y Kosovo (XKX) no están en M49: se ubican donde lo hace el uso corriente (Asia oriental; Europa meridional). Los países históricos (URSS, Prusia, Yugoslavia…) no tienen ISO vigente: se anotan en «historicos» por QID a medida que aparecen en los datos y los revisa Oliver. Un país que no está aquí no tiene región, y un autor sin región no entra en un filtro por región.",
+  "regiones": {
+    "África septentrional": {
+      "continente": "África",
+      "paises": [
+        "DZA",
+        "EGY",
+        "LBY",
+        "MAR",
+        "SDN",
+        "TUN",
+        "ESH"
+      ]
+    },
+    "África oriental": {
+      "continente": "África",
+      "paises": [
+        "BDI",
+        "COM",
+        "DJI",
+        "ERI",
+        "ETH",
+        "KEN",
+        "MDG",
+        "MWI",
+        "MUS",
+        "MYT",
+        "MOZ",
+        "REU",
+        "RWA",
+        "SYC",
+        "SOM",
+        "SSD",
+        "UGA",
+        "TZA",
+        "ZMB",
+        "ZWE",
+        "IOT",
+        "ATF"
+      ]
+    },
+    "África central": {
+      "continente": "África",
+      "paises": [
+        "AGO",
+        "CMR",
+        "CAF",
+        "TCD",
+        "COG",
+        "COD",
+        "GNQ",
+        "GAB",
+        "STP"
+      ]
+    },
+    "África meridional": {
+      "continente": "África",
+      "paises": [
+        "BWA",
+        "SWZ",
+        "LSO",
+        "NAM",
+        "ZAF"
+      ]
+    },
+    "África occidental": {
+      "continente": "África",
+      "paises": [
+        "BEN",
+        "BFA",
+        "CPV",
+        "CIV",
+        "GMB",
+        "GHA",
+        "GIN",
+        "GNB",
+        "LBR",
+        "MLI",
+        "MRT",
+        "NER",
+        "NGA",
+        "SHN",
+        "SEN",
+        "SLE",
+        "TGO"
+      ]
+    },
+    "América del Norte": {
+      "continente": "América",
+      "paises": [
+        "BMU",
+        "CAN",
+        "GRL",
+        "SPM",
+        "USA"
+      ]
+    },
+    "América Central": {
+      "continente": "América",
+      "paises": [
+        "BLZ",
+        "CRI",
+        "SLV",
+        "GTM",
+        "HND",
+        "MEX",
+        "NIC",
+        "PAN"
+      ]
+    },
+    "El Caribe": {
+      "continente": "América",
+      "paises": [
+        "AIA",
+        "ATG",
+        "ABW",
+        "BHS",
+        "BRB",
+        "BES",
+        "VGB",
+        "CYM",
+        "CUB",
+        "CUW",
+        "DMA",
+        "DOM",
+        "GRD",
+        "GLP",
+        "HTI",
+        "JAM",
+        "MTQ",
+        "MSR",
+        "PRI",
+        "BLM",
+        "KNA",
+        "LCA",
+        "MAF",
+        "VCT",
+        "SXM",
+        "TTO",
+        "TCA",
+        "VIR"
+      ]
+    },
+    "América del Sur": {
+      "continente": "América",
+      "paises": [
+        "ARG",
+        "BOL",
+        "BRA",
+        "CHL",
+        "COL",
+        "ECU",
+        "FLK",
+        "GUF",
+        "GUY",
+        "PRY",
+        "PER",
+        "SUR",
+        "URY",
+        "VEN",
+        "SGS",
+        "BVT"
+      ]
+    },
+    "Asia central": {
+      "continente": "Asia",
+      "paises": [
+        "KAZ",
+        "KGZ",
+        "TJK",
+        "TKM",
+        "UZB"
+      ]
+    },
+    "Asia oriental": {
+      "continente": "Asia",
+      "paises": [
+        "CHN",
+        "HKG",
+        "MAC",
+        "PRK",
+        "JPN",
+        "MNG",
+        "KOR",
+        "TWN"
+      ]
+    },
+    "Asia sudoriental": {
+      "continente": "Asia",
+      "paises": [
+        "BRN",
+        "KHM",
+        "IDN",
+        "LAO",
+        "MYS",
+        "MMR",
+        "PHL",
+        "SGP",
+        "THA",
+        "TLS",
+        "VNM"
+      ]
+    },
+    "Asia meridional": {
+      "continente": "Asia",
+      "paises": [
+        "AFG",
+        "BGD",
+        "BTN",
+        "IND",
+        "IRN",
+        "MDV",
+        "NPL",
+        "PAK",
+        "LKA"
+      ]
+    },
+    "Asia occidental": {
+      "continente": "Asia",
+      "paises": [
+        "ARM",
+        "AZE",
+        "BHR",
+        "CYP",
+        "GEO",
+        "IRQ",
+        "ISR",
+        "JOR",
+        "KWT",
+        "LBN",
+        "OMN",
+        "QAT",
+        "SAU",
+        "PSE",
+        "SYR",
+        "TUR",
+        "ARE",
+        "YEM"
+      ]
+    },
+    "Europa oriental": {
+      "continente": "Europa",
+      "paises": [
+        "BLR",
+        "BGR",
+        "CZE",
+        "HUN",
+        "POL",
+        "MDA",
+        "ROU",
+        "RUS",
+        "SVK",
+        "UKR"
+      ]
+    },
+    "Europa septentrional": {
+      "continente": "Europa",
+      "paises": [
+        "ALA",
+        "DNK",
+        "EST",
+        "FRO",
+        "FIN",
+        "GGY",
+        "ISL",
+        "IRL",
+        "IMN",
+        "JEY",
+        "LVA",
+        "LTU",
+        "NOR",
+        "SJM",
+        "SWE",
+        "GBR"
+      ]
+    },
+    "Europa meridional": {
+      "continente": "Europa",
+      "paises": [
+        "ALB",
+        "AND",
+        "BIH",
+        "HRV",
+        "GIB",
+        "GRC",
+        "VAT",
+        "ITA",
+        "MLT",
+        "MNE",
+        "MKD",
+        "PRT",
+        "SMR",
+        "SRB",
+        "SVN",
+        "ESP",
+        "XKX"
+      ]
+    },
+    "Europa occidental": {
+      "continente": "Europa",
+      "paises": [
+        "AUT",
+        "BEL",
+        "FRA",
+        "DEU",
+        "LIE",
+        "LUX",
+        "MCO",
+        "NLD",
+        "CHE"
+      ]
+    },
+    "Australia y Nueva Zelanda": {
+      "continente": "Oceanía",
+      "paises": [
+        "AUS",
+        "NZL",
+        "CXR",
+        "CCK",
+        "HMD",
+        "NFK"
+      ]
+    },
+    "Melanesia": {
+      "continente": "Oceanía",
+      "paises": [
+        "FJI",
+        "NCL",
+        "PNG",
+        "SLB",
+        "VUT"
+      ]
+    },
+    "Micronesia": {
+      "continente": "Oceanía",
+      "paises": [
+        "GUM",
+        "KIR",
+        "MHL",
+        "FSM",
+        "NRU",
+        "MNP",
+        "PLW",
+        "UMI"
+      ]
+    },
+    "Polinesia": {
+      "continente": "Oceanía",
+      "paises": [
+        "ASM",
+        "COK",
+        "PYF",
+        "NIU",
+        "PCN",
+        "WSM",
+        "TKL",
+        "TON",
+        "TUV",
+        "WLF"
+      ]
+    }
+  },
+  "historicos": {}
+}

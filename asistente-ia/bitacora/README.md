@@ -15,6 +15,7 @@ Registro de lo que se hizo, cómo y por qué, escrito para **consultarlo despué
 | 06 | [Suite de evaluación y línea base](06-evaluacion.md) | 4 | 4a y 4b completas (`T-0041` #165, `T-0042` #166); 4c (`T-0043`) después de producción |
 | 07 | [Iteración con evidencia: guardas del servidor, casos redefinidos y v6](07-iteracion.md) | 5 | Completa (`T-0050`, PR #168) |
 | 08 | [Operación segura: control de gasto y de tasa](08-operacion-segura.md) | 6 | Completa en backend (`T-0060`: partes 1, 2 y 3 hechas, 21, 23 y 24/11/2026); queda abierto el aviso de la Ley 1581, que es de la Fase 7 |
+| 09 | [Datos de los autores: identidad en Wikidata, género, procedencia y época](09-datos-de-autores.md) | 4c | `T-0051a` implementada (28/11/2026); falta correrla en producción |
 | 08 | Operación segura: registro, topes y privacidad | 6 | Pendiente |
 | 09 | Chat en el catálogo público y salida a producción | 7 | Pendiente |
 | 10 | Tablero y análisis de 20 respuestas reales | 8 | Pendiente |

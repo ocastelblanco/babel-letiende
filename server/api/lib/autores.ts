@@ -1,0 +1,297 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+/**
+ * Datos de los autores (Fase 4c/T-0051, ADR-019). Todo lo de este módulo es puro salvo `cargarRegiones`: lo usan los
+ * scripts que proponen, importan y miden los datos (`asistente-ia/scripts/*-autores.mjs`) y, más adelante, el
+ * asistente. La regla que lo organiza: **nada se infiere del nombre**. El género, la procedencia y la época de un
+ * autor salen de una entidad verificada (Wikidata, aprobada por una persona) o de una carga manual del personal.
+ */
+
+export type Genero = 'mujer' | 'hombre' | 'no-binario';
+/** Género de un libro: el de su autor, `mixta` si sus autores son de géneros distintos, `null` si falta algún dato. */
+export type Autoria = Genero | 'mixta' | null;
+
+export interface PaisRef {
+  qid: string;
+  nombre: string;
+  /** ISO 3166-1 alfa-3; `null` en países históricos (URSS, Prusia…), que no tienen región hasta que se anotan. */
+  iso3: string | null;
+}
+
+export interface RefNombrada {
+  qid: string;
+  nombre: string;
+}
+
+export interface PersonaAutor {
+  /** `null` si se cargó a mano sin entidad de Wikidata. */
+  qid: string | null;
+  nombre: string;
+  genero: Genero | null;
+  nacionalidades: PaisRef[];
+  paisNacimiento: PaisRef | null;
+  nacimiento: number | null;
+  muerte: number | null;
+  lenguas: RefNombrada[];
+}
+
+/** Una fila de `babel-autores`: la clave es la cadena de autor de `babel-libros`, normalizada. */
+export interface FilaAutor {
+  autorClave: string;
+  /** La cadena de autor como figura en el inventario (la más frecuente). */
+  autor: string;
+  personas: PersonaAutor[];
+  /** Una carga manual no la pisa ninguna corrida del script. */
+  fuente: 'wikidata' | 'manual';
+  revisadoPor: string;
+  revisadoEn: string;
+  consultadoEn: string | null;
+}
+
+// ---------------------------------------------------------------------------
+// Nombres
+// ---------------------------------------------------------------------------
+
+const MAXIMO_CLAVE = 200;
+
+/**
+ * Clave de la tabla: la cadena de autor sin tildes, sin mayúsculas y con la puntuación reducida a un espacio.
+ * «OLIVEIRA, RODRIGO DE» y «Oliveira, Rodrigo de» son la misma clave; «Rodrigo de Oliveira» es otra a propósito:
+ * si alguien reescribe el autor de un libro, el libro queda sin dato, que es lo seguro.
+ */
+export function autorClave(autor: string): string {
+  return autor
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+    .slice(0, MAXIMO_CLAVE);
+}
+
+const MINUSCULAS_EN_NOMBRES = new Set(['de', 'del', 'la', 'las', 'los', 'y', 'van', 'von', 'da', 'do', 'dos', 'du', 'le', 'di']);
+
+const esTodoMayusculas = (texto: string): boolean => /[A-ZÁÉÍÓÚÑ]/.test(texto) && texto === texto.toUpperCase();
+
+/** «ARISTOFANES» → «Aristofanes»; un nombre que ya trae minúsculas queda como está. */
+function aTipoTitulo(texto: string): string {
+  if (!esTodoMayusculas(texto) && texto !== texto.toLowerCase()) {
+    return texto;
+  }
+  return texto
+    .toLowerCase()
+    .split(/(\s+|-)/)
+    .map((trozo, i) => (i > 0 && MINUSCULAS_EN_NOMBRES.has(trozo) ? trozo : trozo.charAt(0).toUpperCase() + trozo.slice(1)))
+    .join('');
+}
+
+const palabras = (texto: string): number => texto.split(/\s+/).filter(Boolean).length;
+
+/**
+ * Parte la cadena de autor en los nombres que contiene. Los separadores claros (`;`, `/`, `&`, « y », « and »)
+ * siempre separan. Una coma separa solo si el campo está en minúsculas y mayúsculas («Luis Albornoz, María García»
+ * son dos personas) y ambos lados tienen nombre y apellido; en el formato bibliográfico «APELLIDO, NOMBRE»
+ * es una sola persona. **Es una heurística**: cualquier campo con más de un nombre se revisa a mano.
+ */
+export function separarAutores(autor: string): string[] {
+  const limpio = autor.replace(/\s+/g, ' ').trim();
+  const partes = limpio
+    .split(/\s*[;/&]\s*|\s+(?:y|and)\s+/i)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  return partes.flatMap((parte) => {
+    const comas = parte.split(',').map((p) => p.trim()).filter(Boolean);
+    if (comas.length < 2 || esTodoMayusculas(parte)) {
+      return [parte];
+    }
+    if (comas.length === 2 && (palabras(comas[0]) < 2 || palabras(comas[1]) < 2)) {
+      return [parte];
+    }
+    return comas;
+  });
+}
+
+/**
+ * El nombre tal como lo escribiría una persona: «APELLIDO, NOMBRE» pasa a «Nombre Apellido» y las mayúsculas
+ * sostenidas a tipo título. Es lo que se busca en Wikidata.
+ */
+export function nombreBuscable(parte: string): string {
+  const limpio = parte.replace(/\s+/g, ' ').trim();
+  const coma = /^([^,]+),\s*([^,]+)$/.exec(limpio);
+  return aTipoTitulo(coma ? `${coma[2]} ${coma[1]}` : limpio);
+}
+
+// ---------------------------------------------------------------------------
+// Género del libro
+// ---------------------------------------------------------------------------
+
+/**
+ * `autoria` de un libro a partir de las personas de su autor. Si a cualquiera le falta el género, el libro queda en
+ * `null`: no se presume. Todos del mismo género → ese género; géneros distintos → `mixta`.
+ */
+export function autoriaDeLibro(personas: PersonaAutor[]): Autoria {
+  if (personas.length === 0 || personas.some((p) => p.genero === null)) {
+    return null;
+  }
+  const generos = new Set(personas.map((p) => p.genero));
+  return generos.size === 1 ? (personas[0].genero as Genero) : 'mixta';
+}
+
+// ---------------------------------------------------------------------------
+// Regiones (tabla propia, `asistente-ia/conocimiento/regiones.json`)
+// ---------------------------------------------------------------------------
+
+export interface TablaDeRegiones {
+  /** Región (subregión M49) → continente y países (ISO 3166-1 alfa-3). */
+  regiones: Record<string, { continente: string; paises: string[] }>;
+  /** Países sin ISO 3166-1 vigente (históricos): QID → región, anotados a medida que aparecen en los datos. */
+  historicos: Record<string, { nombre: string; region: string }>;
+}
+
+export interface RegionDePais {
+  region: string;
+  continente: string;
+}
+
+export function cargarRegiones(raiz: string = process.env['LAMBDA_TASK_ROOT'] ?? process.cwd()): TablaDeRegiones {
+  return JSON.parse(readFileSync(join(raiz, 'asistente-ia', 'conocimiento', 'regiones.json'), 'utf8')) as TablaDeRegiones;
+}
+
+/** Región de un país por su ISO 3166-1 alfa-3 o, si es histórico, por su QID. Un país que no está en la tabla no tiene región. */
+export function regionDePais(tabla: TablaDeRegiones, pais: { iso3: string | null; qid: string }): RegionDePais | null {
+  if (pais.iso3) {
+    for (const [region, { continente, paises }] of Object.entries(tabla.regiones)) {
+      if (paises.includes(pais.iso3)) {
+        return { region, continente };
+      }
+    }
+  }
+  const historico = tabla.historicos[pais.qid];
+  if (historico) {
+    const continente = tabla.regiones[historico.region]?.continente;
+    return continente ? { region: historico.region, continente } : null;
+  }
+  return null;
+}
+
+/** Problemas de la tabla de regiones (vacío si está bien): un país en dos regiones, un código mal escrito, un histórico con región que no existe. */
+export function problemasDeRegiones(tabla: TablaDeRegiones): string[] {
+  const problemas: string[] = [];
+  const vistos = new Map<string, string>();
+  for (const [region, { continente, paises }] of Object.entries(tabla.regiones)) {
+    if (!continente) {
+      problemas.push(`${region}: falta el continente`);
+    }
+    for (const iso3 of paises) {
+      if (!/^[A-Z]{3}$/.test(iso3)) {
+        problemas.push(`${region}: «${iso3}» no es un código ISO alfa-3`);
+      } else if (vistos.has(iso3)) {
+        problemas.push(`${iso3} está en «${vistos.get(iso3)}» y en «${region}»`);
+      } else {
+        vistos.set(iso3, region);
+      }
+    }
+  }
+  for (const [qid, { region }] of Object.entries(tabla.historicos)) {
+    if (!/^Q\d+$/.test(qid)) {
+      problemas.push(`histórico «${qid}»: no es un QID`);
+    }
+    if (!tabla.regiones[region]) {
+      problemas.push(`histórico ${qid}: la región «${region}» no existe`);
+    }
+  }
+  return problemas;
+}
+
+// ---------------------------------------------------------------------------
+// Fila de la tabla
+// ---------------------------------------------------------------------------
+
+/** Motivo por el que una fila no se debe escribir (null si está bien). Es la última barrera antes de DynamoDB. */
+export function motivoDeFilaInvalida(fila: FilaAutor): string | null {
+  if (fila.autorClave === '' || fila.autorClave !== autorClave(fila.autor)) {
+    return 'la clave no corresponde al autor';
+  }
+  if (fila.personas.length === 0) {
+    return 'no tiene personas';
+  }
+  if (fila.fuente !== 'wikidata' && fila.fuente !== 'manual') {
+    return 'fuente desconocida';
+  }
+  if (!fila.revisadoPor.trim() || !/^\d{4}-\d{2}-\d{2}T/.test(fila.revisadoEn)) {
+    return 'una fila sin revisión no se guarda';
+  }
+  for (const p of fila.personas) {
+    if (fila.fuente === 'wikidata' && !(p.qid && /^Q\d+$/.test(p.qid))) {
+      return 'una persona de Wikidata necesita su QID';
+    }
+    if (p.genero !== null && !['mujer', 'hombre', 'no-binario'].includes(p.genero)) {
+      return `género inválido: ${String(p.genero)}`;
+    }
+    for (const año of [p.nacimiento, p.muerte]) {
+      if (año !== null && !Number.isInteger(año)) {
+        return 'los años son enteros';
+      }
+    }
+  }
+  return null;
+}
+
+// ---------------------------------------------------------------------------
+// CSV de revisión (se abre en una hoja de cálculo)
+// ---------------------------------------------------------------------------
+
+const campoCsv = (valor: string | number | null | undefined): string => {
+  const texto = valor === null || valor === undefined ? '' : String(valor);
+  return /[",\n\r]/.test(texto) ? `"${texto.replace(/"/g, '""')}"` : texto;
+};
+
+export function escribirCsv(columnas: string[], filas: Record<string, string | number | null | undefined>[]): string {
+  return [columnas.join(','), ...filas.map((fila) => columnas.map((c) => campoCsv(fila[c])).join(','))].join('\n') + '\n';
+}
+
+/** Lee un CSV con comillas dobles (campos con comas, saltos de línea y `""`). Devuelve una fila por registro, con los nombres de la cabecera. */
+export function leerCsv(texto: string): Record<string, string>[] {
+  const registros: string[][] = [];
+  let campo = '';
+  let registro: string[] = [];
+  let entreComillas = false;
+  const limpio = texto.replace(/^﻿/, '');
+  for (let i = 0; i < limpio.length; i += 1) {
+    const c = limpio[i];
+    if (entreComillas) {
+      if (c === '"' && limpio[i + 1] === '"') {
+        campo += '"';
+        i += 1;
+      } else if (c === '"') {
+        entreComillas = false;
+      } else {
+        campo += c;
+      }
+    } else if (c === '"') {
+      entreComillas = true;
+    } else if (c === ',') {
+      registro.push(campo);
+      campo = '';
+    } else if (c === '\n' || c === '\r') {
+      if (c === '\r' && limpio[i + 1] === '\n') {
+        i += 1;
+      }
+      registro.push(campo);
+      campo = '';
+      if (registro.some((x) => x !== '')) {
+        registros.push(registro);
+      }
+      registro = [];
+    } else {
+      campo += c;
+    }
+  }
+  if (campo !== '' || registro.length > 0) {
+    registro.push(campo);
+    registros.push(registro);
+  }
+  const [cabecera, ...resto] = registros;
+  return (resto ?? []).map((r) => Object.fromEntries((cabecera ?? []).map((nombre, i) => [nombre.trim(), r[i] ?? ''])));
+}
