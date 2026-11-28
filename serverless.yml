@@ -38,6 +38,7 @@ custom:
     validacionesLibros: babel-validaciones-libros-${sls:stage}
     conocimiento: babel-libros-conocimiento-${sls:stage}
     cargaConocimiento: babel-carga-conocimiento-${sls:stage}
+    autores: babel-autores-${sls:stage}
     asistenteControl: babel-asistente-control-${sls:stage}
     asistenteRegistros: babel-asistente-registros-${sls:stage}
   # Nombre real de la función `validarLibrosWorker`, calculado por
@@ -4305,6 +4306,22 @@ resources:
             AttributeType: S
         KeySchema:
           - AttributeName: bookId
+            KeyType: HASH
+
+    # Datos de los autores (T-0051, ADR-019): identidad verificada en Wikidata (o carga manual) y, de ella, género,
+    # nacionalidades, país y año de nacimiento, año de muerte y lenguas. La clave es la cadena de autor de babel-libros,
+    # normalizada. Aún no la lee ninguna Lambda (el módulo de lectura llega con Editar y el asistente, T-0051b/c): la
+    # escribe el administrador desde su máquina con asistente-ia/scripts/importar-autores.mjs. PAY_PER_REQUEST, sin GSIs.
+    TablaAutores:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: ${self:custom.nombresTablas.autores}
+        BillingMode: PAY_PER_REQUEST
+        AttributeDefinitions:
+          - AttributeName: autorClave
+            AttributeType: S
+        KeySchema:
+          - AttributeName: autorClave
             KeyType: HASH
 
     # Control de operación del asistente (T-0060): interruptor administrable, gasto diario y mensajes por

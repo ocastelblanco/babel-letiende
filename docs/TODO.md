@@ -664,14 +664,14 @@ Rama `feature/evals-politicas-herramienta`. Detalle en `asistente-ia/bitacora/06
 - [x] El workflow de la compuerta acepta el nombre del resumen sin la ruta.
 - [x] Verificación del usuario: fusionado y desplegado; la compuerta con `20261124-1020-v5.json` pasó.
 
-## Tarea 21 — Datos de los autores, parte 1: datos (`T-0051a`) — pendiente (después de fusionar el plan)
+## Tarea 21 — Datos de los autores, parte 1: datos (`T-0051a`) — IMPLEMENTADA, PR abierto (2026-11-28)
 
-Plan en `asistente-ia/fichas/datos-de-autores.md`, ADR-019.
+Rama `feature/autores-datos`. Plan en `asistente-ia/fichas/datos-de-autores.md`, ADR-019, bitácora `09-datos-de-autores.md`.
 
-- [ ] Tabla `babel-autores` (`PAY_PER_REQUEST`, sin GSIs) y módulo de lectura en el backend (agregarlo al `package.patterns` de cada función que lo importe).
-- [ ] `asistente-ia/conocimiento/regiones.json`: país (QID) → región M49, con los países históricos.
-- [ ] `proponer-autores.mjs` (normalización de nombres, SPARQL por lotes, niveles de confianza; propuesta fuera de git) e `importar-autores.mjs` (solo lo aprobado; lo manual no se pisa), con pruebas.
-- [ ] Después de fusionar: corrida en producción, revisión de Oliver, importación y cobertura real por género y región en la bitácora `09-datos-de-autores.md`.
+- [x] Tabla `babel-autores` (`PAY_PER_REQUEST`, sin GSIs, clave `autorClave`). Ninguna función la lee todavía: el módulo de lectura, su permiso IAM y su `package.patterns` llegan con el primer consumidor (Tarea 22).
+- [x] `asistente-ia/conocimiento/regiones.json`: 249 países (ISO alfa-3) en 22 regiones M49, y `historicos` para los que ya no existen.
+- [x] `proponer-autores.mjs` (SPARQL por lotes, caché reanudable), `importar-autores.mjs` (simulacro por defecto; lo manual no se pisa) y `reporte-autores.mjs`; lógica pura en `server/api/lib/autores.ts` y `autores-propuesta.ts`, con 61 pruebas.
+- [ ] Después de fusionar y desplegar: correr `proponer-autores.mjs` sobre producción, **revisar `revision.csv` (Oliver)**, importar y anotar la cobertura real en la bitácora 09 (procedimiento en §4 de esa bitácora).
 
 ## Tarea 22 — Datos de los autores, parte 2: edición (`T-0051b`) — pendiente
 
