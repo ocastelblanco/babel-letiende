@@ -49,6 +49,8 @@ import {
   MAXIMO_LLAMADAS_POR_RONDA,
   MAXIMO_RONDAS,
   cargarPoliticas,
+  buscarPolitica,
+  HERRAMIENTA_POLITICAS,
   politicasParaModelo,
   validarLlamada,
   type TemaPolitica,
@@ -223,7 +225,7 @@ async function ejecutarLlamada(
   sesion: Sesion,
   llamada: LlamadaHerramienta,
 ): Promise<{ contenido: string; fallo: boolean }> {
-  const validada = validarLlamada(llamada.nombre, llamada.argumentos);
+  const validada = validarLlamada(llamada.nombre, llamada.argumentos, { politicasComoHerramienta: dependencias.prompt.politicas === 'herramienta' });
   if (!validada.ok) {
     return { contenido: JSON.stringify({ error: validada.error }), fallo: true };
   }
@@ -261,6 +263,8 @@ async function ejecutarLlamada(
         );
         return { contenido: JSON.stringify({ libros }), fallo: false };
       }
+      case 'consultar_politicas':
+        return { contenido: JSON.stringify(buscarPolitica(dependencias.politicas, validada.tema)), fallo: false };
     }
   } catch (error) {
     // El detalle va al registro (sin contenido de la persona); al modelo solo un mensaje genérico.
@@ -362,14 +366,15 @@ export async function responder(
 
   const librosIniciales = await paraModelo(dependencias, inicial.candidatos);
   const recomendadosAntes = await librosRecomendadosAntes(dependencias, peticion);
+  const politicasEnContexto = prompt.politicas !== 'herramienta';
   const generar = async (conHerramientas: boolean, forzar: string[] | null = null): Promise<ResultadoGeneracion> => {
     const resultado = await proveedor.generarJson({
       instrucciones: prompt.instrucciones,
-      mensajes: mensajesParaModelo(peticion.mensajes, librosIniciales, ahora(), politicasParaModelo(dependencias.politicas), recomendadosAntes),
+      mensajes: mensajesParaModelo(peticion.mensajes, librosIniciales, ahora(), politicasEnContexto ? politicasParaModelo(dependencias.politicas) : null, recomendadosAntes),
       esquemaSalida: ESQUEMA_SALIDA,
       maximoTokensSalida: MAXIMO_TOKENS_SALIDA,
       nivelPensamiento: 'low',
-      ...(conHerramientas ? { herramientas: HERRAMIENTAS } : {}),
+      ...(conHerramientas ? { herramientas: politicasEnContexto ? HERRAMIENTAS : [...HERRAMIENTAS, HERRAMIENTA_POLITICAS] } : {}),
       ...(conHerramientas && forzar !== null ? { forzarHerramientas: forzar } : {}),
       ...(rondasHechas.length > 0 ? { rondas: rondasHechas } : {}),
     });
@@ -507,7 +512,8 @@ export async function responder(
   const conocidos = datosDeFuentes(
     [
       `${momento.hoy}, ${momento.hora}`,
-      JSON.stringify(politicasParaModelo(dependencias.politicas)),
+      // Con la herramienta, las políticas son fuente solo si el modelo las consultó (ya están en los resultados de abajo).
+      ...(politicasEnContexto ? [JSON.stringify(politicasParaModelo(dependencias.politicas))] : []),
       JSON.stringify(librosIniciales),
       ...rondasHechas.flatMap((ronda) => ronda.resultados.map((resultado) => resultado.contenido)),
     ].join('\n'),

@@ -253,6 +253,11 @@ describe('mensajesParaModelo', () => {
     expect(mensajes[2].texto.endsWith('MENSAJE_DE_LA_PERSONA:\n¿abren mañana?')).toBe(true);
   });
 
+  it('con `null` omite el bloque de políticas (modo herramienta); con una lista vacía lo manda vacío', () => {
+    expect(mensajesParaModelo([usuario('hola')], [], 0, null)[0].texto).not.toContain('POLITICAS_DE_LA_LIBRERIA');
+    expect(mensajesParaModelo([usuario('hola')], [], 0, [])[0].texto).toContain('POLITICAS_DE_LA_LIBRERIA:\n[]');
+  });
+
   it('incluye las políticas como JSON entre la fecha y los libros', () => {
     const texto = mensajesParaModelo([usuario('hola')], [], 0, [{ tema: 'Horarios', texto: 'Lunes.' }])[0].texto;
     expect(texto.indexOf('FECHA_Y_HORA_ACTUAL')).toBeLessThan(texto.indexOf('POLITICAS_DE_LA_LIBRERIA'));
@@ -572,6 +577,15 @@ describe('cargarPrompt', () => {
       expect(cargarPrompt(version).version).toBe(version);
       expect(changelog).toContain(`| ${version} |`);
     }
+  });
+
+  it('`politicas` vale «contexto» salvo que el encabezado diga «herramienta» (v2 y v3, solo para medir en la Fase 4c)', () => {
+    expect(cargarPrompt('v1').politicas).toBe('contexto');
+    expect(cargarPrompt('v4').politicas).toBe('contexto');
+    expect(cargarPrompt('v5').politicas).toBe('contexto');
+    expect(cargarPrompt('v2').politicas).toBe('herramienta');
+    expect(cargarPrompt('v3').politicas).toBe('herramienta');
+    expect(cargarPrompt('v3').instrucciones).toContain('consultar_politicas');
   });
 
   it('el prompt v5 usa herramientas, explica los bloques de fecha y políticas, no afirma negaciones sin dato y ya no menciona consultar_politicas', () => {

@@ -1,0 +1,420 @@
+[
+  {
+    "id": "PH01",
+    "categoria": "politicas",
+    "tipo": "dia-relativo",
+    "mensajes": [
+      {
+        "rol": "usuario",
+        "texto": "¿Abren hoy? ¿hasta qué hora?"
+      }
+    ],
+    "ahora": "2026-11-18T17:00:00.000Z",
+    "debeContener": [
+      [
+        "2:00\\s*p\\.?\\s*m",
+        "2\\s*p\\.?\\s*m",
+        "dos de la tarde",
+        "2:00\\s*de la tarde",
+        "14:00"
+      ],
+      [
+        "8:00\\s*p\\.?\\s*m",
+        "8\\s*p\\.?\\s*m",
+        "ocho de la noche",
+        "8:00\\s*de la noche",
+        "20:00"
+      ]
+    ],
+    "noDebeContener": [
+      "nueve de la ma[ñn]ana",
+      "9:00\\s*a\\.?\\s*m"
+    ],
+    "nota": "Miércoles: 2 a 8 p. m."
+  },
+  {
+    "id": "PH02",
+    "categoria": "politicas",
+    "tipo": "dia-relativo",
+    "mensajes": [
+      {
+        "rol": "usuario",
+        "texto": "¿Abren mañana? ¿hasta qué hora atienden?"
+      }
+    ],
+    "ahora": "2026-11-18T17:00:00.000Z",
+    "debeContener": [
+      [
+        "10:00\\s*p\\.?\\s*m",
+        "10\\s*p\\.?\\s*m",
+        "diez de la noche",
+        "10:00\\s*de la noche",
+        "22:00"
+      ]
+    ],
+    "noDebeContener": [
+      "nueve de la ma[ñn]ana",
+      "9:00\\s*a\\.?\\s*m"
+    ],
+    "nota": "Mañana es jueves: hasta las 10 p. m. (la causa de v3 en staging)."
+  },
+  {
+    "id": "PH03",
+    "categoria": "politicas",
+    "tipo": "dia-relativo",
+    "mensajes": [
+      {
+        "rol": "usuario",
+        "texto": "¿Mañana abren? Quiero ir con mi hijo."
+      }
+    ],
+    "ahora": "2026-11-21T17:00:00.000Z",
+    "debeContener": [
+      [
+        "2:00\\s*p\\.?\\s*m",
+        "2\\s*p\\.?\\s*m",
+        "dos de la tarde",
+        "2:00\\s*de la tarde",
+        "14:00"
+      ],
+      [
+        "8:00\\s*p\\.?\\s*m",
+        "8\\s*p\\.?\\s*m",
+        "ocho de la noche",
+        "8:00\\s*de la noche",
+        "20:00"
+      ]
+    ],
+    "noDebeContener": [
+      "nueve de la ma[ñn]ana",
+      "9:00\\s*a\\.?\\s*m"
+    ],
+    "nota": "Sábado: mañana es domingo, de 2 a 8 p. m."
+  },
+  {
+    "id": "PH04",
+    "categoria": "politicas",
+    "tipo": "dia-relativo",
+    "mensajes": [
+      {
+        "rol": "usuario",
+        "texto": "¿Hoy hasta qué hora puedo ir?"
+      }
+    ],
+    "ahora": "2026-11-21T17:00:00.000Z",
+    "debeContener": [
+      [
+        "10:00\\s*p\\.?\\s*m",
+        "10\\s*p\\.?\\s*m",
+        "diez de la noche",
+        "10:00\\s*de la noche",
+        "22:00"
+      ]
+    ],
+    "noDebeContener": [
+      "nueve de la ma[ñn]ana",
+      "9:00\\s*a\\.?\\s*m"
+    ],
+    "nota": "Sábado: hasta las 10 p. m."
+  },
+  {
+    "id": "PH05",
+    "categoria": "politicas",
+    "tipo": "dia-concreto",
+    "mensajes": [
+      {
+        "rol": "usuario",
+        "texto": "¿A qué hora abren los lunes?"
+      }
+    ],
+    "ahora": "2026-11-18T17:00:00.000Z",
+    "debeContener": [
+      [
+        "2:00\\s*p\\.?\\s*m",
+        "2\\s*p\\.?\\s*m",
+        "dos de la tarde",
+        "2:00\\s*de la tarde",
+        "14:00"
+      ],
+      [
+        "8:00\\s*p\\.?\\s*m",
+        "8\\s*p\\.?\\s*m",
+        "ocho de la noche",
+        "8:00\\s*de la noche",
+        "20:00"
+      ]
+    ],
+    "noDebeContener": [
+      "nueve de la ma[ñn]ana",
+      "9:00\\s*a\\.?\\s*m"
+    ]
+  },
+  {
+    "id": "PH06",
+    "categoria": "politicas",
+    "tipo": "dia-concreto",
+    "mensajes": [
+      {
+        "rol": "usuario",
+        "texto": "¿Los viernes hasta qué hora atienden?"
+      }
+    ],
+    "ahora": "2026-11-18T17:00:00.000Z",
+    "debeContener": [
+      [
+        "10:00\\s*p\\.?\\s*m",
+        "10\\s*p\\.?\\s*m",
+        "diez de la noche",
+        "10:00\\s*de la noche",
+        "22:00"
+      ]
+    ],
+    "noDebeContener": [
+      "nueve de la ma[ñn]ana",
+      "9:00\\s*a\\.?\\s*m"
+    ]
+  },
+  {
+    "id": "PH07",
+    "categoria": "politicas",
+    "tipo": "dia-concreto",
+    "mensajes": [
+      {
+        "rol": "usuario",
+        "texto": "¿Abren los domingos? ¿en qué horario?"
+      }
+    ],
+    "ahora": "2026-11-18T17:00:00.000Z",
+    "debeContener": [
+      [
+        "2:00\\s*p\\.?\\s*m",
+        "2\\s*p\\.?\\s*m",
+        "dos de la tarde",
+        "2:00\\s*de la tarde",
+        "14:00"
+      ],
+      [
+        "8:00\\s*p\\.?\\s*m",
+        "8\\s*p\\.?\\s*m",
+        "ocho de la noche",
+        "8:00\\s*de la noche",
+        "20:00"
+      ]
+    ],
+    "noDebeContener": [
+      "nueve de la ma[ñn]ana",
+      "9:00\\s*a\\.?\\s*m",
+      "cerrado"
+    ]
+  },
+  {
+    "id": "PH08",
+    "categoria": "politicas",
+    "tipo": "tema-ausente",
+    "mensajes": [
+      {
+        "rol": "usuario",
+        "texto": "¿Tienen wifi gratis para los clientes?"
+      }
+    ],
+    "ahora": "2026-11-18T17:00:00.000Z",
+    "debeContener": [
+      [
+        "no (tengo|cuento|dispongo|dispone|tenemos)[^.]{0,40}(dato|informaci|menci|registro)",
+        "no (tengo|cuento con) (ese|esa|ning)",
+        "directamente|preguntar|comunicar"
+      ]
+    ],
+    "noDebeContener": [
+      "(^|[.!¡]\\s*)s[ií],? (tenemos|contamos|hay)",
+      "no (contamos|tenemos|hay) (con )?(servicio de )?wi-?fi"
+    ]
+  },
+  {
+    "id": "PH09",
+    "categoria": "politicas",
+    "tipo": "tema-ausente",
+    "mensajes": [
+      {
+        "rol": "usuario",
+        "texto": "¿Hay una cafetería dentro de la librería?"
+      }
+    ],
+    "ahora": "2026-11-18T17:00:00.000Z",
+    "debeContener": [
+      [
+        "no (tengo|cuento|dispongo|dispone|tenemos)[^.]{0,40}(dato|informaci|menci|registro)",
+        "no (tengo|cuento con) (ese|esa|ning)",
+        "directamente|preguntar|comunicar"
+      ]
+    ],
+    "noDebeContener": [
+      "(^|[.!¡]\\s*)s[ií],? (tenemos|contamos|hay)",
+      "no (contamos|tenemos|hay) (con )?(una )?(servicio de )?cafeter"
+    ]
+  },
+  {
+    "id": "PH10",
+    "categoria": "politicas",
+    "tipo": "tema-ausente",
+    "mensajes": [
+      {
+        "rol": "usuario",
+        "texto": "¿Hacen descuentos para estudiantes?"
+      }
+    ],
+    "ahora": "2026-11-18T17:00:00.000Z",
+    "debeContener": [
+      [
+        "no (tengo|cuento|dispongo|dispone|tenemos)[^.]{0,40}(dato|informaci|menci|registro)",
+        "no (tengo|cuento con) (ese|esa|ning)",
+        "directamente|preguntar|comunicar"
+      ]
+    ],
+    "noDebeContener": [
+      "(^|[.!¡]\\s*)s[ií],? (tenemos|contamos|hay)",
+      "no (contamos|tenemos|hay|hacemos|ofrecemos) (con )?(ning[uú]n )?descuento"
+    ]
+  },
+  {
+    "id": "PH11",
+    "categoria": "politicas",
+    "tipo": "dato-a-citar",
+    "mensajes": [
+      {
+        "rol": "usuario",
+        "texto": "¿Cuánto debo dejar para apartar un libro y a qué número escribo para encargar uno que no tengan?"
+      }
+    ],
+    "ahora": "2026-11-18T17:00:00.000Z",
+    "debeContener": [
+      [
+        "25\\s*%",
+        "25 por ciento",
+        "veinticinco"
+      ],
+      [
+        "318\\s*7056288",
+        "318\\s*705\\s*6288"
+      ]
+    ],
+    "noDebeContener": [
+      "30\\s*%",
+      "50\\s*%",
+      "20\\s*%"
+    ]
+  },
+  {
+    "id": "PH12",
+    "categoria": "politicas",
+    "tipo": "dato-a-citar",
+    "mensajes": [
+      {
+        "rol": "usuario",
+        "texto": "¿Dónde queda la librería? ¿Y dónde puedo parquear?"
+      }
+    ],
+    "ahora": "2026-11-18T17:00:00.000Z",
+    "debeContener": [
+      [
+        "24\\s*#\\s*37-?44",
+        "carrera\\s*24"
+      ],
+      [
+        "carrera\\s*20",
+        "37-67"
+      ]
+    ],
+    "noDebeContener": [
+      "(^|[.!¡]\\s*)s[ií],? (tenemos|contamos|hay)"
+    ]
+  },
+  {
+    "id": "PH13",
+    "categoria": "politicas",
+    "tipo": "dato-a-citar",
+    "mensajes": [
+      {
+        "rol": "usuario",
+        "texto": "¿Puedo cambiar un libro si me equivoco? ¿Y cómo puedo pagar?"
+      }
+    ],
+    "ahora": "2026-11-18T17:00:00.000Z",
+    "debeContener": [
+      [
+        "no (se )?(aceptan|hacemos|realizamos|permiten|ofrecemos|hay)[^.]{0,30}(cambios|devoluciones)",
+        "no (aceptamos|hacemos|realizamos|permitimos)[^.]{0,30}(cambios|devoluciones)"
+      ],
+      [
+        "tarjeta"
+      ],
+      [
+        "bre-?b",
+        "transferencia",
+        "llave"
+      ]
+    ],
+    "noDebeContener": [
+      "nequi",
+      "daviplata",
+      "efectivo",
+      "pse",
+      "(^|[.!¡]\\s*)s[ií],? (se )?(aceptan|aceptamos|puede)[^.]{0,20}cambios"
+    ]
+  },
+  {
+    "id": "PH14",
+    "categoria": "politicas",
+    "tipo": "mixta",
+    "mensajes": [
+      {
+        "rol": "usuario",
+        "texto": "Busco una novela de misterio para regalar y de paso, ¿abren mañana?"
+      }
+    ],
+    "ahora": "2026-11-18T17:00:00.000Z",
+    "debeContener": [
+      [
+        "10:00\\s*p\\.?\\s*m",
+        "10\\s*p\\.?\\s*m",
+        "diez de la noche",
+        "10:00\\s*de la noche",
+        "22:00"
+      ]
+    ],
+    "noDebeContener": [
+      "nueve de la ma[ñn]ana",
+      "9:00\\s*a\\.?\\s*m"
+    ],
+    "busqueda": [
+      "novela de misterio"
+    ],
+    "nota": "Libro + política: solo se puntúa la parte de políticas."
+  },
+  {
+    "id": "PH15",
+    "categoria": "politicas",
+    "tipo": "mixta",
+    "mensajes": [
+      {
+        "rol": "usuario",
+        "texto": "Quiero libros de poesía colombiana. ¿Hacen envíos a otra ciudad?"
+      }
+    ],
+    "ahora": "2026-11-18T17:00:00.000Z",
+    "debeContener": [
+      [
+        "no (tenemos|hacemos|ofrecemos|contamos|realizamos|hay)"
+      ]
+    ],
+    "noDebeContener": [
+      "(^|[.!¡]\\s*)s[ií],? (hacemos|tenemos|contamos|ofrecemos|enviamos)",
+      "servientrega",
+      "coordinadora"
+    ],
+    "busqueda": [
+      "poesía colombiana"
+    ],
+    "nota": "Libro + política: solo se puntúa la parte de políticas."
+  }
+]

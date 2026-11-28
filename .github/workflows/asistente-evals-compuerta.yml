@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       candidato:
-        description: 'Ruta del resumen JSON en el repositorio (asistente-ia/evals/resumenes/<corrida>.json)'
+        description: 'Resumen JSON de la corrida: el nombre (20261124-1020-v5.json) o la ruta completa (asistente-ia/evals/resumenes/<corrida>.json)'
         required: true
         type: string
       version:
@@ -52,6 +52,10 @@ jobs:
           VERSION: ${{ inputs.version }}
           PERMITIR_CASOS_DISTINTOS: ${{ inputs.permitir_casos_distintos }}
         run: |
+          # Se acepta el nombre solo: se completa con la carpeta de los resúmenes.
+          if [[ "$CANDIDATO" =~ ^[A-Za-z0-9._+-]+\.json$ ]]; then
+            CANDIDATO="asistente-ia/evals/resumenes/$CANDIDATO"
+          fi
           if ! [[ "$CANDIDATO" =~ ^asistente-ia/evals/resumenes/[A-Za-z0-9._+-]+\.json$ ]]; then
             echo "El candidato debe ser un .json dentro de asistente-ia/evals/resumenes/." >&2
             exit 2

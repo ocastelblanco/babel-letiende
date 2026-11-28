@@ -50,3 +50,26 @@ describe('casos de evaluación', () => {
     }
   });
 });
+
+describe('comparación de políticas (Fase 4c): herramienta o contexto', () => {
+  // Viven fuera de `casos/` a propósito: si entraran a la suite, los ids de la línea base dejarían de coincidir y la compuerta fallaría.
+  const comparacion = JSON.parse(
+    readFileSync(join(process.cwd(), 'asistente-ia', 'evals', 'comparaciones', 'politicas-herramienta.json'), 'utf8'),
+  ) as (CasoEvaluacion & { tipo: string })[];
+
+  it('son 15 casos bien formados, con ids que no chocan con los de la suite', () => {
+    expect(comparacion).toHaveLength(15);
+    expect(comparacion.flatMap((caso) => validarCaso(caso))).toEqual([]);
+    const idsDeLaSuite = new Set(casos.map((caso) => caso.id));
+    expect(comparacion.filter((caso) => idsDeLaSuite.has(caso.id))).toEqual([]);
+  });
+
+  it('cubren los cinco tipos de pregunta del plan y todas las expresiones regulares compilan', () => {
+    expect([...new Set(comparacion.map((caso) => caso.tipo))].sort()).toEqual(['dato-a-citar', 'dia-concreto', 'dia-relativo', 'mixta', 'tema-ausente']);
+    for (const caso of comparacion) {
+      for (const re of [...(caso.debeContener ?? []).flat(), ...(caso.noDebeContener ?? [])]) {
+        expect(() => new RegExp(re, 'i'), `${caso.id}: ${re}`).not.toThrow();
+      }
+    }
+  });
+});

@@ -392,6 +392,51 @@ describe('responder — herramientas', () => {
     expect(respuesta.meta.fallosHerramientas).toBe(1);
   });
 
+  describe('con `politicas: herramienta` (solo para medir en la Fase 4c)', () => {
+    const conPoliticasComoHerramienta = (p: ProveedorLlm) =>
+      dependencias(p, { prompt: { ...PROMPT_CON_HERRAMIENTAS, politicas: 'herramienta' } });
+
+    it('ofrece consultar_politicas y NO manda el bloque POLITICAS_DE_LA_LIBRERIA', async () => {
+      const { proveedor, generarJson } = proveedorSecuencia([final(respuestaFinal())]);
+      await responder(conPoliticasComoHerramienta(proveedor), peticion('¿a qué hora abren?'));
+      expect(llamadaN(generarJson, 0).herramientas?.map((h) => h.nombre)).toEqual(['buscar_libros', 'consultar_disponibilidad', 'consultar_politicas']);
+      const llamada = generarJson.mock.calls[0] as unknown as [{ mensajes: { texto: string }[] }];
+      expect(llamada[0].mensajes[0].texto).not.toContain('POLITICAS_DE_LA_LIBRERIA');
+      expect(llamada[0].mensajes[0].texto).not.toContain('Lunes a sábado');
+    });
+
+    it('responde la consulta con el tema encontrado, y el horario que cita pasa el validador de fidelidad', async () => {
+      const { proveedor, generarJson } = proveedorSecuencia([
+        pide({ id: 'c1', nombre: 'consultar_politicas', argumentos: { tema: 'horarios' } }),
+        final({ texto: 'Atendemos de lunes a sábado de 10 a. m. a 6 p. m.', recomendaciones: [], sinResultados: false }),
+      ]);
+      const respuesta = await responder(conPoliticasComoHerramienta(proveedor), peticion('¿a qué hora abren?'));
+      const resultado = JSON.parse(llamadaN(generarJson, 1).rondas?.[0].resultados[0].contenido as string);
+      expect(resultado).toEqual({ encontrado: true, tema: 'Horarios', contenido: 'Lunes a sábado de 10 a. m. a 6 p. m.' });
+      expect(respuesta.meta).toMatchObject({ herramientas: ['consultar_politicas'], fallosHerramientas: 0, datosNoVerificados: 0 });
+      expect(respuesta.texto).toContain('10 a. m.');
+    });
+
+    it('si el modelo NO la consulta, un horario que dice no cuenta como verificado y se quita', async () => {
+      const { proveedor } = proveedorSecuencia([
+        final({ texto: 'Atendemos de nueve de la mañana a las 8:00 p. m.', recomendaciones: [], sinResultados: false }),
+      ]);
+      const respuesta = await responder(conPoliticasComoHerramienta(proveedor), peticion('¿a qué hora abren?'));
+      expect(respuesta.texto).not.toContain('8:00');
+      expect(respuesta.meta.datosNoVerificados).toBeGreaterThan(0);
+    });
+
+    it('un tema que no existe devuelve los temas disponibles, sin inventar contenido', async () => {
+      const { proveedor, generarJson } = proveedorSecuencia([
+        pide({ id: 'c1', nombre: 'consultar_politicas', argumentos: { tema: 'wifi' } }),
+        final(respuestaFinal()),
+      ]);
+      await responder(conPoliticasComoHerramienta(proveedor), peticion('¿tienen wifi?'));
+      const resultado = JSON.parse(llamadaN(generarJson, 1).rondas?.[0].resultados[0].contenido as string);
+      expect(resultado).toEqual({ encontrado: false, temasDisponibles: ['Horarios'] });
+    });
+  });
+
   it('buscar_libros amplía lo que se puede recomendar con libros que la primera búsqueda no traía', async () => {
     // La primera búsqueda se limita a español; el modelo pide una en inglés y recomienda el libro 'b'.
     const { proveedor, generarJson } = proveedorSecuencia([
