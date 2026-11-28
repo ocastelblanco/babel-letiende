@@ -187,6 +187,20 @@ Entra porque v5 no cumple los criterios de 4b (20/11/2026). Alcance decidido con
 - [x] Nueva corrida contra la línea base y los criterios de 4b; ficha por prompt y tabla de resultados por versión en la bitácora ([`bitacora/07-iteracion.md`](bitacora/07-iteracion.md)). v5 cumple: 20/21 = 95 % en la corrida principal, y entre 86 % y 95 % en las de comprobación, según R03.
 - [x] **Cierre (adelantado al viernes 20, 18:51):** el usuario validó el complemento (16 aceptables nuevos) y decidió R03 (*Caldo de ojo* cuenta como libro en inglés). Recalificado con `--repuntuar`, sin API: **v5 cumple con 21/21 = 100 %** en la corrida principal (95 % y 100 % en las de comprobación).
 
+**`T-0051` — Datos de los autores (decidido el 28/11/2026)** · plan en [`fichas/datos-de-autores.md`](fichas/datos-de-autores.md), ADR-019
+
+En producción, una pregunta por novelas de autoras de Asia oriental recibió un libro de un autor: Melquíades no tiene datos de quien escribe y adivina por el nombre. Decisiones:
+- La identidad del autor (QID) sale de Wikidata con revisión humana, y de ella salen el género, las nacionalidades, el país de nacimiento, los años y las lenguas.
+- Por libro, `autoria` vale `mujer`, `hombre`, `no-binario`, `mixta` o `null`.
+- Las regiones salen de una tabla propia (M49).
+- Sin dato no se presume.
+
+Sondas sobre 200 autores: el 52 % tiene una identidad clara y el 33,5 % ninguna, con sesgo probable contra autoras y autores locales. Entre los identificados, la nacionalidad está en el 91 % y el año de nacimiento en el 99 %.
+
+- [ ] `T-0051a` Datos: tabla `babel-autores`, `regiones.json`, scripts de propuesta (SPARQL por lotes) e importación; revisión de Oliver; cobertura real en la bitácora 09.
+- [ ] `T-0051b` Edición: bloque «Autor o autora» en Editar, solo para el personal (lo manual gana).
+- [ ] `T-0051c` Asistente: índice con `autoria` y `regiones`, bloque `autor` en `LibroParaModelo`, filtros `genero_autoria` y `region_autor`, validación del servidor, prompt v7 y casos nuevos (línea base nueva en un PR aparte, y después la compuerta).
+
 ### Fase 6 — Operación segura (backend) · `T-0060` · capacidad: uso responsable, privacidad y seguridad
 
 - [x] Tabla `babel-asistente-registros` (TTL 90 días; hecha el 23/11/2026, bitácora 08 §6): consulta con correos, teléfonos y números de documento enmascarados, `bookId` propuestos, latencia, tokens, costo estimado, modelo, versión del prompt, valoración y banderas (rechazo, inyección sospechada). Sin IP: solo un hash con sal diaria rotativa.
