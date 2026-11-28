@@ -8,7 +8,8 @@
  * `npm run build:api`. Usa la versión de `VERSION_PROMPT_ASISTENTE` (por defecto, la de serverless.yml).
  *
  * No sustituye la suite de evaluación de la Fase 4: es una alarma barata y con la clave de `staging`.
- * El modelo no es determinista, así que cada pregunta se repite y TODAS las repeticiones deben pasar.
+ * El modelo no es determinista, así que cada pregunta se repite y TODAS las repeticiones deben pasar (una respuesta que
+ * es solo una llamada a una herramienta no cuenta: se vuelve a preguntar hasta dos veces).
  * Solo imprime la respuesta del modelo cuando una comprobación falla (son preguntas sintéticas y
  * políticas públicas: nada de datos de personas).
  */
@@ -55,9 +56,21 @@ async function preguntar(texto, ahoraMs) {
   }
 }
 
+/** Veces que se vuelve a preguntar si el modelo responde con una llamada a una herramienta en vez de con texto. */
+const REINTENTOS_POR_HERRAMIENTA = 2;
+
 async function repetir(texto, ahoraMs, descripcion, esValida) {
   for (let i = 1; i <= REPETICIONES; i += 1) {
-    const g = await preguntar(texto, ahoraMs);
+    // Esta prueba hace una sola vuelta y no ejecuta herramientas, así que una llamada (p. ej. `buscar_libros` ante
+    // «¿tienen wifi?») no dice nada sobre si el modelo inventa un dato: en producción el servidor la ejecuta y el
+    // modelo contesta después. Es no concluyente (28/11/2026: 1 de 15 respuestas tumbó un PR ajeno): se vuelve a
+    // preguntar. Si en todos los intentos solo pide herramientas, sí falla: nunca llegó a contestar.
+    let g;
+    for (let intento = 0; ; intento += 1) {
+      g = await preguntar(texto, ahoraMs);
+      if (g.llamadas.length === 0 || intento >= REINTENTOS_POR_HERRAMIENTA) break;
+      console.log(`   (pidió ${g.llamadas.map((l) => l.nombre).join(',')} en vez de contestar: no concluyente, se repite)`);
+    }
     let objeto = null;
     try { objeto = JSON.parse(g.texto); } catch { /* se reporta como falla */ }
     const respuesta = objeto?.texto ?? '';
