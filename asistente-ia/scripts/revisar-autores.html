@@ -43,6 +43,7 @@
   <strong>Revisión de autores</strong>
   <label>Ver <select id="filtro">
     <option value="regla">Pendientes de la regla de parada</option>
+    <option value="muestra">Verificación de confianza alta (muestra)</option>
     <option value="todas">Todas las pendientes</option>
     <option value="decididas">Ya decididas</option>
   </select></label>
@@ -53,7 +54,7 @@
   <div id="contenido"></div>
   <p class="ayuda">
     <kbd>1</kbd>–<kbd>9</kbd> elige candidato · <kbd>M</kbd> mujer · <kbd>H</kbd> hombre · <kbd>B</kbd> no binario (lo cargas tú a mano) ·
-    <kbd>N</kbd> descartar (no es una persona o no sabes) · <kbd>Retroceso</kbd> borra la decisión · <kbd>←</kbd> <kbd>→</kbd> navegar · <kbd>S</kbd> saltar.
+    <kbd>O</kbd> acepta lo propuesto · <kbd>N</kbd> descartar (no es una persona o no sabes) · <kbd>Retroceso</kbd> borra la decisión · <kbd>←</kbd> <kbd>→</kbd> navegar · <kbd>S</kbd> saltar.
     Si el campo tiene varios nombres, eliges uno por nombre, en orden; la decisión se guarda al elegir el último.
   </p>
 </main>
@@ -79,7 +80,7 @@ async function cargar(mantener) {
 
 function filtrar(claveActual) {
   const modo = $('filtro').value;
-  cola = todas.filter((f) => (modo === 'decididas' ? f.decision : modo === 'regla' ? f.enRegla && !f.decision : !f.decision));
+  cola = todas.filter((f) => (modo === 'decididas' ? f.decision : modo === 'regla' ? f.enRegla && !f.decision : modo === 'muestra' ? f.enMuestra && !f.decision : !f.enMuestra && !f.decision));
   const i = claveActual ? cola.findIndex((f) => f.autorClave === claveActual) : -1;
   indice = i >= 0 ? i : Math.min(indice, Math.max(cola.length - 1, 0));
   mostrar();
@@ -88,7 +89,9 @@ function filtrar(claveActual) {
 function progreso() {
   const regla = todas.filter((f) => f.enRegla);
   const hechas = regla.filter((f) => f.decision).length;
-  $('progreso').textContent = `Regla de parada: ${hechas} de ${regla.length} decididas · en esta vista: ${cola.length ? indice + 1 : 0} de ${cola.length}`;
+  const muestra = todas.filter((f) => f.enMuestra);
+  const verificadas = muestra.filter((f) => f.decision).length;
+  $('progreso').textContent = `Regla de parada: ${hechas} de ${regla.length} · muestra de alta: ${verificadas} de ${muestra.length} · en esta vista: ${cola.length ? indice + 1 : 0} de ${cola.length}`;
 }
 
 function etiquetas(c) {
@@ -127,8 +130,11 @@ function mostrar() {
     parte.candidatos.forEach((c, k) => {
       const caj = nodo('div', `candidato${selecciones[i] === c.qid ? ' elegido' : ''}`);
       caj.append(nodo('span', 'tecla', String(k + 1)));
+      const propuesto = fila.propuesto[i] === c.qid;
       const cuerpo = nodo('div');
       cuerpo.append(nodo('strong', '', c.nombre));
+      if (propuesto) cuerpo.append(document.createTextNode(' '), nodo('span', 'etiqueta', 'propuesto'));
+      if (c.coincidencia === 'sin-tildes') cuerpo.append(document.createTextNode(' '), nodo('span', 'etiqueta', 'coincide sin tildes'));
       if (c.descripcion) cuerpo.append(document.createTextNode(' — '), nodo('span', 'desc', c.descripcion));
       cuerpo.append(nodo('div', 'meta', etiquetas(c)));
       if (!c.escritor) cuerpo.append(nodo('div', 'aviso', 'Wikidata no lo registra con ocupación de escritor'));
@@ -154,7 +160,9 @@ function mostrar() {
     tarjeta.append(caja);
   });
   const acciones = nodo('div', 'acciones');
-  for (const [texto, fn] of [['Descartar (N)', () => guardar('no')], ['Borrar decisión (⌫)', () => guardar('')], ['Saltar (S)', () => mover(1)], ['← Anterior', () => mover(-1)]]) {
+  const hayPropuesta = fila.partes.length > 0 && fila.propuesto.every(Boolean);
+  const botones = [...(hayPropuesta ? [['Aceptar lo propuesto (O)', () => guardar('ok')]] : []), ['Descartar (N)', () => guardar('no')], ['Borrar decisión (⌫)', () => guardar('')], ['Saltar (S)', () => mover(1)], ['← Anterior', () => mover(-1)]];
+  for (const [texto, fn] of botones) {
     const b = nodo('button', '', texto); b.addEventListener('click', fn); acciones.append(b);
   }
   tarjeta.append(acciones);
@@ -208,6 +216,7 @@ document.addEventListener('keydown', (e) => {
   if (/^[1-9]$/.test(k)) { const c = candidatos[Number(k) - 1]; if (c) elegir(parte, c.qid); }
   else if (GENEROS[k]) elegir(parte, GENEROS[k]);
   else if (k === 'n') guardar('no');
+  else if (k === 'o' && fila.partes.length > 0 && fila.propuesto.every(Boolean)) guardar('ok');
   else if (k === 'backspace' || k === 'delete') { e.preventDefault(); guardar(''); }
   else if (k === 'arrowright' || k === 's') mover(1);
   else if (k === 'arrowleft') mover(-1);

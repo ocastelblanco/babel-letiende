@@ -60,6 +60,10 @@ describe('separarAutores', () => {
     ['SARMIENTO JARAMILLO, CAMILO Y RUIZ REYES, JUAN SEBASTIAN EDITORES ACADEMICOS', ['SARMIENTO JARAMILLO, CAMILO', 'RUIZ REYES, JUAN SEBASTIAN']],
     ['TIRADO, MIRIAM Y TURU, JOAN', ['TIRADO, MIRIAM', 'TURU, JOAN']],
     ['Ana Pérez (ed.)', ['Ana Pérez']],
+    ['Jos&Eacute; Homero', ['JosÉ Homero']],
+    ['Carlos Claver&Iacute;A Laguarda', ['Carlos ClaverÍA Laguarda']],
+    ['Ana &amp; Luis', ['Ana', 'Luis']],
+    ['Mu&ntilde;oz, Ana &#233;', ['Muñoz, Ana é']],
   ])('%s', (entrada, esperado) => {
     expect(separarAutores(entrada)).toEqual(esperado);
   });
