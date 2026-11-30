@@ -88,27 +88,53 @@ function aTipoTitulo(texto: string): string {
 
 const palabras = (texto: string): number => texto.split(/\s+/).filter(Boolean).length;
 
+/** Cargos y marcas que acompañan al nombre en el inventario («… DIRECTOR», «… Y OTROS», «(ed.)») y no forman parte de él. */
+const MARCAS_FINALES = [
+  /\s*[([]\s*(?:dir|ed|eds|coord|comp|trad|ilus)\.?\s*[)\]]\s*$/i,
+  /\s+(?:y|e)\s+otr[oa]s?\s*$/i,
+  /[\s,]+(?:directora?|directores|editor(?:es|a|as)?(?:\s+acad[eé]micos?)?|coordinador(?:es|a|as)?|compilador(?:es|a|as)?|traductor(?:es|a|as)?|ilustrador(?:es|a|as)?|prologuista)\s*$/i,
+];
+
+/** Quita del final de un nombre sus cargos y marcas («Jordi Llovet director» → «Jordi Llovet»). */
+export function quitarMarcas(texto: string): string {
+  let actual = texto.trim();
+  for (let cambio = true; cambio; ) {
+    cambio = false;
+    for (const marca of MARCAS_FINALES) {
+      const sin = actual.replace(marca, '').trim();
+      if (sin !== actual && sin !== '') {
+        actual = sin;
+        cambio = true;
+      }
+    }
+  }
+  return actual;
+}
+
 /**
- * Parte la cadena de autor en los nombres que contiene. Los separadores claros (`;`, `/`, `&`, « y », « and »)
- * siempre separan. Una coma separa solo si el campo está en minúsculas y mayúsculas («Luis Albornoz, María García»
- * son dos personas) y ambos lados tienen nombre y apellido; en el formato bibliográfico «APELLIDO, NOMBRE»
- * es una sola persona. **Es una heurística**: cualquier campo con más de un nombre se revisa a mano.
+ * Parte la cadena de autor en los nombres que contiene. Los separadores claros (`;`, `/`, `&`) siempre separan. « y » y
+ * « and » separan solo si cada lado tiene nombre y apellido («Miguel de Cervantes Y Saavedra» es una persona). Una coma
+ * separa solo si el campo está en minúsculas y mayúsculas («Luis Albornoz, María García» son dos personas) y ambos lados
+ * tienen nombre y apellido; en el formato bibliográfico «APELLIDO, NOMBRE» es una sola persona. Los cargos y marcas
+ * («director», «y otros») se quitan antes de buscar. **Es una heurística**: cualquier campo con más de un nombre se
+ * revisa a mano.
  */
 export function separarAutores(autor: string): string[] {
   const limpio = autor.replace(/\s+/g, ' ').trim();
-  const partes = limpio
-    .split(/\s*[;/&]\s*|\s+(?:y|and)\s+/i)
-    .map((p) => p.trim())
-    .filter(Boolean);
-  return partes.flatMap((parte) => {
-    const comas = parte.split(',').map((p) => p.trim()).filter(Boolean);
-    if (comas.length < 2 || esTodoMayusculas(parte)) {
-      return [parte];
-    }
-    if (comas.length === 2 && (palabras(comas[0]) < 2 || palabras(comas[1]) < 2)) {
-      return [parte];
-    }
-    return comas;
+  const bloques = limpio.split(/\s*[;/&]\s*/).map(quitarMarcas).filter(Boolean);
+  return bloques.flatMap((bloque) => {
+    const porY = bloque.split(/\s+(?:y|and)\s+/i).map(quitarMarcas).filter(Boolean);
+    const trozos = porY.length > 1 && porY.every((p) => palabras(p) >= 2) ? porY : [bloque];
+    return trozos.flatMap((parte) => {
+      const comas = parte.split(',').map((p) => p.trim()).filter(Boolean);
+      if (comas.length < 2 || esTodoMayusculas(parte)) {
+        return [parte];
+      }
+      if (comas.length === 2 && (palabras(comas[0]) < 2 || palabras(comas[1]) < 2)) {
+        return [parte];
+      }
+      return comas;
+    });
   });
 }
 

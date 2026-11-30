@@ -13,6 +13,8 @@ export type Confianza = 'alta' | 'media' | 'baja' | 'varios' | 'ninguna';
 export interface CandidatoAutor extends PersonaAutor {
   qid: string;
   escritor: boolean;
+  /** Lo que Wikidata dice de la entidad («escritor colombiano»): solo ayuda a quien revisa, nunca se guarda en la tabla. */
+  descripcion?: string | null;
 }
 
 export interface ParteDePropuesta {
@@ -30,6 +32,8 @@ export interface PropuestaAutor {
   partes: ParteDePropuesta[];
   /** Cuándo se consultó Wikidata (ISO UTC). */
   consultadoEn: string;
+  /** Algunos títulos de sus libros en el inventario: sirven para distinguir homónimos al revisar. */
+  titulos?: string[];
 }
 
 /** Quién es el candidato por defecto de una parte y qué tan seguro es. */
@@ -71,7 +75,18 @@ export type Resultado = { tipo: 'fila'; fila: FilaAutor } | { tipo: 'omitir'; mo
 
 const GENEROS: Genero[] = ['mujer', 'hombre', 'no-binario'];
 
-const aPersona = ({ escritor: _escritor, ...persona }: CandidatoAutor): PersonaAutor => persona;
+const aPersona = ({ escritor: _escritor, descripcion: _descripcion, ...persona }: CandidatoAutor): PersonaAutor => persona;
+
+const personaManual = (nombre: string, genero: Genero): PersonaAutor => ({
+  qid: null,
+  nombre,
+  genero,
+  nacionalidades: [],
+  paisNacimiento: null,
+  nacimiento: null,
+  muerte: null,
+  lenguas: [],
+});
 
 function fila(propuesta: PropuestaAutor, personas: PersonaAutor[], fuente: FilaAutor['fuente'], o: OpcionesDeDecision): Resultado {
   return {
@@ -93,7 +108,8 @@ function fila(propuesta: PropuestaAutor, personas: PersonaAutor[], fuente: FilaA
  * - vacía: se omite, salvo confianza alta con `aprobarAlta`;
  * - `ok`: acepta lo propuesto (todas las partes deben tener un candidato por defecto);
  * - `no`: se omite a propósito;
- * - `qid:Q1` o `qid:Q1+Q2`: un QID por parte, y cada uno tiene que ser un candidato de esa parte;
+ * - `qid:Q1` o `qid:Q1+Q2`: un QID por parte, y cada uno tiene que ser un candidato de esa parte. En lugar de un QID puede ir
+ *   un género (`qid:Q905+mujer+hombre`) para quien no tiene entidad: esa persona se carga a mano y la fila queda `manual`;
  * - `manual:mujer` o `manual:mujer+hombre`: un género por parte, sin entidad de Wikidata (`fuente: manual`).
  */
 export function aplicarDecision(propuesta: PropuestaAutor, decision: string, o: OpcionesDeDecision): Resultado {
@@ -114,20 +130,26 @@ export function aplicarDecision(propuesta: PropuestaAutor, decision: string, o: 
     }
     return fila(propuesta, evaluadas.map((e) => aPersona(e.porDefecto as CandidatoAutor)), 'wikidata', o);
   }
-  const qids = /^qid:(Q\d+(?:\+Q\d+)*)$/.exec(texto)?.[1].split('+');
-  if (qids) {
-    if (qids.length !== propuesta.partes.length) {
-      return { tipo: 'error', motivo: `hay ${propuesta.partes.length} nombre(s) y diste ${qids.length} QID` };
+  const ficha = '(?:Q\\d+|mujer|hombre|no-binario)';
+  const fichas = new RegExp(`^qid:(${ficha}(?:\\+${ficha})*)$`).exec(texto)?.[1].split('+');
+  if (fichas) {
+    if (fichas.length !== propuesta.partes.length) {
+      return { tipo: 'error', motivo: `hay ${propuesta.partes.length} nombre(s) y diste ${fichas.length}: un QID (o un género, si lo cargas a mano) por nombre` };
     }
     const personas: PersonaAutor[] = [];
-    for (const [i, qid] of qids.entries()) {
-      const candidato = propuesta.partes[i].candidatos.find((c) => c.qid === qid);
+    for (const [i, ficha] of fichas.entries()) {
+      if ((GENEROS as string[]).includes(ficha)) {
+        personas.push(personaManual(propuesta.partes[i].nombreBuscado, ficha as Genero));
+        continue;
+      }
+      const candidato = propuesta.partes[i].candidatos.find((c) => c.qid === ficha);
       if (!candidato) {
-        return { tipo: 'error', motivo: `${qid} no es un candidato de «${propuesta.partes[i].nombreBuscado}»` };
+        return { tipo: 'error', motivo: `${ficha} no es un candidato de «${propuesta.partes[i].nombreBuscado}»` };
       }
       personas.push(aPersona(candidato));
     }
-    return fila(propuesta, personas, 'wikidata', o);
+    // Una sola persona cargada a mano hace que la fila entera sea manual: ninguna corrida del script la pisa.
+    return fila(propuesta, personas, personas.some((p) => p.qid === null) ? 'manual' : 'wikidata', o);
   }
   const generos = /^manual:([a-z-]+(?:\+[a-z-]+)*)$/.exec(texto)?.[1].split('+');
   if (generos) {
@@ -138,16 +160,7 @@ export function aplicarDecision(propuesta: PropuestaAutor, decision: string, o: 
       return { tipo: 'error', motivo: `los géneros válidos son ${GENEROS.join(', ')}` };
     }
     const nombres = propuesta.partes.length > 0 ? propuesta.partes.map((p) => p.nombreBuscado) : [propuesta.autor];
-    const personas: PersonaAutor[] = generos.map((genero, i) => ({
-      qid: null,
-      nombre: nombres[i],
-      genero,
-      nacionalidades: [],
-      paisNacimiento: null,
-      nacimiento: null,
-      muerte: null,
-      lenguas: [],
-    }));
+    const personas: PersonaAutor[] = generos.map((genero, i) => personaManual(nombres[i], genero));
     return fila(propuesta, personas, 'manual', o);
   }
   return { tipo: 'error', motivo: `decisión no reconocida: «${texto}» (usa ok, no, qid:Q… o manual:género)` };

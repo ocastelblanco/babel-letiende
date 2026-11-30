@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Revisión de autores</title>
+<style>
+  :root { color-scheme: light dark; --fondo: #fffaf0; --tarjeta: #fff; --borde: #e3d5b5; --texto: #230c00; --suave: #6b5a48; --acento: #e8630a; --ok: #0a7d6e; --error: #b3261e; }
+  @media (prefers-color-scheme: dark) { :root { --fondo: #1a120c; --tarjeta: #261b13; --borde: #4a3a2a; --texto: #f5ead6; --suave: #b9a88f; --ok: #3fc1ae; --error: #ff8a80; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.45 system-ui, sans-serif; background: var(--fondo); color: var(--texto); }
+  header { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--borde); position: sticky; top: 0; background: var(--fondo); }
+  header strong { font-size: 1.05rem; }
+  select, button { font: inherit; color: inherit; background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 8px; padding: 6px 10px; cursor: pointer; }
+  button:hover { border-color: var(--acento); }
+  main { max-width: 900px; margin: 0 auto; padding: 16px; }
+  .tarjeta { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+  h1 { font-size: 1.4rem; margin: 0 0 4px; overflow-wrap: anywhere; }
+  .meta { color: var(--suave); font-size: .9rem; }
+  .etiqueta { display: inline-block; padding: 1px 8px; border-radius: 99px; border: 1px solid var(--borde); font-size: .8rem; margin-right: 6px; }
+  .parte { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--borde); }
+  .parte.actual { border-top-color: var(--acento); }
+  .parte h2 { font-size: 1rem; margin: 0 0 8px; }
+  .candidato { display: flex; gap: 10px; align-items: flex-start; padding: 8px; border: 1px solid var(--borde); border-radius: 8px; margin-bottom: 8px; cursor: pointer; }
+  .candidato:hover { border-color: var(--acento); }
+  .candidato.elegido { border-color: var(--ok); box-shadow: inset 0 0 0 2px var(--ok); }
+  .tecla { flex: none; min-width: 28px; text-align: center; font-weight: 700; border: 1px solid var(--borde); border-radius: 6px; padding: 0 6px; }
+  .candidato .desc { font-style: italic; }
+  .aviso { color: var(--error); font-size: .85rem; }
+  a { color: var(--acento); }
+  .manual { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 4px; }
+  .acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  #mensaje { min-height: 1.4em; margin: 8px 0; }
+  #mensaje.error { color: var(--error); } #mensaje.ok { color: var(--ok); }
+  .decidida { color: var(--ok); font-weight: 600; }
+  .ayuda { color: var(--suave); font-size: .85rem; }
+  kbd { border: 1px solid var(--borde); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; font: inherit; font-size: .85em; background: var(--tarjeta); }
+  ul.titulos { margin: 6px 0 0; padding-left: 20px; }
+</style>
+</head>
+<body>
+<header>
+  <strong>Revisión de autores</strong>
+  <label>Ver <select id="filtro">
+    <option value="regla">Pendientes de la regla de parada</option>
+    <option value="todas">Todas las pendientes</option>
+    <option value="decididas">Ya decididas</option>
+  </select></label>
+  <span id="progreso" class="meta"></span>
+</header>
+<main>
+  <div id="mensaje" role="status"></div>
+  <div id="contenido"></div>
+  <p class="ayuda">
+    <kbd>1</kbd>–<kbd>9</kbd> elige candidato · <kbd>M</kbd> mujer · <kbd>H</kbd> hombre · <kbd>B</kbd> no binario (lo cargas tú a mano) ·
+    <kbd>N</kbd> descartar (no es una persona o no sabes) · <kbd>Retroceso</kbd> borra la decisión · <kbd>←</kbd> <kbd>→</kbd> navegar · <kbd>S</kbd> saltar.
+    Si el campo tiene varios nombres, eliges uno por nombre, en orden; la decisión se guarda al elegir el último.
+  </p>
+</main>
+<script>
+'use strict';
+const TOKEN = '__TOKEN__';
+const GENEROS = { m: 'mujer', h: 'hombre', b: 'no-binario' };
+let todas = [];
+let cola = [];
+let indice = 0;
+let selecciones = []; // una por parte: QID o género
+const $ = (id) => document.getElementById(id);
+const nodo = (etiqueta, clase, texto) => { const n = document.createElement(etiqueta); if (clase) n.className = clase; if (texto !== undefined) n.textContent = texto; return n; };
+
+function mensaje(texto, tipo = '') { const m = $('mensaje'); m.textContent = texto; m.className = tipo; }
+
+async function cargar(mantener) {
+  const clave = mantener && cola[indice] ? cola[indice].autorClave : null;
+  const r = await fetch('/api/datos');
+  todas = (await r.json()).filas;
+  filtrar(clave);
+}
+
+function filtrar(claveActual) {
+  const modo = $('filtro').value;
+  cola = todas.filter((f) => (modo === 'decididas' ? f.decision : modo === 'regla' ? f.enRegla && !f.decision : !f.decision));
+  const i = claveActual ? cola.findIndex((f) => f.autorClave === claveActual) : -1;
+  indice = i >= 0 ? i : Math.min(indice, Math.max(cola.length - 1, 0));
+  mostrar();
+}
+
+function progreso() {
+  const regla = todas.filter((f) => f.enRegla);
+  const hechas = regla.filter((f) => f.decision).length;
+  $('progreso').textContent = `Regla de parada: ${hechas} de ${regla.length} decididas · en esta vista: ${cola.length ? indice + 1 : 0} de ${cola.length}`;
+}
+
+function etiquetas(c) {
+  const partes = [];
+  partes.push(c.genero ?? 'sin género en Wikidata');
+  if (c.nacimiento) partes.push(`${c.nacimiento}–${c.muerte ?? ''}`);
+  if (c.nacionalidades.length) partes.push(c.nacionalidades.map((n) => n.nombre).join(' / '));
+  else if (c.paisNacimiento) partes.push(`nació en ${c.paisNacimiento.nombre}`);
+  if (c.lenguas.length) partes.push(`escribe en ${c.lenguas.map((l) => l.nombre).join(', ')}`);
+  return partes.join(' · ');
+}
+
+function mostrar() {
+  progreso();
+  const cont = $('contenido');
+  cont.replaceChildren();
+  const fila = cola[indice];
+  if (!fila) { cont.append(nodo('p', 'meta', 'Nada por revisar en esta vista.')); return; }
+  const tarjeta = nodo('div', 'tarjeta');
+  tarjeta.append(nodo('h1', '', fila.autor));
+  const sub = nodo('div', 'meta');
+  sub.append(nodo('span', 'etiqueta', fila.confianza), document.createTextNode(`${fila.libros} libro(s)`));
+  if (fila.decision) { sub.append(document.createTextNode(' · '), nodo('span', 'decidida', `decidida: ${fila.decision}`)); }
+  tarjeta.append(sub);
+  if (fila.titulos.length) {
+    const ul = nodo('ul', 'titulos');
+    for (const t of fila.titulos) ul.append(nodo('li', '', t));
+    tarjeta.append(ul);
+  }
+  const partes = fila.partes.length ? fila.partes : [{ nombreBuscado: fila.autor, candidatos: [] }];
+  const actual = selecciones.findIndex((s) => !s);
+  partes.forEach((parte, i) => {
+    const caja = nodo('div', i === actual || partes.length === 1 ? 'parte actual' : 'parte');
+    caja.append(nodo('h2', '', partes.length > 1 ? `Nombre ${i + 1} de ${partes.length}: ${parte.nombreBuscado}` : `Nombre buscado: ${parte.nombreBuscado}`));
+    if (!parte.candidatos.length) caja.append(nodo('p', 'meta', 'Sin coincidencia en Wikidata. Puedes cargar el género a mano si lo sabes.'));
+    parte.candidatos.forEach((c, k) => {
+      const caj = nodo('div', `candidato${selecciones[i] === c.qid ? ' elegido' : ''}`);
+      caj.append(nodo('span', 'tecla', String(k + 1)));
+      const cuerpo = nodo('div');
+      cuerpo.append(nodo('strong', '', c.nombre));
+      if (c.descripcion) cuerpo.append(document.createTextNode(' — '), nodo('span', 'desc', c.descripcion));
+      cuerpo.append(nodo('div', 'meta', etiquetas(c)));
+      if (!c.escritor) cuerpo.append(nodo('div', 'aviso', 'Wikidata no lo registra con ocupación de escritor'));
+      if (/^Q\d+$/.test(c.qid)) {
+        const a = nodo('a', '', `${c.qid} en Wikidata ↗`);
+        a.href = `https://www.wikidata.org/wiki/${c.qid}`; a.target = '_blank'; a.rel = 'noopener noreferrer';
+        a.addEventListener('click', (e) => e.stopPropagation());
+        cuerpo.append(a);
+      }
+      caj.append(cuerpo);
+      caj.addEventListener('click', () => elegir(i, c.qid));
+      caja.append(caj);
+    });
+    const manual = nodo('div', 'manual');
+    manual.append(nodo('span', 'meta', 'Lo sé yo:'));
+    for (const [tecla, g] of Object.entries(GENEROS)) {
+      const b = nodo('button', '', `${g} (${tecla.toUpperCase()})`);
+      if (selecciones[i] === g) b.style.borderColor = 'var(--ok)';
+      b.addEventListener('click', () => elegir(i, g));
+      manual.append(b);
+    }
+    caja.append(manual);
+    tarjeta.append(caja);
+  });
+  const acciones = nodo('div', 'acciones');
+  for (const [texto, fn] of [['Descartar (N)', () => guardar('no')], ['Borrar decisión (⌫)', () => guardar('')], ['Saltar (S)', () => mover(1)], ['← Anterior', () => mover(-1)]]) {
+    const b = nodo('button', '', texto); b.addEventListener('click', fn); acciones.append(b);
+  }
+  tarjeta.append(acciones);
+  cont.append(tarjeta);
+}
+
+function reiniciarSelecciones() {
+  const fila = cola[indice];
+  selecciones = new Array(Math.max(fila?.partes.length ?? 1, 1)).fill(null);
+}
+
+function elegir(parte, valor) {
+  const fila = cola[indice];
+  if (!fila) return;
+  selecciones[parte] = valor;
+  if (selecciones.every(Boolean)) {
+    const fichas = selecciones.join('+');
+    guardar(fila.partes.length === 0 ? `manual:${fichas}` : `qid:${fichas}`);
+  } else mostrar();
+}
+
+async function guardar(decision) {
+  const fila = cola[indice];
+  if (!fila) return;
+  const r = await fetch('/api/decision', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Token': TOKEN }, body: JSON.stringify({ autorClave: fila.autorClave, decision }) });
+  const cuerpo = await r.json();
+  if (!r.ok) { mensaje(cuerpo.error ?? 'No se pudo guardar.', 'error'); reiniciarSelecciones(); mostrar(); return; }
+  fila.decision = decision;
+  mensaje(decision ? `Guardado: ${fila.autor} → ${decision}` : `Decisión borrada: ${fila.autor}`, 'ok');
+  // Si la vista solo muestra pendientes, la fila decidida sale de la cola y el índice ya apunta a la siguiente.
+  const clave = cola[indice + 1]?.autorClave ?? null;
+  filtrar(clave && $('filtro').value !== 'decididas' ? clave : null);
+  reiniciarSelecciones();
+  mostrar();
+}
+
+function mover(delta) {
+  if (!cola.length) return;
+  indice = (indice + delta + cola.length) % cola.length;
+  reiniciarSelecciones();
+  mostrar();
+}
+
+document.addEventListener('keydown', (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey || e.target.tagName === 'SELECT') return;
+  const fila = cola[indice];
+  if (!fila) return;
+  const parte = Math.max(selecciones.findIndex((s) => !s), 0);
+  const candidatos = (fila.partes[parte] ?? { candidatos: [] }).candidatos;
+  const k = e.key.toLowerCase();
+  if (/^[1-9]$/.test(k)) { const c = candidatos[Number(k) - 1]; if (c) elegir(parte, c.qid); }
+  else if (GENEROS[k]) elegir(parte, GENEROS[k]);
+  else if (k === 'n') guardar('no');
+  else if (k === 'backspace' || k === 'delete') { e.preventDefault(); guardar(''); }
+  else if (k === 'arrowright' || k === 's') mover(1);
+  else if (k === 'arrowleft') mover(-1);
+});
+$('filtro').addEventListener('change', () => { indice = 0; filtrar(null); reiniciarSelecciones(); mostrar(); });
+cargar(false).then(() => { reiniciarSelecciones(); mostrar(); }).catch((e) => mensaje(`No se pudo cargar: ${e.message}`, 'error'));
+</script>
+</body>
+</html>

@@ -54,6 +54,12 @@ describe('separarAutores', () => {
     ['Luis Albornoz, María Trinidad García Leiva', ['Luis Albornoz', 'María Trinidad García Leiva']],
     ['Mauricio García Villegas y Paloma Cobo Díaz', ['Mauricio García Villegas', 'Paloma Cobo Díaz']],
     ['Vásquez, Juan Gabriel', ['Vásquez, Juan Gabriel']],
+    ['Miguel de Cervantes Y Saavedra', ['Miguel de Cervantes Y Saavedra']],
+    ['LLOVET, JORDI DIRECTOR', ['LLOVET, JORDI']],
+    ['CASINI, SILVIA Y OTROS', ['CASINI, SILVIA']],
+    ['SARMIENTO JARAMILLO, CAMILO Y RUIZ REYES, JUAN SEBASTIAN EDITORES ACADEMICOS', ['SARMIENTO JARAMILLO, CAMILO', 'RUIZ REYES, JUAN SEBASTIAN']],
+    ['TIRADO, MIRIAM Y TURU, JOAN', ['TIRADO, MIRIAM', 'TURU, JOAN']],
+    ['Ana Pérez (ed.)', ['Ana Pérez']],
   ])('%s', (entrada, esperado) => {
     expect(separarAutores(entrada)).toEqual(esperado);
   });
