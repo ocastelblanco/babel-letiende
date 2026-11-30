@@ -24,20 +24,21 @@ export async function escanear(tabla, campos) {
   return filas;
 }
 
-/** Autores distintos del inventario: por clave normalizada, con la cadena más frecuente y cuántos libros tiene. */
+/** Autores distintos del inventario: por clave normalizada, con la cadena más frecuente, cuántos libros tiene y hasta 4 títulos. */
 export function autoresDeLibros(libros) {
   const porClave = new Map();
-  for (const { autor } of libros) {
+  for (const { autor, titulo } of libros) {
     const texto = (autor ?? '').trim();
     if (!texto) continue;
     const clave = autorClave(texto);
     if (!clave) continue;
-    const e = porClave.get(clave) ?? { autorClave: clave, libros: 0, cadenas: new Map() };
+    const e = porClave.get(clave) ?? { autorClave: clave, libros: 0, cadenas: new Map(), titulos: [] };
     e.libros += 1;
+    if (titulo && e.titulos.length < 4 && !e.titulos.includes(titulo)) e.titulos.push(titulo);
     e.cadenas.set(texto, (e.cadenas.get(texto) ?? 0) + 1);
     porClave.set(clave, e);
   }
-  return [...porClave.values()].map((e) => ({ autorClave: e.autorClave, libros: e.libros, autor: [...e.cadenas.entries()].sort((a, b) => b[1] - a[1])[0][0] }));
+  return [...porClave.values()].map((e) => ({ autorClave: e.autorClave, libros: e.libros, autor: [...e.cadenas.entries()].sort((a, b) => b[1] - a[1])[0][0], titulos: e.titulos }));
 }
 
 export function argumentos(argv, { conValor = [], banderas = [] }) {

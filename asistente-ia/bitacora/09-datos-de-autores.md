@@ -33,12 +33,11 @@ Que Melquíades deje de **adivinar** el género, la procedencia y la época de q
 
 **Procedimiento (después del despliegue de la tabla):**
 
-1. `npm run build:api && node asistente-ia/scripts/proponer-autores.mjs`. Lee los autores de producción y consulta Wikidata en lotes de 40 nombres con 3 s de pausa. Tarda unos 15 a 25 minutos y se puede reanudar (guarda `cache-wikidata.json`). Deja `propuesta.json` y `revision.csv`.
-2. Revisar `revision.csv` en una hoja de cálculo. Viene ordenado de lo más dudoso a lo más seguro (`varios`, `baja`, `media`, `ninguna`, `alta`) y por número de libros. En la columna `decision`:
-   - `ok`: aceptar lo propuesto (solo si hay un candidato por defecto);
-   - `no`: descartar;
-   - `qid:Q123` o `qid:Q123+Q456`: elegir el candidato (uno por nombre);
-   - `manual:mujer`, `manual:hombre`, `manual:no-binario` o `manual:mujer+hombre`: cargar el género a mano, sin entidad de Wikidata.
+1. `npm run build:api && node asistente-ia/scripts/proponer-autores.mjs`. Lee los autores de producción y consulta Wikidata en lotes de 40 nombres con 3 s de pausa. Lo que no coincide exacto se busca otra vez con la API de búsqueda, que tolera tildes, y solo se acepta un resultado cuyo texto coincidente es igual al nombre sin tildes, mayúsculas ni puntuación (una petición cada 2,5 s). Tarda de 30 a 60 minutos y se puede reanudar (guarda `cache-wikidata.json`). Deja `propuesta.json` y `revision.csv`.
+2. Revisar con `node asistente-ia/scripts/revisar-autores.mjs` y abrir `http://127.0.0.1:4780`. Es una página local: muestra cada autor con los títulos de sus libros y sus candidatos de Wikidata (descripción, años, país, lenguas y enlace), y cada decisión se elige con una tecla y se guarda al instante en `revision.csv`, ya validada con la misma función que usa el importador. Teclas: `1`–`9` elige un candidato (uno por nombre si el campo trae varios), `M`, `H` y `B` cargan el género a mano, `N` descarta, `Retroceso` borra, `←` `→` navegan.
+   - En el CSV las decisiones son `ok`, `no`, `qid:Q123` o `qid:Q123+Q456` (uno por nombre) y `manual:mujer`. En lugar de un QID puede ir un género (`qid:Q905+mujer+hombre`) para quien no tiene entidad: esa persona se carga a mano y la fila queda `manual`.
+   - **Regla de parada (acordada el 30/11/2026):** se revisa lo que tiene candidato (confianza `media` y `baja`) y lo que tiene 2 o más libros. Los autores de 1 libro sin coincidencia o con varios nombres se quedan sin dato y se completan desde Editar (T-0051b). Una fila sin decisión es segura: no se guarda nada.
+   - Volver a correr `proponer-autores.mjs` conserva las decisiones ya tomadas (cruce por `autorClave`) y avisa si alguna quedó sin fila.
 3. Para lo que tiene confianza **alta**, revisar a ojo una muestra (unos 50 al azar) y, si no hay errores, aprobarlo de una vez.
 4. `node asistente-ia/scripts/importar-autores.mjs --revisor <tu correo>` (simulacro), y luego con `--aprobar-alta` y `--aplicar`. No escribe nada si hay errores en el CSV.
 5. Los países con aviso «sin código ISO» (históricos: la URSS, Prusia…) se anotan en `regiones.json` → `historicos`. Hecho el 28/11/2026 con los 55 que aparecieron en la propuesta: cada uno va a la subregión M49 del territorio que ocupaba su núcleo (Prusia, Imperio austríaco y Sacro Imperio, a «Europa occidental»; el Imperio ruso y la Rusia Soviética, a «Europa oriental»; el Reino Unido de Gran Bretaña e Irlanda, a «Europa septentrional»). Se asignó por el territorio, no por el sucesor jurídico, y «apátrida» no tiene región. Cada fila se revisa en el PR.
@@ -57,7 +56,7 @@ Que Melquíades deje de **adivinar** el género, la procedencia y la época de q
 - **La API de búsqueda de Wikidata respondió 429** a la tercera parte de una sonda de 100 autores. Se pasó a SPARQL por lotes, con pausa y reintento.
 - **La primera pasada encontró el 35 %.** Al pasar «KLEON, AUSTIN» a «Austin Kleon», y tratar «APELLIDO, NOMBRE» como una sola persona en los campos en mayúsculas, subió al 52 %.
 - **Una versión del código aprobaba a ciegas al primer homónimo.** Con dos escritores del mismo nombre y género, el candidato por defecto era el primero que devolvía Wikidata, y un `ok` lo habría guardado sin que nadie eligiera. Se corrigió antes de usarla: sin candidato por defecto, y la prueba lo exige.
-- **Faltan las tildes en el inventario** («ARISTOFANES», «HECTOR»), y las etiquetas de Wikidata las llevan: son una parte de lo que queda sin coincidencia. No se corrige inventando tildes; esos autores van a la revisión manual.
+- **Faltan las tildes en el inventario** («ARISTOFANES», «HECTOR»), y las etiquetas de Wikidata las llevan: son una parte de lo que queda sin coincidencia. No se corrige inventando tildes. Desde el 30/11/2026 los que no coinciden exacto se buscan con la API de búsqueda de Wikidata y se acepta un resultado solo si su texto coincidente es igual al nombre sin tildes, mayúsculas ni puntuación; sigue siendo una coincidencia exacta de identidad, y pasa por la misma revisión.
 
 ## 7. Esfuerzo
 

@@ -120,6 +120,25 @@ describe('aplicarDecision', () => {
     expect(r.tipo === 'fila' && r.fila.personas.map((p: PersonaAutor) => p.qid)).toEqual(['Q1', 'Q2']);
   });
 
+  it('«qid:» admite un género donde no hay entidad: esa persona se carga a mano y la fila entera queda manual', () => {
+    const dos = propuesta([
+      { nombreBuscado: 'A', candidatos: [candidato('Q1')] },
+      { nombreBuscado: 'B', candidatos: [] },
+    ], 'A y B');
+    const r = aplicarDecision(dos, 'qid:Q1+hombre', O);
+    expect(r.tipo).toBe('fila');
+    if (r.tipo !== 'fila') return;
+    expect(r.fila).toMatchObject({ fuente: 'manual', consultadoEn: null });
+    expect(r.fila.personas.map((p: PersonaAutor) => [p.qid, p.genero])).toEqual([['Q1', 'mujer'], [null, 'hombre']]);
+    expect(aplicarDecision(dos, 'qid:Q1+robot', O).tipo).toBe('error');
+  });
+
+  it('la descripción de Wikidata ayuda a revisar pero no llega a la fila', () => {
+    const con = propuesta([{ nombreBuscado: 'A', candidatos: [{ ...candidato('Q1'), descripcion: 'escritora colombiana' }] }], 'A');
+    const r = aplicarDecision(con, 'ok', O);
+    expect(r.tipo === 'fila' && 'descripcion' in r.fila.personas[0]).toBe(false);
+  });
+
   it('«manual:» crea una carga manual sin QID ni datos inventados, y no marca fecha de consulta', () => {
     const sin = propuesta([{ nombreBuscado: 'Autora Local', candidatos: [] }], 'Autora Local');
     const r = aplicarDecision(sin, 'manual:mujer', O);

@@ -16,7 +16,7 @@
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { escribirCsv, nombreBuscable, separarAutores } from '../../dist-server/api/lib/autores.js';
+import { escribirCsv, leerCsv, nombreBuscable, separarAutores } from '../../dist-server/api/lib/autores.js';
 import { confianzaDe, evaluarParte } from '../../dist-server/api/lib/autores-propuesta.js';
 import { argumentos, autoresDeLibros, CARPETA_DATOS, escanear } from './lib-autores.mjs';
 
@@ -31,7 +31,7 @@ const OCUPACIONES = 'wd:Q36180 wd:Q49757 wd:Q6625963 wd:Q214917 wd:Q11774202 wd:
 
 mkdirSync(CARPETA_DATOS, { recursive: true });
 const RUTA_CACHE = join(CARPETA_DATOS, 'cache-wikidata.json');
-const cache = existsSync(RUTA_CACHE) ? JSON.parse(readFileSync(RUTA_CACHE, 'utf8')) : { nombres: {}, personas: {} };
+const cache = { nombres: {}, personas: {}, busquedas: {}, descripciones: {}, ...(existsSync(RUTA_CACHE) ? JSON.parse(readFileSync(RUTA_CACHE, 'utf8')) : {}) };
 const guardarCache = () => writeFileSync(RUTA_CACHE, JSON.stringify(cache));
 
 async function sparql(consulta) {
@@ -50,12 +50,13 @@ async function sparql(consulta) {
 }
 const qidDe = (uri) => uri.split('/').pop();
 const esc = (t) => t.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
-const lotes = (lista) => Array.from({ length: Math.ceil(lista.length / TAMANO_LOTE) }, (_, i) => lista.slice(i * TAMANO_LOTE, (i + 1) * TAMANO_LOTE));
+const lotes = (lista, tamano = TAMANO_LOTE) => Array.from({ length: Math.ceil(lista.length / tamano) }, (_, i) => lista.slice(i * tamano, (i + 1) * tamano));
+const normalizar = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
 // --- 1. Autores y nombres a buscar -----------------------------------------------------------------
 let libros;
 if (args['desde-congelado']) libros = JSON.parse(readFileSync('asistente-ia/evals/congelado/libros.json', 'utf8'));
-else libros = await escanear('babel-libros', ['bookId', 'autor']);
+else libros = await escanear('babel-libros', ['bookId', 'autor', 'titulo']);
 let autores = autoresDeLibros(libros);
 if (args.limit) autores = autores.slice(0, Number(args.limit));
 const partesDe = new Map(autores.map((a) => [a.autorClave, separarAutores(a.autor).map(nombreBuscable)]));
@@ -77,6 +78,49 @@ for (const [i, lote] of lotes(pendientes).entries()) {
   console.log(`  identidad: lote ${i + 1}/${Math.ceil(pendientes.length / TAMANO_LOTE)}`);
   await esperar(PAUSA_MS);
 }
+
+// --- 2b. Lo que no coincidió: búsqueda de Wikidata que tolera tildes -------------------------------
+// La búsqueda de la API encuentra «Héctor Abad Faciolince» para «Hector Abad Faciolince». Solo se acepta un resultado
+// cuyo texto coincidente es IGUAL al nombre una vez quitadas tildes, mayúsculas y puntuación (no hay coincidencias «parecidas»),
+// y solo si es una persona. Va despacio (una petición cada 2,5 s) porque la API limita las peticiones.
+async function buscarEnApi(nombre) {
+  const url = `https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&type=item&limit=10&language=es&uselang=es&search=${encodeURIComponent(nombre)}`;
+  for (let intento = 0; intento < 5; intento += 1) {
+    const r = await fetch(url, { headers: { 'User-Agent': AGENTE } });
+    if (r.status === 429 || r.status >= 500) {
+      const espera = Number(r.headers.get('retry-after')) * 1000 || 30_000 * (intento + 1);
+      console.log(`  La API respondió ${r.status}; espero ${Math.round(espera / 1000)} s.`);
+      await esperar(espera);
+      continue;
+    }
+    if (!r.ok) throw new Error(`La API de búsqueda respondió ${r.status}`);
+    return (await r.json()).search ?? [];
+  }
+  throw new Error('La API de búsqueda no respondió después de 5 intentos.');
+}
+const sinCoincidencia = nombres.filter((n) => (cache.nombres[n] ?? []).length === 0 && !(n in cache.busquedas));
+console.log(`${sinCoincidencia.length} nombres sin coincidencia exacta: los busco tolerando tildes.`);
+for (const [i, nombre] of sinCoincidencia.entries()) {
+  const hallados = await buscarEnApi(nombre);
+  cache.busquedas[nombre] = [...new Set(hallados.filter((h) => h.match?.text && normalizar(h.match.text) === normalizar(nombre)).map((h) => h.id))];
+  if ((i + 1) % 25 === 0) { guardarCache(); console.log(`  búsqueda: ${i + 1}/${sinCoincidencia.length}`); }
+  await esperar(2500);
+}
+guardarCache();
+// Cuáles de esos resultados son personas (y si figuran como escritores).
+const porVerificar = [...new Set(Object.values(cache.busquedas).flat())].filter((q) => !(q in (cache.verificadas ??= {})));
+for (const lote of lotes(porVerificar, 100)) {
+  const filas = await sparql(`SELECT ?item (COUNT(?oc) AS ?ocupaciones) WHERE { VALUES ?item { ${lote.map((q) => `wd:${q}`).join(' ')} } ?item wdt:P31 wd:Q5 . OPTIONAL { ?item wdt:P106 ?oc . VALUES ?oc { ${OCUPACIONES} } } } GROUP BY ?item`);
+  for (const q of lote) cache.verificadas[q] = null;
+  for (const f of filas) cache.verificadas[qidDe(f.item.value)] = Number(f.ocupaciones.value) > 0;
+  guardarCache();
+  await esperar(PAUSA_MS);
+}
+for (const [nombre, qidsHallados] of Object.entries(cache.busquedas)) {
+  if ((cache.nombres[nombre] ?? []).length > 0) continue;
+  cache.nombres[nombre] = qidsHallados.filter((q) => cache.verificadas[q] !== null && cache.verificadas[q] !== undefined).map((qid) => ({ qid, escritor: cache.verificadas[qid] }));
+}
+guardarCache();
 
 // --- 3. Datos de cada candidato ---------------------------------------------------------------------
 const qids = [...new Set(Object.values(cache.nombres).flat().map((c) => c.qid))].filter((q) => !(q in cache.personas));
@@ -117,23 +161,38 @@ for (const [i, lote] of lotes(qids).entries()) {
   console.log(`  datos: lote ${i + 1}/${Math.ceil(qids.length / TAMANO_LOTE)}`);
 }
 
+// --- 3b. Descripción de cada candidato (ayuda a quien revisa; no se guarda en la tabla) -------------
+const sinDescripcion = [...new Set(Object.values(cache.nombres).flat().map((c) => c.qid))].filter((q) => !(q in cache.descripciones));
+for (const [i, lote] of lotes(sinDescripcion, 100).entries()) {
+  const filas = await sparql(`SELECT ?item ?d WHERE { VALUES ?item { ${lote.map((q) => `wd:${q}`).join(' ')} } ?item schema:description ?d FILTER(LANG(?d) IN ("es", "en")) }`);
+  for (const q of lote) cache.descripciones[q] = '';
+  for (const f of filas) {
+    const q = qidDe(f.item.value);
+    if (!cache.descripciones[q] || f.d['xml:lang'] === 'es') cache.descripciones[q] = f.d.value;
+  }
+  guardarCache();
+  console.log(`  descripciones: lote ${i + 1}/${Math.ceil(sinDescripcion.length / 100)}`);
+  await esperar(PAUSA_MS);
+}
+
 // --- 4. Propuesta y CSV de revisión -----------------------------------------------------------------
 const ahora = new Date().toISOString();
 const propuestas = autores.map((a) => ({
   autorClave: a.autorClave,
   autor: a.autor,
   libros: a.libros,
+  titulos: a.titulos,
   consultadoEn: ahora,
   partes: partesDe.get(a.autorClave).map((nombreBuscado) => ({
     nombreBuscado,
     candidatos: (cache.nombres[nombreBuscado] ?? []).map(({ qid, escritor }) => {
       const { generoQid: _g, ...persona } = cache.personas[qid];
-      return { ...persona, escritor };
+      return { ...persona, escritor, descripcion: cache.descripciones[qid] || null };
     }),
   })),
 }));
 const ORDEN = { varios: 0, baja: 1, media: 2, ninguna: 3, alta: 4 };
-const resumenDe = (c) => `${c.qid} ${c.nombre} (${c.genero ?? 'sin género'}${c.nacimiento ? `, n. ${c.nacimiento}` : ''}${c.nacionalidades[0] ? `, ${c.nacionalidades.map((n) => n.nombre).join('/')}` : ''}${c.escritor ? '' : ', sin ocupación de escritor'}) https://www.wikidata.org/wiki/${c.qid}`;
+const resumenDe = (c) => `${c.qid} ${c.nombre}${c.descripcion ? ` — ${c.descripcion}` : ''} (${c.genero ?? 'sin género'}${c.nacimiento ? `, n. ${c.nacimiento}` : ''}${c.nacionalidades[0] ? `, ${c.nacionalidades.map((n) => n.nombre).join('/')}` : ''}${c.escritor ? '' : ', sin ocupación de escritor'}) https://www.wikidata.org/wiki/${c.qid}`;
 const filasCsv = propuestas.map((p) => {
   const confianza = confianzaDe(p);
   const porDefecto = p.partes.map((parte) => evaluarParte(parte).porDefecto);
@@ -141,7 +200,7 @@ const filasCsv = propuestas.map((p) => {
   if (p.partes.some((x) => x.candidatos.some((c) => c.genero === null))) avisos.push('un candidato no tiene género en Wikidata');
   if (p.partes.some((x) => x.candidatos.some((c) => c.nacionalidades.some((n) => !n.iso3)))) avisos.push('país sin código ISO (histórico): anótalo en regiones.json');
   return {
-    autorClave: p.autorClave, autor: p.autor, libros: p.libros, confianza,
+    autorClave: p.autorClave, autor: p.autor, libros: p.libros, titulos: (p.titulos ?? []).join(' | '), confianza,
     candidatos: p.partes.map((x) => `[${x.nombreBuscado}] ${x.candidatos.length ? x.candidatos.map(resumenDe).join(' || ') : 'sin coincidencia'}`).join(' ## '),
     propuesto: porDefecto.map((c) => c?.qid ?? '').join('+'),
     aviso: avisos.join('; '),
@@ -149,7 +208,14 @@ const filasCsv = propuestas.map((p) => {
   };
 }).sort((a, b) => ORDEN[a.confianza] - ORDEN[b.confianza] || b.libros - a.libros);
 writeFileSync(join(CARPETA_DATOS, 'propuesta.json'), JSON.stringify(propuestas, null, 1));
-writeFileSync(join(CARPETA_DATOS, 'revision.csv'), escribirCsv(['autorClave', 'autor', 'libros', 'confianza', 'candidatos', 'propuesto', 'aviso', 'decision'], filasCsv));
+// Las decisiones que ya tomaste se conservan: el cruce es por autorClave.
+const RUTA_REVISION = join(CARPETA_DATOS, 'revision.csv');
+const previas = new Map(existsSync(RUTA_REVISION) ? leerCsv(readFileSync(RUTA_REVISION, 'utf8')).filter((f) => f.decision?.trim()).map((f) => [f.autorClave, f.decision.trim()]) : []);
+for (const f of filasCsv) f.decision = previas.get(f.autorClave) ?? '';
+const perdidas = [...previas.keys()].filter((k) => !filasCsv.some((f) => f.autorClave === k));
+if (perdidas.length) console.log(`ATENCIÓN: ${perdidas.length} decisión(es) previas sin fila en la nueva propuesta: ${perdidas.join(', ')}`);
+console.log(`Decisiones previas conservadas: ${previas.size - perdidas.length}.`);
+writeFileSync(RUTA_REVISION, escribirCsv(['autorClave', 'autor', 'libros', 'titulos', 'confianza', 'candidatos', 'propuesto', 'aviso', 'decision'], filasCsv));
 const por = {};
 for (const f of filasCsv) por[f.confianza] = (por[f.confianza] ?? 0) + 1;
 console.log(`\nPropuesta: ${propuestas.length} autores. Confianza: ${JSON.stringify(por)}.\nArchivos en ${CARPETA_DATOS}/ (propuesta.json y revision.csv).`);
