@@ -258,6 +258,67 @@ describe('EditarLibroComponent', () => {
     });
   });
 
+  describe('toggle «Solo libros con problema de portada»', () => {
+    const conPortadaBuena: Libro = { ...libroFalso, bookId: 'p-1', titulo: 'Portada buena', portadaUrl: 'https://ejemplo.com/buena.jpg' };
+    const conPortadaMuerta: Libro = { ...libroFalso, bookId: 'p-2', titulo: 'Portada muerta', portadaUrl: 'https://ejemplo.com/muerta.jpg' };
+    const sinPortada: Libro = { ...libroFalso, bookId: 'p-3', titulo: 'Sin portada alguna', portadaUrl: null };
+    const ImagenOriginal = globalThis.Image;
+
+    beforeEach(() => {
+      // El navegador simulado carga todas las imágenes salvo las de «muerta».
+      globalThis.Image = class {
+        onload: (() => void) | null = null;
+        onerror: (() => void) | null = null;
+        naturalWidth = 10;
+        set src(url: string) {
+          queueMicrotask(() => (url.includes('muerta') ? this.onerror?.() : this.onload?.()));
+        }
+      } as unknown as typeof Image;
+    });
+
+    afterEach(() => {
+      globalThis.Image = ImagenOriginal;
+    });
+
+    function conmutador(fixture: ComponentFixture<EditarLibroComponent>): HTMLButtonElement {
+      return fixture.nativeElement.querySelector('button[role="switch"]') as HTMLButtonElement;
+    }
+
+    it('apagado muestra todos los libros', () => {
+      const { fixture } = configurarPrueba({ libros: [conPortadaBuena, conPortadaMuerta, sinPortada] });
+
+      expect(conmutador(fixture).getAttribute('aria-checked')).toBe('false');
+      expect(fixture.nativeElement.textContent).toContain('Portada buena');
+    });
+
+    it('encendido muestra solo los libros sin portada y los de portada muerta', async () => {
+      const { fixture } = configurarPrueba({ libros: [conPortadaBuena, conPortadaMuerta, sinPortada] });
+
+      conmutador(fixture).click();
+      await fixture.whenStable();
+      await new Promise((r) => setTimeout(r));
+      fixture.detectChanges();
+
+      const texto = fixture.nativeElement.textContent as string;
+      expect(texto).toContain('Portada muerta');
+      expect(texto).toContain('Sin portada alguna');
+      expect(texto).not.toContain('Portada buena');
+      expect(texto).toContain('2 libros con portada ausente o muerta');
+    });
+
+    it('al apagarlo vuelve a mostrar todos los libros', async () => {
+      const { fixture } = configurarPrueba({ libros: [conPortadaBuena, conPortadaMuerta, sinPortada] });
+
+      conmutador(fixture).click();
+      await new Promise((r) => setTimeout(r));
+      fixture.detectChanges();
+      conmutador(fixture).click();
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.textContent).toContain('Portada buena');
+    });
+  });
+
   describe('guard visual "ELIMINAR LIBRO" (ADR-009)', () => {
     it('no muestra el botón para un vendedor', () => {
       const { fixture } = configurarPrueba({ rol: vendedorFalso });
