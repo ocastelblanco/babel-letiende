@@ -33,7 +33,7 @@ Que Melquíades deje de **adivinar** el género, la procedencia y la época de q
 
 **Procedimiento (después del despliegue de la tabla):**
 
-1. `npm run build:api && node asistente-ia/scripts/proponer-autores.mjs`. Lee los autores de producción y consulta Wikidata en lotes de 40 nombres con 3 s de pausa. Lo que no coincide exacto se busca otra vez con la API de búsqueda, que tolera tildes, y solo se acepta un resultado cuyo texto coincidente es igual al nombre sin tildes, mayúsculas ni puntuación (una petición cada 2,5 s). Tarda de 30 a 60 minutos y se puede reanudar (guarda `cache-wikidata.json`). Deja `propuesta.json` y `revision.csv`.
+1. `npm run build:api && node asistente-ia/scripts/proponer-autores.mjs`. Lee los autores de producción y consulta Wikidata en lotes de 40 nombres con 3 s de pausa. A todos los nombres se les suma la búsqueda de Wikidata (`EntitySearch` dentro de SPARQL, por lotes de 20), y un resultado solo se acepta si es una persona y una de sus etiquetas es igual al nombre sin tildes, mayúsculas, puntuación ni letras como ł o ø; los candidatos de las dos vías se unen. Tarda de 30 a 60 minutos y se puede reanudar (guarda `cache-wikidata.json`). Deja `propuesta.json` y `revision.csv`.
 2. Revisar con `node asistente-ia/scripts/revisar-autores.mjs` y abrir `http://127.0.0.1:4780`. Es una página local: muestra cada autor con los títulos de sus libros y sus candidatos de Wikidata (descripción, años, país, lenguas y enlace), y cada decisión se elige con una tecla y se guarda al instante en `revision.csv`, ya validada con la misma función que usa el importador. Teclas: `1`–`9` elige un candidato (uno por nombre si el campo trae varios), `M`, `H` y `B` cargan el género a mano, `N` descarta, `Retroceso` borra, `←` `→` navegan.
    - En el CSV las decisiones son `ok`, `no`, `qid:Q123` o `qid:Q123+Q456` (uno por nombre) y `manual:mujer`. En lugar de un QID puede ir un género (`qid:Q905+mujer+hombre`) para quien no tiene entidad: esa persona se carga a mano y la fila queda `manual`.
    - **Regla de parada (acordada el 30/11/2026):** se revisa lo que tiene candidato (confianza `media` y `baja`) y lo que tiene 2 o más libros. Los autores de 1 libro sin coincidencia o con varios nombres se quedan sin dato y se completan desde Editar (T-0051b). Una fila sin decisión es segura: no se guarda nada.
@@ -56,7 +56,7 @@ Que Melquíades deje de **adivinar** el género, la procedencia y la época de q
 - **La API de búsqueda de Wikidata respondió 429** a la tercera parte de una sonda de 100 autores. Se pasó a SPARQL por lotes, con pausa y reintento.
 - **La primera pasada encontró el 35 %.** Al pasar «KLEON, AUSTIN» a «Austin Kleon», y tratar «APELLIDO, NOMBRE» como una sola persona en los campos en mayúsculas, subió al 52 %.
 - **Una versión del código aprobaba a ciegas al primer homónimo.** Con dos escritores del mismo nombre y género, el candidato por defecto era el primero que devolvía Wikidata, y un `ok` lo habría guardado sin que nadie eligiera. Se corrigió antes de usarla: sin candidato por defecto, y la prueba lo exige.
-- **Faltan las tildes en el inventario** («ARISTOFANES», «HECTOR»), y las etiquetas de Wikidata las llevan: son una parte de lo que queda sin coincidencia. No se corrige inventando tildes. Desde el 30/11/2026 los que no coinciden exacto se buscan con la API de búsqueda de Wikidata y se acepta un resultado solo si su texto coincidente es igual al nombre sin tildes, mayúsculas ni puntuación; sigue siendo una coincidencia exacta de identidad, y pasa por la misma revisión.
+- **Faltan las tildes en el inventario** («ARISTOFANES», «HECTOR»), y las etiquetas de Wikidata las llevan: son una parte de lo que queda sin coincidencia. No se corrige inventando tildes: la búsqueda tolerante acepta un resultado solo si una de sus etiquetas es igual al nombre sin tildes, mayúsculas ni puntuación; sigue siendo una coincidencia exacta de identidad y pasa por la misma revisión.
 
 ## 7. Esfuerzo
 
@@ -66,3 +66,19 @@ Eventos en [`../metrics/events/`](../metrics/events/) (`trace_id: T-0051`).
 
 - [Servicio SPARQL de Wikidata](https://query.wikidata.org/) y [política de uso](https://www.wikidata.org/wiki/Wikidata:Data_access) (consultadas el 28/11/2026): datos CC0; se pide un User-Agent identificable (`WIKIDATA_CONTACTO` añade un contacto) y se limita la tasa de peticiones.
 - [División estadística de la ONU, M49](https://unstats.un.org/unsd/methodology/m49/): regiones geográficas y composición. Taiwán (`TWN`) y Kosovo (`XKX`) no están en M49 y se ubicaron donde lo hace el uso corriente.
+
+### Lo que enseñaron los errores de la revisión (30/11/2026)
+
+Oliver encontró cuatro autores mal resueltos en una tarde. Cada uno tuvo una causa distinta, y las cuatro quedaron corregidas y con pruebas:
+
+| Autor | Qué pasó | Corrección |
+|---|---|---|
+| Homero (Q6691) | La consulta exigía `P31 = Q5`. Wikidata clasifica a Homero como «ser humano de existencia disputada» (Q21070568), igual que a otros autores antiguos, y la dejaba fuera: solo salía un cantante peruano homónimo. | La consulta acepta Q5 y Q21070568. |
+| Stanisław Lem (Q6530) | La `ł` no se descompone en «l + tilde». El inventario escribe «Stanislaw» y Wikidata «Stanisław». | La comparación pasa ł, ø, đ, ð, þ, æ, œ, ß, ı a su equivalente latino. |
+| Óscar Pantoja (Q96625490) | La búsqueda tolerante a tildes solo se hacía para los nombres sin resultado. «Oscar Pantoja» ya tenía una coincidencia exacta (un artista boliviano) y esta tapaba al escritor con tilde. | La búsqueda tolerante se aplica a todos los nombres y sus candidatos se suman a los de la coincidencia exacta. |
+| `Jos&Eacute; Homero` | El inventario trae entidades HTML y el `;` se leía como separador de autores. | Se decodifican antes de separar. |
+
+**Qué cambió en la cobertura:** confianza alta de 991 a 1.107 autores (55,3 % a 61,0 % de los libros); 126 autores pasaron a alta y 10 dejaron de serlo por aparecer homónimos con el mismo nombre (Emily Brontë, Philip Roth, Madame Roland…).
+
+**Lección:** una coincidencia exacta no es una identidad completa, y «no hay homónimo» solo vale si se buscó también con tildes y letras especiales. Por eso la página de revisión incluye una vista «Verificación de confianza alta»: una muestra fija de 50 filas, 25 con homónimos (se eligió al único escritor) y 25 que solo coinciden sin tildes, para revisar donde el riesgo es mayor antes de aprobar en bloque.
+

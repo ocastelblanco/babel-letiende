@@ -31,7 +31,18 @@ const OCUPACIONES = 'wd:Q36180 wd:Q49757 wd:Q6625963 wd:Q214917 wd:Q11774202 wd:
 
 mkdirSync(CARPETA_DATOS, { recursive: true });
 const RUTA_CACHE = join(CARPETA_DATOS, 'cache-wikidata.json');
-const cache = { nombres: {}, personas: {}, busquedas: {}, descripciones: {}, ...(existsSync(RUTA_CACHE) ? JSON.parse(readFileSync(RUTA_CACHE, 'utf8')) : {}) };
+const cache = { nombres: {}, personas: {}, hallazgos: {}, etiquetas: {}, descripciones: {}, ...(existsSync(RUTA_CACHE) ? JSON.parse(readFileSync(RUTA_CACHE, 'utf8')) : {}) };
+// Versión de las consultas de identidad. La 2 admite también «ser humano de existencia disputada» (Q21070568: Homero,
+// Esopo, Lao-Tsé…), que la versión 1 dejaba fuera. Si cambia, se vuelven a consultar los nombres (SPARQL, rápido); lo
+// buscado con la API (lento, con 429) se conserva y solo se vuelve a verificar.
+const VERSION_IDENTIDAD = 2;
+delete cache.busquedas; // formato anterior (API de búsqueda, 429 constantes): lo reemplaza `hallazgos`
+delete cache.verificadas;
+delete cache.versionBusquedas;
+if (cache.versionIdentidad !== VERSION_IDENTIDAD) {
+  cache.nombres = {};
+  cache.versionIdentidad = VERSION_IDENTIDAD;
+}
 const guardarCache = () => writeFileSync(RUTA_CACHE, JSON.stringify(cache));
 
 async function sparql(consulta) {
@@ -51,7 +62,10 @@ async function sparql(consulta) {
 const qidDe = (uri) => uri.split('/').pop();
 const esc = (t) => t.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
 const lotes = (lista, tamano = TAMANO_LOTE) => Array.from({ length: Math.ceil(lista.length / tamano) }, (_, i) => lista.slice(i * tamano, (i + 1) * tamano));
-const normalizar = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+// Letras que no se descomponen en «letra + tilde» (ł, ø, đ…) se pasan a su equivalente latino, porque el inventario las escribe
+// sin ellas («Stanislaw Lem») y Wikidata con ellas («Stanisław Lem»). Sin esto, esos autores no coinciden nunca.
+const LETRAS = { ł: 'l', ø: 'o', đ: 'd', ð: 'd', þ: 'th', æ: 'ae', œ: 'oe', ß: 'ss', ı: 'i' };
+const normalizar = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[łøđðþæœßı]/g, (c) => LETRAS[c]).replace(/[^a-z0-9]+/g, ' ').trim();
 
 // --- 1. Autores y nombres a buscar -----------------------------------------------------------------
 let libros;
@@ -67,7 +81,7 @@ console.log(`${libros.length} libros, ${autores.length} autores distintos, ${nom
 const pendientes = nombres.filter((n) => !(n in cache.nombres));
 for (const [i, lote] of lotes(pendientes).entries()) {
   const valores = lote.flatMap((t) => ['es', 'en', 'mul'].map((l) => `"${esc(t)}"@${l}`)).join(' ');
-  const filas = await sparql(`SELECT ?nombre ?item (COUNT(?oc) AS ?ocupaciones) WHERE { VALUES ?nombre { ${valores} } { ?item rdfs:label ?nombre } UNION { ?item skos:altLabel ?nombre } ?item wdt:P31 wd:Q5 . OPTIONAL { ?item wdt:P106 ?oc . VALUES ?oc { ${OCUPACIONES} } } } GROUP BY ?nombre ?item`);
+  const filas = await sparql(`SELECT ?nombre ?item (COUNT(?oc) AS ?ocupaciones) WHERE { VALUES ?nombre { ${valores} } { ?item rdfs:label ?nombre } UNION { ?item skos:altLabel ?nombre } ?item wdt:P31 ?tipoPersona . VALUES ?tipoPersona { wd:Q5 wd:Q21070568 } . OPTIONAL { ?item wdt:P106 ?oc . VALUES ?oc { ${OCUPACIONES} } } } GROUP BY ?nombre ?item`);
   for (const n of lote) cache.nombres[n] = [];
   for (const f of filas) {
     const lista = cache.nombres[f.nombre.value] ?? (cache.nombres[f.nombre.value] = []);
@@ -79,51 +93,53 @@ for (const [i, lote] of lotes(pendientes).entries()) {
   await esperar(PAUSA_MS);
 }
 
-// --- 2b. Lo que no coincidió: búsqueda de Wikidata que tolera tildes -------------------------------
-// La búsqueda de la API encuentra «Héctor Abad Faciolince» para «Hector Abad Faciolince». Solo se acepta un resultado
-// cuyo texto coincidente es IGUAL al nombre una vez quitadas tildes, mayúsculas y puntuación (no hay coincidencias «parecidas»),
-// y solo si es una persona. Va despacio (una petición cada 2,5 s) porque la API limita las peticiones.
-async function buscarEnApi(nombre) {
-  const url = `https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&type=item&limit=10&language=es&uselang=es&search=${encodeURIComponent(nombre)}`;
-  for (let intento = 0; intento < 5; intento += 1) {
-    const r = await fetch(url, { headers: { 'User-Agent': AGENTE } });
-    if (r.status === 429 || r.status >= 500) {
-      const espera = Number(r.headers.get('retry-after')) * 1000 || 30_000 * (intento + 1);
-      console.log(`  La API respondió ${r.status}; espero ${Math.round(espera / 1000)} s.`);
-      await esperar(espera);
-      continue;
-    }
-    if (!r.ok) throw new Error(`La API de búsqueda respondió ${r.status}`);
-    return (await r.json()).search ?? [];
-  }
-  throw new Error('La API de búsqueda no respondió después de 5 intentos.');
-}
-const sinCoincidencia = nombres.filter((n) => (cache.nombres[n] ?? []).length === 0 && !(n in cache.busquedas));
-console.log(`${sinCoincidencia.length} nombres sin coincidencia exacta: los busco tolerando tildes.`);
-for (const [i, nombre] of sinCoincidencia.entries()) {
-  const hallados = await buscarEnApi(nombre);
-  cache.busquedas[nombre] = [...new Set(hallados.filter((h) => h.match?.text && normalizar(h.match.text) === normalizar(nombre)).map((h) => h.id))];
-  if ((i + 1) % 25 === 0) { guardarCache(); console.log(`  búsqueda: ${i + 1}/${sinCoincidencia.length}`); }
-  await esperar(2500);
-}
-guardarCache();
-// Cuáles de esos resultados son personas (y si figuran como escritores).
-const porVerificar = [...new Set(Object.values(cache.busquedas).flat())].filter((q) => !(q in (cache.verificadas ??= {})));
-for (const lote of lotes(porVerificar, 100)) {
-  const filas = await sparql(`SELECT ?item (COUNT(?oc) AS ?ocupaciones) WHERE { VALUES ?item { ${lote.map((q) => `wd:${q}`).join(' ')} } ?item wdt:P31 wd:Q5 . OPTIONAL { ?item wdt:P106 ?oc . VALUES ?oc { ${OCUPACIONES} } } } GROUP BY ?item`);
-  for (const q of lote) cache.verificadas[q] = null;
-  for (const f of filas) cache.verificadas[qidDe(f.item.value)] = Number(f.ocupaciones.value) > 0;
+// --- 2b. Búsqueda que tolera tildes y letras especiales ---------------------------------------------
+// La coincidencia exacta de arriba es sensible a las tildes: «Oscar Pantoja» encuentra solo a quien se llama así, no a
+// «Óscar Pantoja», y «Stanislaw Lem» no encuentra a «Stanisław Lem». Por eso a TODOS los nombres se les suma la búsqueda de
+// Wikidata (`EntitySearch`, dentro de SPARQL: va por lotes y no tiene el límite de la API web). Un resultado solo se
+// acepta si es una persona y una de sus etiquetas es IGUAL al nombre una vez quitadas tildes, mayúsculas, puntuación y
+// letras como ł o ø (no hay coincidencias «parecidas»). Los candidatos de las dos vías se unen.
+const LENGUAS = '"es", "en", "mul", "pt", "fr", "it", "ca", "de", "pl"';
+const buscar = nombres.filter((n) => !(n in cache.hallazgos));
+for (const [i, lote] of lotes(buscar, 20).entries()) {
+  const valores = lote.map((t) => `"${esc(t)}"`).join(' ');
+  const filas = await sparql(`SELECT ?nombre ?item WHERE { VALUES ?nombre { ${valores} } SERVICE wikibase:mwapi { bd:serviceParam wikibase:api "EntitySearch" . bd:serviceParam wikibase:endpoint "www.wikidata.org" . bd:serviceParam mwapi:search ?nombre . bd:serviceParam mwapi:language "es" . bd:serviceParam mwapi:limit "10" . ?item wikibase:apiOutputItem mwapi:item . } ?item wdt:P31 ?tipoPersona . VALUES ?tipoPersona { wd:Q5 wd:Q21070568 } }`);
+  for (const n of lote) cache.hallazgos[n] = [];
+  for (const f of filas) cache.hallazgos[f.nombre.value].push(qidDe(f.item.value));
   guardarCache();
+  console.log(`  búsqueda: lote ${i + 1}/${Math.ceil(buscar.length / 20)}`);
   await esperar(PAUSA_MS);
 }
-for (const [nombre, qidsHallados] of Object.entries(cache.busquedas)) {
-  if ((cache.nombres[nombre] ?? []).length > 0) continue;
-  cache.nombres[nombre] = qidsHallados.filter((q) => cache.verificadas[q] !== null && cache.verificadas[q] !== undefined).map((qid) => ({ qid, escritor: cache.verificadas[qid] }));
+// Etiquetas y ocupaciones de lo hallado, para comprobar que el nombre coincide de verdad.
+const sinEtiquetas = [...new Set(Object.values(cache.hallazgos).flat())].filter((q) => !(q in cache.etiquetas));
+for (const [i, lote] of lotes(sinEtiquetas, 100).entries()) {
+  const filas = await sparql(`SELECT ?item ?etiqueta (COUNT(?oc) AS ?ocupaciones) WHERE { VALUES ?item { ${lote.map((q) => `wd:${q}`).join(' ')} } { ?item rdfs:label ?etiqueta } UNION { ?item skos:altLabel ?etiqueta } FILTER(LANG(?etiqueta) IN (${LENGUAS})) OPTIONAL { ?item wdt:P106 ?oc . VALUES ?oc { ${OCUPACIONES} } } } GROUP BY ?item ?etiqueta`);
+  for (const q of lote) cache.etiquetas[q] = { textos: [], escritor: false };
+  for (const f of filas) {
+    const e = cache.etiquetas[qidDe(f.item.value)];
+    e.textos.push(f.etiqueta.value);
+    if (Number(f.ocupaciones.value) > 0) e.escritor = true;
+  }
+  guardarCache();
+  console.log(`  etiquetas: lote ${i + 1}/${Math.ceil(sinEtiquetas.length / 100)}`);
+  await esperar(PAUSA_MS);
 }
-guardarCache();
+/** Candidatos de un nombre: la coincidencia exacta y la búsqueda tolerante a tildes, sin repetir. */
+function candidatosDe(nombre) {
+  const mapa = new Map((cache.nombres[nombre] ?? []).map((c) => [c.qid, { ...c, coincidencia: 'exacta' }]));
+  const buscado = normalizar(nombre);
+  for (const qid of cache.hallazgos[nombre] ?? []) {
+    const e = cache.etiquetas[qid];
+    if (e && e.textos.some((t) => normalizar(t) === buscado)) {
+      const previo = mapa.get(qid);
+      mapa.set(qid, { qid, escritor: Boolean(previo?.escritor || e.escritor), coincidencia: previo ? 'exacta' : 'sin-tildes' });
+    }
+  }
+  return [...mapa.values()];
+}
 
 // --- 3. Datos de cada candidato ---------------------------------------------------------------------
-const qids = [...new Set(Object.values(cache.nombres).flat().map((c) => c.qid))].filter((q) => !(q in cache.personas));
+const qids = [...new Set(nombres.flatMap(candidatosDe).map((c) => c.qid))].filter((q) => !(q in cache.personas));
 for (const [i, lote] of lotes(qids).entries()) {
   const valores = lote.map((q) => `wd:${q}`).join(' ');
   const consultas = {
@@ -162,7 +178,7 @@ for (const [i, lote] of lotes(qids).entries()) {
 }
 
 // --- 3b. Descripción de cada candidato (ayuda a quien revisa; no se guarda en la tabla) -------------
-const sinDescripcion = [...new Set(Object.values(cache.nombres).flat().map((c) => c.qid))].filter((q) => !(q in cache.descripciones));
+const sinDescripcion = [...new Set(nombres.flatMap(candidatosDe).map((c) => c.qid))].filter((q) => !(q in cache.descripciones));
 for (const [i, lote] of lotes(sinDescripcion, 100).entries()) {
   const filas = await sparql(`SELECT ?item ?d WHERE { VALUES ?item { ${lote.map((q) => `wd:${q}`).join(' ')} } ?item schema:description ?d FILTER(LANG(?d) IN ("es", "en")) }`);
   for (const q of lote) cache.descripciones[q] = '';
@@ -185,9 +201,9 @@ const propuestas = autores.map((a) => ({
   consultadoEn: ahora,
   partes: partesDe.get(a.autorClave).map((nombreBuscado) => ({
     nombreBuscado,
-    candidatos: (cache.nombres[nombreBuscado] ?? []).map(({ qid, escritor }) => {
+    candidatos: candidatosDe(nombreBuscado).map(({ qid, escritor, coincidencia }) => {
       const { generoQid: _g, ...persona } = cache.personas[qid];
-      return { ...persona, escritor, descripcion: cache.descripciones[qid] || null };
+      return { ...persona, escritor, coincidencia, descripcion: cache.descripciones[qid] || null };
     }),
   })),
 }));

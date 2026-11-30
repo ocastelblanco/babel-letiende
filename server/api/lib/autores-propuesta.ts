@@ -15,6 +15,8 @@ export interface CandidatoAutor extends PersonaAutor {
   escritor: boolean;
   /** Lo que Wikidata dice de la entidad («escritor colombiano»): solo ayuda a quien revisa, nunca se guarda en la tabla. */
   descripcion?: string | null;
+  /** Cómo se encontró: `exacta` (el nombre del inventario es la etiqueta) o `sin-tildes` (solo coincide sin tildes ni letras especiales). Solo orienta la revisión. */
+  coincidencia?: 'exacta' | 'sin-tildes';
 }
 
 export interface ParteDePropuesta {
@@ -75,7 +77,7 @@ export type Resultado = { tipo: 'fila'; fila: FilaAutor } | { tipo: 'omitir'; mo
 
 const GENEROS: Genero[] = ['mujer', 'hombre', 'no-binario'];
 
-const aPersona = ({ escritor: _escritor, descripcion: _descripcion, ...persona }: CandidatoAutor): PersonaAutor => persona;
+const aPersona = ({ escritor: _escritor, descripcion: _descripcion, coincidencia: _coincidencia, ...persona }: CandidatoAutor): PersonaAutor => persona;
 
 const personaManual = (nombre: string, genero: Genero): PersonaAutor => ({
   qid: null,

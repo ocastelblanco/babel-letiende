@@ -11,12 +11,12 @@
  * escritura un token que solo recibe la página que sirve este mismo proceso. Cada decisión se valida con la misma
  * función que usa el importador (`aplicarDecision`), así que no puede quedar en el CSV una decisión que luego falle.
  */
-import { randomBytes } from 'node:crypto';
-import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { createHash, randomBytes } from 'node:crypto';
+import { existsSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { escribirCsv, leerCsv } from '../../dist-server/api/lib/autores.js';
-import { aplicarDecision, confianzaDe } from '../../dist-server/api/lib/autores-propuesta.js';
+import { aplicarDecision, confianzaDe, evaluarParte } from '../../dist-server/api/lib/autores-propuesta.js';
 import { argumentos, CARPETA_DATOS } from './lib-autores.mjs';
 
 const args = argumentos(process.argv.slice(2), { conValor: ['puerto'], banderas: [] });
@@ -25,23 +25,52 @@ const RUTA_PROPUESTA = join(CARPETA_DATOS, 'propuesta.json');
 const RUTA_REVISION = join(CARPETA_DATOS, 'revision.csv');
 const PAGINA = readFileSync(new URL('./revisar-autores.html', import.meta.url), 'utf8');
 const TOKEN = randomBytes(16).toString('hex');
-const ORDEN = { baja: 0, media: 1, varios: 2, ninguna: 3 };
+const ORDEN = { baja: 0, media: 1, varios: 2, ninguna: 3, alta: 4 };
 
 if (!existsSync(RUTA_PROPUESTA) || !existsSync(RUTA_REVISION)) {
   console.error(`Falta ${RUTA_PROPUESTA} o ${RUTA_REVISION}: corre antes proponer-autores.mjs.`);
   process.exit(2);
 }
-const propuestas = JSON.parse(readFileSync(RUTA_PROPUESTA, 'utf8'));
-const porClave = new Map(propuestas.map((p) => [p.autorClave, p]));
+// La propuesta se vuelve a leer sola si `proponer-autores.mjs` la regenera mientras la página está abierta.
+let propuestas = [];
+let porClave = new Map();
+let versionPropuesta = 0;
+function cargarPropuesta() {
+  const version = statSync(RUTA_PROPUESTA).mtimeMs;
+  if (version === versionPropuesta) return;
+  propuestas = JSON.parse(readFileSync(RUTA_PROPUESTA, 'utf8'));
+  porClave = new Map(propuestas.map((p) => [p.autorClave, p]));
+  versionPropuesta = version;
+}
+cargarPropuesta();
 
 const leerDecisiones = () => new Map(leerCsv(readFileSync(RUTA_REVISION, 'utf8')).map((f) => [f.autorClave, f.decision?.trim() ?? '']));
 
-/** Lo que hay que revisar: todo lo que no es de confianza alta, ordenado por libros y por qué tan dudoso es. */
+const MUESTRA_POR_GRUPO = 25;
+const huella = (clave) => createHash('sha1').update(clave).digest('hex');
+
+/**
+ * Verificación de la confianza alta: lo que se aprueba en bloque merece un vistazo donde el riesgo es mayor. Dos grupos,
+ * 25 filas al azar de cada uno (siempre las mismas, por huella de la clave): las que tienen homónimos (se eligió al único
+ * escritor) y las que solo coinciden sin tildes (se encontraron por la búsqueda tolerante, no por el nombre exacto).
+ */
+function muestraDeAlta() {
+  const alta = propuestas.filter((p) => confianzaDe(p) === 'alta');
+  const grupos = [
+    alta.filter((p) => p.partes[0].candidatos.length > 1),
+    alta.filter((p) => p.partes[0].candidatos.length === 1 && p.partes[0].candidatos[0].coincidencia === 'sin-tildes'),
+  ];
+  return new Set(grupos.flatMap((g) => g.sort((a, b) => huella(a.autorClave).localeCompare(huella(b.autorClave))).slice(0, MUESTRA_POR_GRUPO).map((p) => p.autorClave)));
+}
+
+/** Lo que hay que revisar: todo lo que no es de confianza alta, ordenado por libros y por qué tan dudoso es; más la muestra de alta. */
 function datos() {
+  cargarPropuesta();
   const decisiones = leerDecisiones();
+  const muestra = muestraDeAlta();
   const filas = propuestas
     .map((p) => ({ p, confianza: confianzaDe(p) }))
-    .filter(({ confianza }) => confianza !== 'alta')
+    .filter(({ p, confianza }) => confianza !== 'alta' || muestra.has(p.autorClave))
     .map(({ p, confianza }) => ({
       autorClave: p.autorClave,
       autor: p.autor,
@@ -49,8 +78,10 @@ function datos() {
       titulos: p.titulos ?? [],
       confianza,
       // Regla de parada: lo que tiene candidato, y lo que tiene 2 o más libros. El resto se queda sin dato.
-      enRegla: confianza === 'media' || confianza === 'baja' || p.libros >= 2,
+      enRegla: confianza !== 'alta' && (confianza === 'media' || confianza === 'baja' || p.libros >= 2),
+      enMuestra: confianza === 'alta',
       partes: p.partes,
+      propuesto: p.partes.map((parte) => evaluarParte(parte).porDefecto?.qid ?? null),
       decision: decisiones.get(p.autorClave) ?? '',
     }))
     .sort((a, b) => b.libros - a.libros || ORDEN[a.confianza] - ORDEN[b.confianza] || a.autor.localeCompare(b.autor));
@@ -58,6 +89,7 @@ function datos() {
 }
 
 function guardarDecision(autorClave, decision) {
+  cargarPropuesta();
   const p = porClave.get(autorClave);
   if (!p) return { estado: 404, cuerpo: { error: 'Ese autor no está en la propuesta.' } };
   if (typeof decision !== 'string' || decision.length > 200) return { estado: 400, cuerpo: { error: 'Decisión inválida.' } };

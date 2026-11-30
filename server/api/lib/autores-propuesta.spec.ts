@@ -134,9 +134,9 @@ describe('aplicarDecision', () => {
   });
 
   it('la descripción de Wikidata ayuda a revisar pero no llega a la fila', () => {
-    const con = propuesta([{ nombreBuscado: 'A', candidatos: [{ ...candidato('Q1'), descripcion: 'escritora colombiana' }] }], 'A');
+    const con = propuesta([{ nombreBuscado: 'A', candidatos: [{ ...candidato('Q1'), descripcion: 'escritora colombiana', coincidencia: 'sin-tildes' }] }], 'A');
     const r = aplicarDecision(con, 'ok', O);
-    expect(r.tipo === 'fila' && 'descripcion' in r.fila.personas[0]).toBe(false);
+    expect(r.tipo === 'fila' && ('descripcion' in r.fila.personas[0] || 'coincidencia' in r.fila.personas[0])).toBe(false);
   });
 
   it('«manual:» crea una carga manual sin QID ni datos inventados, y no marca fecha de consulta', () => {

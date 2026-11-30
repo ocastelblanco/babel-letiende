@@ -88,6 +88,21 @@ function aTipoTitulo(texto: string): string {
 
 const palabras = (texto: string): number => texto.split(/\s+/).filter(Boolean).length;
 
+const ACENTOS: Record<string, string> = { acute: '\u0301', grave: '\u0300', uml: '\u0308', circ: '\u0302', tilde: '\u0303', cedil: '\u0327' };
+const ENTIDADES_SIMPLES: Record<string, string> = { amp: '&', quot: '"', apos: "'", nbsp: ' ' };
+
+/**
+ * Algunos autores del inventario llegaron con entidades HTML («Jos&Eacute; Homero»). El «;» de la entidad se leería
+ * como separador de autores, así que se decodifican antes de separar. Solo se cubren las que aparecen en nombres.
+ */
+export function decodificarEntidades(texto: string): string {
+  return texto
+    .replace(/&([A-Za-z])(acute|grave|uml|circ|tilde|cedil);/g, (_, letra: string, acento: string) => (letra + ACENTOS[acento]).normalize('NFC'))
+    .replace(/&#(\d+);/g, (_, n: string) => String.fromCodePoint(Number(n)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, n: string) => String.fromCodePoint(parseInt(n, 16)))
+    .replace(/&(amp|quot|apos|nbsp);/g, (_, nombre: string) => ENTIDADES_SIMPLES[nombre]);
+}
+
 /** Cargos y marcas que acompañan al nombre en el inventario («… DIRECTOR», «… Y OTROS», «(ed.)») y no forman parte de él. */
 const MARCAS_FINALES = [
   /\s*[([]\s*(?:dir|ed|eds|coord|comp|trad|ilus)\.?\s*[)\]]\s*$/i,
@@ -120,7 +135,7 @@ export function quitarMarcas(texto: string): string {
  * revisa a mano.
  */
 export function separarAutores(autor: string): string[] {
-  const limpio = autor.replace(/\s+/g, ' ').trim();
+  const limpio = decodificarEntidades(autor).replace(/\s+/g, ' ').trim();
   const bloques = limpio.split(/\s*[;/&]\s*/).map(quitarMarcas).filter(Boolean);
   return bloques.flatMap((bloque) => {
     const porY = bloque.split(/\s+(?:y|and)\s+/i).map(quitarMarcas).filter(Boolean);
