@@ -65,7 +65,7 @@ Que Melquíades deje de **adivinar** el género, la procedencia y la época de q
 
 Por región los libros se concentran en América del Norte (13,5 %), Europa meridional (13,2 %), América del Sur (13,1 %), Europa occidental (11,3 %) y Europa septentrional (8,3 %). Asia suma 2,9 %, Oceanía 0,7 % y África 0,6 %.
 
-**Sesgo a la vista:** entre los libros con dato, hay unos 2,2 hombres por cada mujer, y el 68 % de los libros con región son de Europa o América. Melquíades no debe presentar esto como el catálogo completo: el 22 % de los libros sigue sin dato y no se afirma nada de ellos. Los 524 autores sin decisión (casi todos de un solo libro, sin candidato o con varios nombres) se completan desde Editar (`T-0051b`). Pendiente de `regiones.json`: «apátrida» (Q223050) no tiene región y «Liga Jónica» (Q1568260) aparece sin asignar.
+**Sesgo a la vista:** entre los libros con dato, hay unos 2,2 hombres por cada mujer, y el 68 % de los libros con región son de Europa o América. Melquíades no debe presentar esto como el catálogo completo: el 22 % de los libros sigue sin dato y no se afirma nada de ellos. Los 524 autores sin decisión (casi todos de un solo libro, sin candidato o con varios nombres) se completan desde Editar (`T-0051b`). En `regiones.json`: «apátrida» (Q223050) no tiene región y «Liga Jónica» (Q1568260) se asignó a Europa meridional, donde está la actual Grecia.
 
 ## 6. Qué falló y cómo se corrigió
 
