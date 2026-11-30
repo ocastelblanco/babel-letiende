@@ -18,8 +18,12 @@ import { PvpPipe } from '../../shared/pipes/pvp.pipe';
 import { SelectorPortadaComponent } from '../../shared/selector-portada/selector-portada.component';
 import { SinPortadaFallbackDirective } from '../../shared/directivas/sin-portada-fallback.directive';
 import { ScrollInfinitoDirective } from '../../shared/directivas/scroll-infinito.directive';
+import { verificarPortadas } from '../../shared/portadas/portada-carga';
 
 const PVP_MAXIMO = 5_000_000;
+
+/** Portadas que se verifican a la vez al activar «Solo portadas con problema». */
+const CONCURRENCIA_PORTADAS = 6;
 
 /** Cantidad de libros renderizados al inicio y agregados en cada tanda (`docs/plan-rendimiento-catalogo.md`, renderizado incremental con `IntersectionObserver`). */
 const TAMANO_TANDA_RENDERIZADO = 60;
@@ -90,6 +94,44 @@ export class EditarLibroComponent implements OnInit, OnDestroy {
   );
 
   protected readonly filtro = signal('');
+
+  /** Toggle «Solo portadas con problema»: muestra los libros sin portada y los cuya portada no carga. */
+  protected readonly soloProblemasPortada = signal(false);
+  /** URLs de portada que el navegador no pudo cargar (404, no es imagen, tiempo agotado). */
+  protected readonly urlsMuertas = signal<ReadonlySet<string>>(new Set());
+  /** Resultado por URL ya verificada: no se vuelve a pedir al apagar y encender el toggle. */
+  private readonly urlsVerificadas = new Map<string, boolean>();
+  protected readonly portadasRevisadas = signal(0);
+  protected readonly portadasPorRevisar = signal(0);
+  protected readonly revisandoPortadas = computed(() => this.portadasRevisadas() < this.portadasPorRevisar());
+  private revisionId = 0;
+
+  protected alternarProblemasPortada(): void {
+    const activo = !this.soloProblemasPortada();
+    this.soloProblemasPortada.set(activo);
+    this.revisionId++;
+    if (!activo) {
+      this.portadasPorRevisar.set(0);
+      this.portadasRevisadas.set(0);
+      return;
+    }
+    const miRevision = this.revisionId;
+    const urls = [
+      ...new Set(this.inventario().flatMap((libro) => (libro.portadaUrl ? [libro.portadaUrl] : []))),
+    ].filter((url) => !this.urlsVerificadas.has(url));
+    this.portadasRevisadas.set(0);
+    this.portadasPorRevisar.set(urls.length);
+    void verificarPortadas(
+      urls,
+      CONCURRENCIA_PORTADAS,
+      (url, carga) => {
+        this.urlsVerificadas.set(url, carga);
+        this.portadasRevisadas.update((n) => n + 1);
+        if (!carga) this.urlsMuertas.update((actual) => new Set(actual).add(url));
+      },
+      () => miRevision !== this.revisionId,
+    );
+  }
   /**
    * Filtro por título/autor/ISBN sobre el inventario ya cargado.
    *
@@ -107,10 +149,13 @@ export class EditarLibroComponent implements OnInit, OnDestroy {
   protected readonly librosFiltrados = computed(() => {
     const normalizado = normalizarTexto(this.filtro());
     const isbnBuscado = this.filtro().trim();
+    const base = this.soloProblemasPortada()
+      ? this.inventario().filter((libro) => !libro.portadaUrl || this.urlsMuertas().has(libro.portadaUrl))
+      : this.inventario();
     if (normalizado === '') {
-      return this.inventario();
+      return base;
     }
-    return this.inventario().filter(
+    return base.filter(
       (libro) =>
         normalizarTexto(libro.titulo ?? '').includes(normalizado) ||
         normalizarTexto(libro.autor ?? '').includes(normalizado) ||
@@ -214,6 +259,7 @@ export class EditarLibroComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.revisionId++;
     this.detenerEscaneo();
     this.detenerEscaneoEdicion();
   }

@@ -41,6 +41,39 @@
         @if (errorEscaneo()) {
           <p class="text-xs text-danger">{{ errorEscaneo() }}</p>
         }
+
+        <div class="flex flex-col gap-1">
+          <button
+            type="button"
+            role="switch"
+            [attr.aria-checked]="soloProblemasPortada()"
+            (click)="alternarProblemasPortada()"
+            class="flex items-center gap-3 text-left text-sm font-semibold text-primary"
+          >
+            <span
+              class="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors"
+              [class.bg-secondary]="soloProblemasPortada()"
+              [class.bg-primary/20]="!soloProblemasPortada()"
+            >
+              <span
+                class="inline-block h-5 w-5 rounded-full bg-white shadow transition-transform"
+                [class.translate-x-5]="soloProblemasPortada()"
+                [class.translate-x-0.5]="!soloProblemasPortada()"
+              ></span>
+            </span>
+            Solo libros con problema de portada
+          </button>
+          @if (soloProblemasPortada()) {
+            @if (revisandoPortadas()) {
+              <p class="text-xs text-primary/60">
+                Revisando portadas… {{ portadasRevisadas() }} de {{ portadasPorRevisar() }}. Los libros sin portada ya
+                aparecen; los de portada muerta se suman a medida que se detectan.
+              </p>
+            } @else {
+              <p class="text-xs text-primary/60">{{ librosFiltrados().length }} libros con portada ausente o muerta.</p>
+            }
+          }
+        </div>
       </div>
 
       @if (cargandoInventario()) {
