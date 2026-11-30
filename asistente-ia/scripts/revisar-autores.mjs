@@ -68,10 +68,19 @@ function datos() {
   cargarPropuesta();
   const decisiones = leerDecisiones();
   const muestra = muestraDeAlta();
+  // Decisiones que el importador rechazaría hoy (la propuesta cambió, o se tomaron antes de que la gramática las aceptara).
+  const errores = new Map();
+  for (const p of propuestas) {
+    const decision = decisiones.get(p.autorClave);
+    if (!decision) continue;
+    const r = aplicarDecision(p, decision, { aprobarAlta: false, revisadoPor: 'revision-local@invalido.test', ahora: new Date().toISOString() });
+    if (r.tipo === 'error') errores.set(p.autorClave, r.motivo);
+  }
   const filas = propuestas
     .map((p) => ({ p, confianza: confianzaDe(p) }))
-    .filter(({ p, confianza }) => confianza !== 'alta' || muestra.has(p.autorClave))
+    .filter(({ p, confianza }) => confianza !== 'alta' || muestra.has(p.autorClave) || errores.has(p.autorClave))
     .map(({ p, confianza }) => ({
+      error: errores.get(p.autorClave) ?? null,
       autorClave: p.autorClave,
       autor: p.autor,
       libros: p.libros,

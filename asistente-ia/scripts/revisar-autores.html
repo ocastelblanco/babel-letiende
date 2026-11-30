@@ -32,6 +32,7 @@
   .acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
   #mensaje { min-height: 1.4em; margin: 8px 0; }
   #mensaje.error { color: var(--error); } #mensaje.ok { color: var(--ok); }
+  p.error { color: var(--error); font-weight: 600; }
   .decidida { color: var(--ok); font-weight: 600; }
   .ayuda { color: var(--suave); font-size: .85rem; }
   kbd { border: 1px solid var(--borde); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; font: inherit; font-size: .85em; background: var(--tarjeta); }
@@ -45,8 +46,10 @@
     <option value="regla">Pendientes de la regla de parada</option>
     <option value="muestra">Verificación de confianza alta (muestra)</option>
     <option value="todas">Todas las pendientes</option>
+    <option value="errores">Decisiones con error al importar</option>
     <option value="decididas">Ya decididas</option>
   </select></label>
+  <input id="buscar" type="search" placeholder="Buscar autor o título…" autocomplete="off" style="padding:6px 10px;border:1px solid var(--borde);border-radius:8px;font:inherit">
   <span id="progreso" class="meta"></span>
 </header>
 <main>
@@ -78,9 +81,14 @@ async function cargar(mantener) {
   filtrar(clave);
 }
 
+const normalizar = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+
 function filtrar(claveActual) {
   const modo = $('filtro').value;
-  cola = todas.filter((f) => (modo === 'decididas' ? f.decision : modo === 'regla' ? f.enRegla && !f.decision : modo === 'muestra' ? f.enMuestra && !f.decision : !f.enMuestra && !f.decision));
+  const texto = normalizar($('buscar').value);
+  cola = todas
+    .filter((f) => (modo === 'errores' ? f.error : modo === 'decididas' ? f.decision : modo === 'regla' ? f.enRegla && !f.decision : modo === 'muestra' ? f.enMuestra && !f.decision : !f.enMuestra && !f.decision))
+    .filter((f) => !texto || normalizar(`${f.autor} ${f.titulos.join(' ')}`).includes(texto));
   const i = claveActual ? cola.findIndex((f) => f.autorClave === claveActual) : -1;
   indice = i >= 0 ? i : Math.min(indice, Math.max(cola.length - 1, 0));
   mostrar();
@@ -116,6 +124,7 @@ function mostrar() {
   sub.append(nodo('span', 'etiqueta', fila.confianza), document.createTextNode(`${fila.libros} libro(s)`));
   if (fila.decision) { sub.append(document.createTextNode(' · '), nodo('span', 'decidida', `decidida: ${fila.decision}`)); }
   tarjeta.append(sub);
+  if (fila.error) tarjeta.append(nodo('p', 'error', `El importador la rechaza: ${fila.error}. Bórrala (Retroceso) o vuelve a decidir.`));
   if (fila.titulos.length) {
     const ul = nodo('ul', 'titulos');
     for (const t of fila.titulos) ul.append(nodo('li', '', t));
@@ -191,6 +200,7 @@ async function guardar(decision) {
   const cuerpo = await r.json();
   if (!r.ok) { mensaje(cuerpo.error ?? 'No se pudo guardar.', 'error'); reiniciarSelecciones(); mostrar(); return; }
   fila.decision = decision;
+  if (fila.error) fila.error = null;
   mensaje(decision ? `Guardado: ${fila.autor} → ${decision}` : `Decisión borrada: ${fila.autor}`, 'ok');
   // Si la vista solo muestra pendientes, la fila decidida sale de la cola y el índice ya apunta a la siguiente.
   const clave = cola[indice + 1]?.autorClave ?? null;
@@ -207,7 +217,7 @@ function mover(delta) {
 }
 
 document.addEventListener('keydown', (e) => {
-  if (e.metaKey || e.ctrlKey || e.altKey || e.target.tagName === 'SELECT') return;
+  if (e.metaKey || e.ctrlKey || e.altKey || e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') return;
   const fila = cola[indice];
   if (!fila) return;
   const parte = Math.max(selecciones.findIndex((s) => !s), 0);
@@ -221,6 +231,7 @@ document.addEventListener('keydown', (e) => {
   else if (k === 'arrowright' || k === 's') mover(1);
   else if (k === 'arrowleft') mover(-1);
 });
+$('buscar').addEventListener('input', () => { indice = 0; filtrar(null); reiniciarSelecciones(); mostrar(); });
 $('filtro').addEventListener('change', () => { indice = 0; filtrar(null); reiniciarSelecciones(); mostrar(); });
 cargar(false).then(() => { reiniciarSelecciones(); mostrar(); }).catch((e) => mensaje(`No se pudo cargar: ${e.message}`, 'error'));
 </script>
