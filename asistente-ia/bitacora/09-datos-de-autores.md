@@ -1,6 +1,6 @@
 # 09 · Datos de los autores (`T-0051`)
 
-> **Estado:** parte 1 (`T-0051a`, datos) implementada el 28/11/2026. Falta correrla sobre producción y anotar la cobertura real (sección 5). Plan completo: [`../fichas/datos-de-autores.md`](../fichas/datos-de-autores.md). Decisión: ADR-019.
+> **Estado:** parte 1 (`T-0051a`, datos) **terminada el 30/11/2026**: 1.444 autores cargados en `babel-autores-production` y cobertura medida (sección 5). Siguen `T-0051b` (editar desde Babel) y `T-0051c` (el asistente). Plan completo: [`../fichas/datos-de-autores.md`](../fichas/datos-de-autores.md). Decisión: ADR-019.
 
 ## 1. Objetivo
 
@@ -49,7 +49,23 @@ Que Melquíades deje de **adivinar** el género, la procedencia y la época de q
 
 **Estimación de las sondas** (200 autores al azar, antes de construir): identidad clara en el 52 %, sin coincidencia en el 33,5 %. Ver la ficha.
 
-**Cobertura real en producción:** pendiente. Se anota aquí después del paso 6: autores y libros con dato, por género (con la proporción de mujeres y hombres), por región y por fuente.
+**Cobertura real en producción (30/11/2026)**, después de la revisión humana y de `importar-autores.mjs --aprobar-alta --aplicar`:
+
+- 2.542 libros y 1.974 autores distintos. Se escribieron **1.444 autores (73,2 %)**, 155 de ellos cargados a mano; esos autores cubren **1.997 libros (78,6 %)**.
+- Libros con género de la autoría: 1.979 (77,9 %). Con nacionalidad: 1.667 (65,6 %). Con región: 1.661 (65,3 %). Con año de nacimiento de todos sus autores: 1.726 (67,9 %).
+- Fuente de la fila: Wikidata 90,4 % de los libros, manual 9,6 %.
+
+| Género de la autoría | Libros | % |
+|---|---:|---:|
+| hombre | 1.349 | 53,1 % |
+| mujer | 610 | 24,0 % |
+| sin dato | 563 | 22,1 % |
+| mixta | 17 | 0,7 % |
+| no-binario | 3 | 0,1 % |
+
+Por región los libros se concentran en América del Norte (13,5 %), Europa meridional (13,2 %), América del Sur (13,1 %), Europa occidental (11,3 %) y Europa septentrional (8,3 %). Asia suma 2,9 %, Oceanía 0,7 % y África 0,6 %.
+
+**Sesgo a la vista:** entre los libros con dato, hay unos 2,2 hombres por cada mujer, y el 68 % de los libros con región son de Europa o América. Melquíades no debe presentar esto como el catálogo completo: el 22 % de los libros sigue sin dato y no se afirma nada de ellos. Los 524 autores sin decisión (casi todos de un solo libro, sin candidato o con varios nombres) se completan desde Editar (`T-0051b`). Pendiente de `regiones.json`: «apátrida» (Q223050) no tiene región y «Liga Jónica» (Q1568260) aparece sin asignar.
 
 ## 6. Qué falló y cómo se corrigió
 
