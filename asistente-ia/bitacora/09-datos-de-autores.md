@@ -41,7 +41,7 @@ Que Melquíades deje de **adivinar** el género, la procedencia y la época de q
    - `manual:mujer`, `manual:hombre`, `manual:no-binario` o `manual:mujer+hombre`: cargar el género a mano, sin entidad de Wikidata.
 3. Para lo que tiene confianza **alta**, revisar a ojo una muestra (unos 50 al azar) y, si no hay errores, aprobarlo de una vez.
 4. `node asistente-ia/scripts/importar-autores.mjs --revisor <tu correo>` (simulacro), y luego con `--aprobar-alta` y `--aplicar`. No escribe nada si hay errores en el CSV.
-5. Los países con aviso «sin código ISO» (históricos: la URSS, Prusia…) se anotan en `regiones.json` → `historicos`.
+5. Los países con aviso «sin código ISO» (históricos: la URSS, Prusia…) se anotan en `regiones.json` → `historicos`. Hecho el 28/11/2026 con los 55 que aparecieron en la propuesta: cada uno va a la subregión M49 del territorio que ocupaba su núcleo (Prusia, Imperio austríaco y Sacro Imperio, a «Europa occidental»; el Imperio ruso y la Rusia Soviética, a «Europa oriental»; el Reino Unido de Gran Bretaña e Irlanda, a «Europa septentrional»). Se asignó por el territorio, no por el sucesor jurídico, y «apátrida» no tiene región. Cada fila se revisa en el PR.
 6. `node asistente-ia/scripts/reporte-autores.mjs`: cifras agregadas para la sección 5.
 
 ## 5. Cifras medidas

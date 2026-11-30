@@ -361,5 +361,226 @@
       ]
     }
   },
-  "historicos": {}
+  "historicos": {
+    "Q174193": {
+      "nombre": "Reino Unido de Gran Bretaña e Irlanda",
+      "region": "Europa septentrional"
+    },
+    "Q161885": {
+      "nombre": "Reino de Gran Bretaña",
+      "region": "Europa septentrional"
+    },
+    "Q179876": {
+      "nombre": "Reino de Inglaterra",
+      "region": "Europa septentrional"
+    },
+    "Q8680": {
+      "nombre": "Imperio británico",
+      "region": "Europa septentrional"
+    },
+    "Q31747": {
+      "nombre": "Estado Libre Irlandés",
+      "region": "Europa septentrional"
+    },
+    "Q1140152": {
+      "nombre": "República Irlandesa",
+      "region": "Europa septentrional"
+    },
+    "Q756617": {
+      "nombre": "Reino de Dinamarca",
+      "region": "Europa septentrional"
+    },
+    "Q172579": {
+      "nombre": "Reino de Italia",
+      "region": "Europa meridional"
+    },
+    "Q1747689": {
+      "nombre": "Antigua Roma",
+      "region": "Europa meridional"
+    },
+    "Q844930": {
+      "nombre": "Antigua Atenas",
+      "region": "Europa meridional"
+    },
+    "Q42295059": {
+      "nombre": "Mitilene",
+      "region": "Europa meridional"
+    },
+    "Q178038": {
+      "nombre": "Segunda República Española",
+      "region": "Europa meridional"
+    },
+    "Q217196": {
+      "nombre": "Corona de Castilla",
+      "region": "Europa meridional"
+    },
+    "Q80702": {
+      "nombre": "Imperio español",
+      "region": "Europa meridional"
+    },
+    "Q45670": {
+      "nombre": "Reino de Portugal",
+      "region": "Europa meridional"
+    },
+    "Q148540": {
+      "nombre": "República de Florencia",
+      "region": "Europa meridional"
+    },
+    "Q154849": {
+      "nombre": "Gran Ducado de Toscana",
+      "region": "Europa meridional"
+    },
+    "Q165154": {
+      "nombre": "Reino de Cerdeña",
+      "region": "Europa meridional"
+    },
+    "Q2268597": {
+      "nombre": "Provincias Unidas de Italia Central",
+      "region": "Europa meridional"
+    },
+    "Q173065": {
+      "nombre": "Reino de Nápoles",
+      "region": "Europa meridional"
+    },
+    "Q693570": {
+      "nombre": "Ducado de Ferrara",
+      "region": "Europa meridional"
+    },
+    "Q209857": {
+      "nombre": "Reino de Lombardía-Venecia",
+      "region": "Europa meridional"
+    },
+    "Q4948": {
+      "nombre": "República de Venecia",
+      "region": "Europa meridional"
+    },
+    "Q191077": {
+      "nombre": "Reino de Yugoslavia",
+      "region": "Europa meridional"
+    },
+    "Q15102440": {
+      "nombre": "Reino de los Serbios, Croatas y Eslovenos",
+      "region": "Europa meridional"
+    },
+    "Q1290149": {
+      "nombre": "República Federal Popular de Yugoslavia",
+      "region": "Europa meridional"
+    },
+    "Q55": {
+      "nombre": "Países Bajos",
+      "region": "Europa occidental"
+    },
+    "Q330533": {
+      "nombre": "Diecisiete Provincias",
+      "region": "Europa occidental"
+    },
+    "Q27306": {
+      "nombre": "Reino de Prusia",
+      "region": "Europa occidental"
+    },
+    "Q533534": {
+      "nombre": "Cisleitania",
+      "region": "Europa occidental"
+    },
+    "Q131964": {
+      "nombre": "Imperio austríaco",
+      "region": "Europa occidental"
+    },
+    "Q1206012": {
+      "nombre": "Imperio alemán (1871-1949)",
+      "region": "Europa occidental"
+    },
+    "Q43287": {
+      "nombre": "Imperio alemán",
+      "region": "Europa occidental"
+    },
+    "Q7318": {
+      "nombre": "Alemania nazi",
+      "region": "Europa occidental"
+    },
+    "Q41304": {
+      "nombre": "República de Weimar",
+      "region": "Europa occidental"
+    },
+    "Q713750": {
+      "nombre": "Alemania Occidental",
+      "region": "Europa occidental"
+    },
+    "Q150981": {
+      "nombre": "Confederación Alemana del Norte",
+      "region": "Europa occidental"
+    },
+    "Q159631": {
+      "nombre": "Reino de Wurtemberg",
+      "region": "Europa occidental"
+    },
+    "Q12548": {
+      "nombre": "Sacro Imperio Romano Germánico",
+      "region": "Europa occidental"
+    },
+    "Q31929": {
+      "nombre": "Imperio carolingio",
+      "region": "Europa occidental"
+    },
+    "Q70972": {
+      "nombre": "Reino de Francia",
+      "region": "Europa occidental"
+    },
+    "Q23366230": {
+      "nombre": "República de Ginebra",
+      "region": "Europa occidental"
+    },
+    "Q34266": {
+      "nombre": "Imperio ruso",
+      "region": "Europa oriental"
+    },
+    "Q2305208": {
+      "nombre": "Rusia Soviética",
+      "region": "Europa oriental"
+    },
+    "Q139319": {
+      "nombre": "República Rusa",
+      "region": "Europa oriental"
+    },
+    "Q133356": {
+      "nombre": "República Socialista Soviética de Ucrania",
+      "region": "Europa oriental"
+    },
+    "Q207272": {
+      "nombre": "Segunda República polaca",
+      "region": "Europa oriental"
+    },
+    "Q203493": {
+      "nombre": "Reino de Rumania",
+      "region": "Europa oriental"
+    },
+    "Q2685298": {
+      "nombre": "República Popular Rumana",
+      "region": "Europa oriental"
+    },
+    "Q188712": {
+      "nombre": "Imperio del Japón",
+      "region": "Asia oriental"
+    },
+    "Q7313": {
+      "nombre": "Dinastía Yuan",
+      "region": "Asia oriental"
+    },
+    "Q9903": {
+      "nombre": "Dinastía Ming",
+      "region": "Asia oriental"
+    },
+    "Q2444884": {
+      "nombre": "Reino del Tíbet",
+      "region": "Asia oriental"
+    },
+    "Q129286": {
+      "nombre": "Raj británico",
+      "region": "Asia meridional"
+    },
+    "Q170603": {
+      "nombre": "Virreinato de Nueva España",
+      "region": "América Central"
+    }
+  }
 }
