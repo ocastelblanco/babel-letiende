@@ -131,3 +131,16 @@ Los 524 autores que quedaron sin decisión (casi todos de un solo libro) y cualq
 
 **Reglas del índice:** sin fila no se afirma nada (`autoria: null`, sin regiones). La región sale de las nacionalidades de cada persona y, si una no tiene, de su país de nacimiento; un país que no está en `regiones.json` no aporta región. Con varios autores el libro lleva la unión de sus regiones: «de una región» significa que al menos uno de sus autores lo es. La función de reconstrucción lee `babel-autores` con `Scan` (solo lectura, mínimo privilegio) y empaqueta `regiones.json`.
 
+### Parte 2: filtros, datos del autor y prompt v7 (01/12/2026)
+
+**Qué hay (todo apagado por defecto):**
+- `buscar_libros` gana `genero_autoria` (`mujer`, `hombre`, `no-binario`) y `region_autor` (una región M49 o un continente, sin tildes ni mayúsculas). Los filtros actúan **antes de la similitud**, sobre lo que el índice trae por libro (R07: filtrar después del top-40 dejaba fuera justo a los libros que cumplen). Un libro sin dato verificado, o un índice anterior a la parte 1, **no** cumple ningún filtro: sin dato no se presume.
+- `region_autor` con un país («Japón») o un adjetivo («japonés») devuelve un error con la lista de valores válidos; no se adivina. El modelo debe pedir la región y fijarse en las nacionalidades de cada libro. Un filtro por país queda para cuando haga falta.
+- Cada libro que ve el modelo lleva `datosDelAutor`: una entrada por persona con género, nacionalidades, país de nacimiento, años y lenguas, o `null` si no hay dato. Es una lista blanca: nunca el QID, la fuente ni quién revisó. Estos datos viajan a Gemini, y son datos públicos de autores publicados.
+- **Validación del servidor**, como con `bookId`: si en el turno el modelo buscó con un filtro de género o de región, todo lo que recomiende debe cumplirlo según el índice; lo demás se descarta y se cuenta en `meta.descartados`. Si no queda nada, la respuesta es la de sin resultados. El filtro lo exige el servidor, no el modelo. Vale el filtro de la última búsqueda del turno que traía alguno.
+- **Solo con prompts que declaran `autoria: true`** (encabezado). Con v5, la línea base, el modelo ve la declaración de `buscar_libros` y los libros exactamente como antes, y una prueba lo fija: así la línea base sigue siendo comparable.
+- **Prompt v7** (`asistente-ia/prompts/asistente-v7.md`): parte de v5 y agrega la sección «Autor o autora». **No está activo**: `VERSION_PROMPT_ASISTENTE` sigue en v5.
+- La Lambda del asistente lee `babel-autores` con `GetItem` (solo lectura) y empaqueta `lib/autores.js` y `regiones.json`.
+
+**Sigue (partes 3 y 4):** casos nuevos en la suite (restricciones de género y región, pocas autoras verificadas, no deducir la procedencia) con la línea base nueva en un PR aparte, y después la compuerta y la activación de v7.
+

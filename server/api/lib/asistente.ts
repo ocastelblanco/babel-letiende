@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import type { FilaAutor, Genero } from './autores';
 import type { EntradaIndice } from './indice-vectorial';
 import type { MensajeConversacion } from './proveedor-llm';
 
@@ -48,6 +49,13 @@ export interface FiltrosAsistente {
   precioMaximo?: number;
   /** Excluye los libros que Google Books marca como `MATURE`. Es el único dato de edad que hay hoy. */
   excluirContenidoAdulto?: boolean;
+  /**
+   * Filtros de autoría (T-0051c, ADR-019). Los pone el orquestador a partir de `buscar_libros`: el cliente no los
+   * envía (`validarFiltros` no los lee). Un libro sin dato verificado NO los cumple: sin dato no se presume.
+   */
+  generoAutoria?: Genero;
+  /** Regiones M49 ya resueltas (de una región o de un continente): basta que el libro tenga una. */
+  regionesAutor?: string[];
 }
 
 export interface PeticionAsistente {
@@ -178,6 +186,23 @@ export function textoDeConsulta(mensajes: MensajeConversacion[]): string {
   return partes.join(' ');
 }
 
+/**
+ * ¿Cumple la entrada del índice los filtros de autoría? Sin filtro, siempre. Con filtro, solo si el índice trae el dato
+ * verificado y coincide: una entrada sin `autoria` o sin `regiones` (libro sin datos, o índice anterior a T-0051c) no pasa.
+ */
+export function entradaCumpleAutoria(entrada: EntradaIndice, filtros: FiltrosAsistente): boolean {
+  if (filtros.generoAutoria !== undefined && entrada.autoria !== filtros.generoAutoria) {
+    return false;
+  }
+  if (filtros.regionesAutor !== undefined) {
+    const regiones = entrada.regiones ?? [];
+    if (!filtros.regionesAutor.some((region) => regiones.includes(region))) {
+      return false;
+    }
+  }
+  return true;
+}
+
 /** Filtro previo a la similitud, con los datos que el índice guarda por libro. */
 export function filtroDelIndice(filtros: FiltrosAsistente): (entrada: EntradaIndice) => boolean {
   return (entrada) => {
@@ -185,6 +210,9 @@ export function filtroDelIndice(filtros: FiltrosAsistente): (entrada: EntradaInd
       return false;
     }
     if (filtros.excluirContenidoAdulto && entrada.clasificacionEdad === 'MATURE') {
+      return false;
+    }
+    if (!entradaCumpleAutoria(entrada, filtros)) {
       return false;
     }
     // Antes de la similitud: con el precio después del top-40, una pregunta sin tema y un límite
@@ -253,6 +281,17 @@ export interface ConocimientoDeLibro {
   idioma: string | null;
 }
 
+/** Lo verificado de una persona que escribe el libro, tal como lo ve el modelo (T-0051c). Nunca el QID ni quién lo revisó. */
+export interface DatosDelAutor {
+  nombre: string;
+  genero: string | null;
+  nacionalidades: string[];
+  paisNacimiento: string | null;
+  nacimiento: number | null;
+  muerte: number | null;
+  lenguas: string[];
+}
+
 export interface LibroParaModelo {
   bookId: string;
   titulo: string;
@@ -262,6 +301,27 @@ export interface LibroParaModelo {
   /** COP. */
   precio: number;
   sinopsis: string | null;
+  /**
+   * Solo con prompts que declaran `autoria: true`. `null`: no hay dato verificado del autor y no se afirma nada de él.
+   * Ausente (`undefined`): el prompt no usa autoría y el libro viaja exactamente como antes.
+   */
+  datosDelAutor?: DatosDelAutor[] | null;
+}
+
+/** Lista blanca de lo que el modelo ve de quien escribe el libro. */
+export function datosDelAutorParaModelo(fila: FilaAutor | null): DatosDelAutor[] | null {
+  if (!fila || fila.personas.length === 0) {
+    return null;
+  }
+  return fila.personas.map((persona) => ({
+    nombre: persona.nombre,
+    genero: persona.genero,
+    nacionalidades: persona.nacionalidades.map((n) => n.nombre),
+    paisNacimiento: persona.paisNacimiento?.nombre ?? null,
+    nacimiento: persona.nacimiento,
+    muerte: persona.muerte,
+    lenguas: persona.lenguas.map((l) => l.nombre),
+  }));
 }
 
 /**
@@ -271,6 +331,8 @@ export interface LibroParaModelo {
 export function libroParaModelo(
   libro: LibroDeInventario,
   conocimiento: ConocimientoDeLibro | null,
+  /** `undefined`: el prompt no usa autoría. `null`: la usa y este autor no tiene datos. */
+  autor?: FilaAutor | null,
 ): LibroParaModelo {
   const sinopsis = conocimiento?.sinopsis?.trim() ?? '';
   return {
@@ -281,6 +343,7 @@ export function libroParaModelo(
     idioma: conocimiento?.idioma ?? null,
     precio: libro.pvp,
     sinopsis: sinopsis === '' ? null : sinopsis.slice(0, MAXIMO_CARACTERES_SINOPSIS),
+    ...(autor === undefined ? {} : { datosDelAutor: datosDelAutorParaModelo(autor) }),
   };
 }
 
@@ -703,6 +766,11 @@ export interface PromptAsistente {
    * producción desde v4) o `herramienta` (`consultar_politicas`, v2 y v3: solo para medirlas en la Fase 4c).
    */
   politicas: 'contexto' | 'herramienta';
+  /**
+   * El prompt está escrito para usar los datos de autoría (encabezado `autoria: true`, T-0051c): el modelo ve
+   * `datosDelAutor` y los filtros `genero_autoria` y `region_autor`. Sin él (v5, la línea base) nada de eso viaja.
+   */
+  autoria: boolean;
 }
 
 const prompts = new Map<string, PromptAsistente>();
@@ -753,6 +821,7 @@ export function cargarPrompt(
     instrucciones,
     herramientas: encabezado.get('herramientas') === 'true',
     politicas: encabezado.get('politicas') === 'herramienta' ? 'herramienta' : 'contexto',
+    autoria: encabezado.get('autoria') === 'true',
   };
   prompts.set(clave, prompt);
   return prompt;

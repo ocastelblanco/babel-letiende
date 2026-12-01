@@ -18,6 +18,9 @@ import {
   pideDatosDeInventario,
   anunciaSinActuar,
   filtroDelIndice,
+  entradaCumpleAutoria,
+  datosDelAutorParaModelo,
+  libroParaModelo,
   motivoParaBuscar,
   libroParaModelo,
   mensajesParaModelo,
@@ -675,5 +678,62 @@ describe('validador de fidelidad (Fase 6, parte 3)', () => {
     }
     expect(mensajeSaturado(() => 0)).toBe(MENSAJES_SATURADO[0]);
     expect(mensajeSaturado(() => 0.999)).toBe(MENSAJES_SATURADO[MENSAJES_SATURADO.length - 1]);
+  });
+});
+
+describe('autoría en el filtro del índice y en lo que ve el modelo (T-0051c)', () => {
+  const entrada = (extra = {}) => ({ bookId: 'a', hash: 'h', sinSinopsis: false, idioma: 'es', clasificacionEdad: null, ...extra });
+
+  it('sin filtro de autoría toda entrada pasa', () => {
+    expect(entradaCumpleAutoria(entrada(), {})).toBe(true);
+  });
+
+  it('con filtro de género solo pasa la entrada que lo trae verificado', () => {
+    expect(entradaCumpleAutoria(entrada({ autoria: 'mujer' }), { generoAutoria: 'mujer' })).toBe(true);
+    expect(entradaCumpleAutoria(entrada({ autoria: 'hombre' }), { generoAutoria: 'mujer' })).toBe(false);
+    expect(entradaCumpleAutoria(entrada({ autoria: 'mixta' }), { generoAutoria: 'mujer' })).toBe(false);
+    expect(entradaCumpleAutoria(entrada({ autoria: null }), { generoAutoria: 'mujer' })).toBe(false);
+    expect(entradaCumpleAutoria(entrada(), { generoAutoria: 'mujer' })).toBe(false); // índice anterior: sin dato no se presume
+  });
+
+  it('con filtro de región basta que el libro tenga una de las regiones pedidas', () => {
+    const filtros = { regionesAutor: ['Europa meridional', 'Europa occidental'] };
+    expect(entradaCumpleAutoria(entrada({ regiones: ['Asia oriental', 'Europa occidental'] }), filtros)).toBe(true);
+    expect(entradaCumpleAutoria(entrada({ regiones: ['Asia oriental'] }), filtros)).toBe(false);
+    expect(entradaCumpleAutoria(entrada({ regiones: [] }), filtros)).toBe(false);
+    expect(entradaCumpleAutoria(entrada(), filtros)).toBe(false);
+  });
+
+  it('filtroDelIndice los combina con idioma y precio', () => {
+    const filtro = filtroDelIndice({ idioma: 'es', generoAutoria: 'mujer' });
+    expect(filtro(entrada({ autoria: 'mujer' }))).toBe(true);
+    expect(filtro(entrada({ autoria: 'mujer', idioma: 'en' }))).toBe(false);
+    expect(filtro(entrada({ autoria: 'hombre' }))).toBe(false);
+  });
+
+  it('datosDelAutorParaModelo es una lista blanca: sin QID, fuente ni revisor', () => {
+    const fila = {
+      autorClave: 'x',
+      autor: 'X',
+      personas: [{ qid: 'Q42', nombre: 'Ana', genero: 'mujer' as const, nacionalidades: [{ qid: 'Q17', nombre: 'Japón', iso3: 'JPN' }], paisNacimiento: null, nacimiento: 1970, muerte: null, lenguas: [] }],
+      fuente: 'manual' as const,
+      revisadoPor: 'revisor@letiende.co',
+      revisadoEn: '2026-11-30T00:00:00.000Z',
+      consultadoEn: null,
+    };
+    const datos = datosDelAutorParaModelo(fila);
+    expect(datos).toEqual([{ nombre: 'Ana', genero: 'mujer', nacionalidades: ['Japón'], paisNacimiento: null, nacimiento: 1970, muerte: null, lenguas: [] }]);
+    expect(JSON.stringify(datos)).not.toMatch(/Q42|revisor|manual/);
+    expect(datosDelAutorParaModelo(null)).toBeNull();
+  });
+
+  it('libroParaModelo: sin el argumento el libro viaja como siempre; con null avisa que no hay dato', () => {
+    const libro = { bookId: 'a', titulo: 'T', autor: 'A', pvp: 1000, cantidadDisponible: 1 };
+    expect('datosDelAutor' in libroParaModelo(libro, null)).toBe(false);
+    expect(libroParaModelo(libro, null, null).datosDelAutor).toBeNull();
+  });
+
+  it('cargarPrompt: autoria es falso salvo que el encabezado diga true', () => {
+    expect(cargarPrompt('v5').autoria).toBe(false);
   });
 });

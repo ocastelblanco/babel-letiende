@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   autoriaDeLibro,
   autoriaParaIndice,
+  nombresDeRegionesPedibles,
+  resolverRegionesPedidas,
   autorClave,
   cargarAutoriaManual,
   cargarRegiones,
@@ -332,5 +334,37 @@ describe('autoriaParaIndice (T-0051c)', () => {
 
   it('resuelve un país histórico por su QID', () => {
     expect(autoriaParaIndice(fila([persona('hombre', [pais('Reino de Italia', null, 'Q172579')])]), tabla).regiones).toEqual(['América del Sur']);
+  });
+});
+
+describe('resolverRegionesPedidas (T-0051c)', () => {
+  const tabla = {
+    regiones: {
+      'Asia oriental': { continente: 'Asia', paises: [] },
+      'Europa meridional': { continente: 'Europa', paises: [] },
+      'Europa occidental': { continente: 'Europa', paises: [] },
+      'América del Sur': { continente: 'América', paises: [] },
+    },
+    historicos: {},
+  };
+
+  it('una región es ella misma, sin tildes ni mayúsculas', () => {
+    expect(resolverRegionesPedidas(tabla, 'america del sur')).toEqual(['América del Sur']);
+    expect(resolverRegionesPedidas(tabla, ' ASIA ORIENTAL ')).toEqual(['Asia oriental']);
+  });
+
+  it('un continente son todas sus regiones', () => {
+    expect(resolverRegionesPedidas(tabla, 'Europa')).toEqual(['Europa meridional', 'Europa occidental']);
+    expect(resolverRegionesPedidas(tabla, 'américa')).toEqual(['América del Sur']);
+  });
+
+  it('un país o un adjetivo no se adivinan', () => {
+    expect(resolverRegionesPedidas(tabla, 'Japón')).toBeNull();
+    expect(resolverRegionesPedidas(tabla, 'japonés')).toBeNull();
+    expect(resolverRegionesPedidas(tabla, '')).toBeNull();
+  });
+
+  it('lista lo que se puede pedir: regiones y continentes', () => {
+    expect(nombresDeRegionesPedibles(tabla)).toEqual(['América', 'América del Sur', 'Asia', 'Asia oriental', 'Europa', 'Europa meridional', 'Europa occidental']);
   });
 });

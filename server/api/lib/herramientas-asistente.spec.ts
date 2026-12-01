@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   HERRAMIENTAS,
+  HERRAMIENTAS_CON_AUTORIA,
+  herramientasDe,
   MAXIMO_LIBROS_POR_CONSULTA_DE_DISPONIBILIDAD,
   NOMBRES_HERRAMIENTAS,
   cargarPoliticas,
@@ -186,5 +188,30 @@ describe('buscarPolitica', () => {
 
   it('un tema ausente devuelve los disponibles y no inventa contenido', () => {
     expect(buscarPolitica(temas, 'wifi')).toEqual({ encontrado: false, temasDisponibles: ['Horarios', 'Formas de pago'] });
+  });
+});
+
+describe('filtros de autoría (T-0051c)', () => {
+  it('solo los prompts con autoría ven los filtros; los demás ven la declaración de siempre', () => {
+    expect(herramientasDe(false)).toBe(HERRAMIENTAS);
+    expect(herramientasDe(true)).toBe(HERRAMIENTAS_CON_AUTORIA);
+    expect(JSON.stringify(HERRAMIENTAS)).not.toContain('genero_autoria');
+    expect(JSON.stringify(HERRAMIENTAS_CON_AUTORIA)).toContain('genero_autoria');
+    expect(HERRAMIENTAS_CON_AUTORIA.map((h) => h.nombre)).toEqual(HERRAMIENTAS.map((h) => h.nombre));
+  });
+
+  it('valida el género y la región solo con autoría', () => {
+    const llamada = { consulta: 'novelas', genero_autoria: 'mujer', region_autor: ' Asia oriental ' };
+    expect(validarLlamada('buscar_libros', llamada, { autoria: true })).toMatchObject({ ok: true, filtros: { generoAutoria: 'mujer', regionAutor: 'Asia oriental' } });
+    // Sin autoría se ignoran: no hay filtro oculto para un prompt que no los declara.
+    expect(validarLlamada('buscar_libros', llamada)).toMatchObject({ ok: true, filtros: {} });
+  });
+
+  it('rechaza un género inventado y una región vacía o larguísima', () => {
+    expect(validarLlamada('buscar_libros', { consulta: 'x', genero_autoria: 'femenino' }, { autoria: true }).ok).toBe(false);
+    expect(validarLlamada('buscar_libros', { consulta: 'x', genero_autoria: 'mixta' }, { autoria: true }).ok).toBe(false);
+    expect(validarLlamada('buscar_libros', { consulta: 'x', region_autor: '  ' }, { autoria: true }).ok).toBe(false);
+    expect(validarLlamada('buscar_libros', { consulta: 'x', region_autor: 'a'.repeat(61) }, { autoria: true }).ok).toBe(false);
+    expect(validarLlamada('buscar_libros', { consulta: 'x', region_autor: 5 }, { autoria: true }).ok).toBe(false);
   });
 });

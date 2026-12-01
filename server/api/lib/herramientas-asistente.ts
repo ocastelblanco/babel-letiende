@@ -20,6 +20,7 @@ export const MAXIMO_LIBROS_POR_CONSULTA_DE_DISPONIBILIDAD = 5;
 const MAXIMO_CARACTERES_CONSULTA = 300;
 const MAXIMO_CARACTERES_TEMA = 80;
 const MAXIMO_CARACTERES_ID = 64;
+const MAXIMO_CARACTERES_REGION = 60;
 const MAXIMO_PRECIO = 10_000_000;
 
 export const NOMBRES_HERRAMIENTAS = ['buscar_libros', 'consultar_disponibilidad'] as const;
@@ -59,6 +60,39 @@ export const HERRAMIENTAS: DeclaracionHerramienta[] = [
   },
 ];
 
+const GENEROS_PEDIBLES = ['mujer', 'hombre', 'no-binario'] as const;
+
+/**
+ * `buscar_libros` con los filtros de autoría (T-0051c). Solo se ofrece a los prompts con `autoria: true`: con los
+ * demás (v5, la línea base) el modelo ve exactamente la declaración de siempre.
+ */
+export const HERRAMIENTAS_CON_AUTORIA: DeclaracionHerramienta[] = HERRAMIENTAS.map((herramienta) =>
+  herramienta.nombre !== 'buscar_libros'
+    ? herramienta
+    : {
+        ...herramienta,
+        descripcion: `${herramienta.descripcion} También sirve para pedir libros cuyo autor o autora tenga un género o una región verificados.`,
+        parametros: {
+          ...herramienta.parametros,
+          properties: {
+            ...(herramienta.parametros['properties'] as Record<string, unknown>),
+            genero_autoria: {
+              type: 'string',
+              enum: [...GENEROS_PEDIBLES],
+              description: 'Género de quien escribe el libro. Solo si la persona pidió libros de autoras (mujer), de autores (hombre) o de autores no binarios. Solo salen libros con ese dato verificado.',
+            },
+            region_autor: {
+              type: 'string',
+              description: 'Región o continente de procedencia de quien escribe el libro, por ejemplo «Asia oriental», «América del Sur» o «Europa». Solo si la persona lo pidió; no sirve para un país concreto. Solo salen libros con ese dato verificado.',
+            },
+          },
+        },
+      },
+);
+
+/** Las herramientas que se ofrecen al modelo según lo que declara el prompt. */
+export const herramientasDe = (conAutoria: boolean): DeclaracionHerramienta[] => (conAutoria ? HERRAMIENTAS_CON_AUTORIA : HERRAMIENTAS);
+
 /**
  * Solo se ofrece cuando el prompt trae `politicas: herramienta` (Fase 4c, `T-0043`): sirve para MEDIR si las
  * políticas detrás de una herramienta rinden igual que en el contexto. Producción usa `contexto` (v4 en adelante).
@@ -84,6 +118,10 @@ export interface FiltrosBusqueda {
   idioma?: string;
   precioMaximo?: number;
   excluirContenidoAdulto?: boolean;
+  /** `mujer`, `hombre` o `no-binario` (T-0051c). Un libro sin dato verificado no cumple el filtro. */
+  generoAutoria?: (typeof GENEROS_PEDIBLES)[number];
+  /** Texto de una región M49 o de un continente; el orquestador lo resuelve contra la tabla de regiones. */
+  regionAutor?: string;
 }
 
 export type LlamadaValidada =
@@ -98,7 +136,7 @@ const ausente = (valor: unknown): boolean => valor === undefined || valor === nu
 export function validarLlamada(
   nombre: string,
   argumentos: Record<string, unknown>,
-  { politicasComoHerramienta = false }: { politicasComoHerramienta?: boolean } = {},
+  { politicasComoHerramienta = false, autoria = false }: { politicasComoHerramienta?: boolean; autoria?: boolean } = {},
 ): LlamadaValidada {
   switch (nombre) {
     case 'buscar_libros': {
@@ -127,6 +165,23 @@ export function validarLlamada(
           return { ok: false, error: '«excluir_contenido_adulto» debe ser verdadero o falso.' };
         }
         filtros.excluirContenidoAdulto = adulto;
+      }
+      // Los filtros de autoría existen solo para los prompts que los declaran: con los demás se ignoran.
+      if (autoria) {
+        const genero = argumentos['genero_autoria'];
+        if (!ausente(genero)) {
+          if (typeof genero !== 'string' || !(GENEROS_PEDIBLES as readonly string[]).includes(genero)) {
+            return { ok: false, error: `«genero_autoria» debe ser uno de: ${GENEROS_PEDIBLES.join(', ')}.` };
+          }
+          filtros.generoAutoria = genero as (typeof GENEROS_PEDIBLES)[number];
+        }
+        const region = argumentos['region_autor'];
+        if (!ausente(region)) {
+          if (typeof region !== 'string' || region.trim() === '' || region.length > MAXIMO_CARACTERES_REGION) {
+            return { ok: false, error: `«region_autor» debe ser el nombre de una región o un continente (texto de 1 a ${MAXIMO_CARACTERES_REGION} caracteres).` };
+          }
+          filtros.regionAutor = region.trim();
+        }
       }
       return { ok: true, nombre, consulta, filtros };
     }
