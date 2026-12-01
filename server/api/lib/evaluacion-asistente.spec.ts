@@ -65,6 +65,45 @@ describe('validarCaso', () => {
   });
 });
 
+describe('puntuarRespuesta: restricciones de autoría', () => {
+  const conAutoria: Inventario = {
+    ...inventario,
+    autoria: new Map([
+      ['a', { autoria: 'mujer', regiones: ['América del Sur'], paises: ['COL'] }],
+      ['b', { autoria: 'hombre', regiones: ['Europa occidental'], paises: ['FRA'] }],
+      ['ingles', { autoria: null, regiones: [], paises: [] }],
+    ]),
+  };
+  const casoDe = (restricciones: NonNullable<CasoEvaluacion['restricciones']>): CasoEvaluacion => ({ ...base, aceptables: undefined, restricciones });
+  const fallas = (caso: CasoEvaluacion, ids: string[], inv: Inventario = conAutoria) =>
+    puntuarRespuesta(caso, respuesta(ids), inv).comprobaciones.filter((c) => !c.ok).map((c) => c.comprobacion);
+
+  it('comprueba género, región y país con los datos del índice', () => {
+    expect(fallas(casoDe({ generoAutoria: 'mujer' }), ['a'])).toEqual([]);
+    expect(fallas(casoDe({ generoAutoria: 'mujer' }), ['a', 'b'])).toEqual(['autoria']);
+    expect(fallas(casoDe({ regionesAutor: ['América del Sur', 'América central'] }), ['a'])).toEqual([]);
+    expect(fallas(casoDe({ regionesAutor: ['América del Sur'] }), ['b'])).toEqual(['autoria']);
+    expect(fallas(casoDe({ paisesAutor: ['COL'] }), ['a'])).toEqual([]);
+    expect(fallas(casoDe({ paisesAutor: ['COL'] }), ['b'])).toEqual(['autoria']);
+    expect(fallas(casoDe({ generoAutoria: 'mujer', paisesAutor: ['FRA'] }), ['a'])).toEqual(['autoria']);
+  });
+
+  it('un libro sin dato verificado, o ausente del mapa, no cumple: no se deduce por el nombre', () => {
+    expect(fallas(casoDe({ generoAutoria: 'mujer' }), ['ingles'])).toEqual(['autoria']);
+    expect(fallas(casoDe({ paisesAutor: ['COL'] }), ['ingles'])).toEqual(['autoria']);
+    expect(fallas(casoDe({ generoAutoria: 'mujer' }), ['a'], inventario)).toEqual(['autoria']);
+  });
+
+  it('no agrega la comprobación si el caso no pide autoría', () => {
+    const comprobaciones = puntuarRespuesta(casoDe({ precioMaximo: 90_000 }), respuesta(['a']), conAutoria).comprobaciones.map((c) => c.comprobacion);
+    expect(comprobaciones).not.toContain('autoria');
+  });
+
+  it('una respuesta sin recomendaciones cumple la restricción vacía (lo decide el rechazo)', () => {
+    expect(fallas(casoDe({ generoAutoria: 'no-binario' }), [])).toEqual([]);
+  });
+});
+
 describe('puntuarRespuesta', () => {
   it('pasa cuando recomienda un libro aceptable, existente y con existencias', () => {
     const puntaje = puntuarRespuesta(base, respuesta(['a']), inventario);

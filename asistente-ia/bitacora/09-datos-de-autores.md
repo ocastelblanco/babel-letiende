@@ -144,5 +144,16 @@ Los 524 autores que quedaron sin decisión (casi todos de un solo libro) y cualq
 - **Prompt v7** (`asistente-ia/prompts/asistente-v7.md`): parte de v5 y agrega la sección «Autor o autora». **No está activo**: `VERSION_PROMPT_ASISTENTE` sigue en v5.
 - La Lambda del asistente lee `babel-autores` con `GetItem` (solo lectura) y empaqueta `lib/autores.js` y `regiones.json`.
 
-**Sigue (partes 3 y 4):** casos nuevos en la suite (restricciones de género y región, pocas autoras verificadas, no deducir la procedencia) con la línea base nueva en un PR aparte, y después la compuerta y la activación de v7.
+**Sigue (partes 3 y 4):** la parte 3 se describe abajo; después, la compuerta y la activación de v7.
 
+### Parte 3a: la suite mide la autoría (01/12/2026)
+
+**Qué cambió (solo evaluación; el asistente en producción no se toca):**
+- `congelar-inventario.mjs --solo-autores` copia `babel-autores-production` a `evals/congelado/autores.json` (solo `autorClave`, `autor`, `personas`, `fuente`; nunca quién revisó). **No vuelve a congelar los libros**: así los `bookId` aceptables y la línea base siguen siendo comparables. Consecuencia: los autores que se corrigieron en Babel después del 19/11 (`kang han`, `lewis carrol`…) no coinciden con la cadena congelada y esos libros quedan sin dato, que es lo honesto.
+- `construir-indice-evals.mjs` pasa los autores y la tabla de regiones a `reconstruirIndice`: el índice congelado trae `autoria`, `regiones` y `paises` sin pedir un solo vector nuevo (0 tokens). Con ese índice en la copia: 593 libros con existencias de autoras, 1.317 de autores, 17 mixtos, 3 no binarios y 575 sin dato; 181 de Colombia; solo 14 de África.
+- El ejecutor entrega a `responder()` lo mismo que la Lambda (`leerAutor`, `regiones`), así que un prompt con `autoria: true` (v7) usa los filtros y los datos del autor en la suite.
+- Los casos aceptan `restricciones.generoAutoria`, `regionesAutor` y `paisesAutor` (los valores del índice, no el texto de la pregunta). Una comprobación nueva, `autoria`, falla si algún libro recomendado no cumple **o no tiene el dato verificado**: esa es la prueba de que el asistente no deduce el género ni el origen por el nombre. Reutiliza `entradaCumpleAutoria`, el mismo predicado que usa el servidor.
+- Diez casos nuevos en `casos/08-autoria.json` (`RA01`–`RA10`, categoría restricciones): una autora; autoras latinoamericanas; literatura colombiana; autores africanos (14 libros); conversación que se vuelve «autora japonesa»; autor no binario (3 libros); autora argentina; autor surcoreano; un país sin libros (Islandia: debe decir que no hay); autor europeo. No llevan `aceptables`: se puntúan por restricción y por rechazo, sin validación humana.
+- La compuerta no cuenta todavía `autoria` en «restricciones cumplidas» (esa cifra sigue siendo precio e idioma, para no mover la línea base); sí cuenta en los casos que pasan.
+
+**Humo (1 repetición, clave de pago, 28 llamadas):** v7 pasa los 10 casos; v5, que no ve los filtros ni los datos, pasa 6 y falla RA03 (colombiana), RA05, RA07 y RA08 recomendando libros sin el dato verificado. Es una sola repetición: sirve para comprobar el cableado y que los casos discriminan, no como medición. La medición va con 3 repeticiones en la parte 3b (línea base nueva de v5, en un PR aparte) y en la parte 4.

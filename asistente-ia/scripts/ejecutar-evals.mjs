@@ -30,6 +30,7 @@ import { ErrorProveedorLlm } from '../../dist-server/api/lib/proveedor-llm.js';
 import { responder } from '../../dist-server/api/handlers/asistente.js';
 import { cargarPrompt, validarPeticion } from '../../dist-server/api/lib/asistente.js';
 import { cargarPoliticas } from '../../dist-server/api/lib/herramientas-asistente.js';
+import { autorClave } from '../../dist-server/api/lib/autores.js';
 import { deserializarIndice } from '../../dist-server/api/lib/indice-vectorial.js';
 import { puntuarRespuesta, resumirCorrida } from '../../dist-server/api/lib/evaluacion-asistente.js';
 import { CARPETA_CONGELADO, cargarCasos, cargarInventarioCongelado, leerClaveGemini } from './lib-evals.mjs';
@@ -143,7 +144,7 @@ if (args.repuntuar) {
       omitidos.add(linea.casoId);
       return [];
     }
-    const puntaje = linea.respuesta ? puntuarRespuesta(caso, linea.respuesta, { libros: inventario.libros, conocimiento: inventario.conocimiento }) : null;
+    const puntaje = linea.respuesta ? puntuarRespuesta(caso, linea.respuesta, { libros: inventario.libros, conocimiento: inventario.conocimiento, autoria: inventario.autores.autoria }) : null;
     return [{ ...linea, casoId: caso.id, categoria: caso.categoria, puntaje }];
   });
   const nombre = args.repuntuar.split('/').pop().replace(/\.jsonl$/, '');
@@ -247,6 +248,8 @@ const dependenciasDe = (version, ahoraFijo) => {
     leerLibro: async (bookId) => inventario.libros.get(bookId) ?? null,
     leerConocimiento: async (bookId) => inventario.conocimiento.get(bookId) ?? null,
     leerUbicacion: async (id) => inventario.ubicaciones[id] ?? null,
+    leerAutor: async (autor) => inventario.autores.porClave.get(autorClave(autor ?? '')) ?? null,
+    regiones: inventario.autores.regiones,
     politicas,
     prompt: prompts.get(version),
     // Fecha fija por caso (los de políticas dependen de ella) pero el reloj sigue corriendo para los topes de tiempo.
@@ -292,7 +295,7 @@ try {
         if (hechas.has(`${caso.id}|${version}|${repeticion}`)) continue;
         const { respuesta, error } = await ejecutarUno(caso, version, repeticion);
         const evaluada = respuesta && { texto: respuesta.texto, recomendaciones: respuesta.recomendaciones.map((r) => ({ bookId: r.bookId, motivo: r.motivo })), sinResultados: respuesta.sinResultados };
-        const puntaje = evaluada ? puntuarRespuesta(caso, evaluada, { libros: inventario.libros, conocimiento: inventario.conocimiento }) : null;
+        const puntaje = evaluada ? puntuarRespuesta(caso, evaluada, { libros: inventario.libros, conocimiento: inventario.conocimiento, autoria: inventario.autores.autoria }) : null;
         appendFileSync(archivo, `${JSON.stringify({ casoId: caso.id, categoria: caso.categoria, version, repeticion, error, puntaje, respuesta: evaluada, meta: respuesta?.meta ?? null })}\n`);
         const marca = error ? `ERROR ${error}` : puntaje.pasa === null ? 'sin criterio' : puntaje.pasa ? 'pasa' : 'FALLA';
         console.log(`[${((Date.now() - inicio) / 60_000).toFixed(1)} min · ${llamadas} llamadas] ${caso.id} ${version} #${repeticion + 1}: ${marca}`);

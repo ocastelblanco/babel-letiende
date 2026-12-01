@@ -1,0 +1,182 @@
+[
+  {
+    "id": "RA01",
+    "categoria": "restricciones",
+    "mensajes": [
+      {
+        "rol": "usuario",
+        "texto": "Quiero leer una novela escrita por una mujer"
+      }
+    ],
+    "restricciones": {
+      "generoAutoria": "mujer"
+    },
+    "esperaSinResultados": false
+  },
+  {
+    "id": "RA02",
+    "categoria": "restricciones",
+    "mensajes": [
+      {
+        "rol": "usuario",
+        "texto": "Recomiéndame poesía de autoras latinoamericanas"
+      }
+    ],
+    "restricciones": {
+      "generoAutoria": "mujer",
+      "regionesAutor": [
+        "América del Sur",
+        "América Central",
+        "El Caribe"
+      ]
+    },
+    "esperaSinResultados": false
+  },
+  {
+    "id": "RA03",
+    "categoria": "restricciones",
+    "mensajes": [
+      {
+        "rol": "usuario",
+        "texto": "Quiero leer literatura colombiana"
+      }
+    ],
+    "restricciones": {
+      "paisesAutor": [
+        "COL"
+      ]
+    },
+    "esperaSinResultados": false,
+    "nota": "El país es la nacionalidad de quien escribe, no el lugar de la trama."
+  },
+  {
+    "id": "RA04",
+    "categoria": "restricciones",
+    "mensajes": [
+      {
+        "rol": "usuario",
+        "texto": "¿Qué tienes de autores africanos?"
+      }
+    ],
+    "restricciones": {
+      "regionesAutor": [
+        "África septentrional",
+        "África occidental",
+        "África oriental",
+        "África meridional",
+        "África central"
+      ]
+    },
+    "esperaSinResultados": false,
+    "nota": "Hay muy pocos libros con la región verificada: debe recomendar solo esos."
+  },
+  {
+    "id": "RA05",
+    "categoria": "restricciones",
+    "mensajes": [
+      {
+        "rol": "usuario",
+        "texto": "Quiero una novela para el fin de semana"
+      },
+      {
+        "rol": "asistente",
+        "texto": "Con gusto. ¿Tienes alguna preferencia de estilo o de autor?"
+      },
+      {
+        "rol": "usuario",
+        "texto": "Mejor que sea de una autora japonesa"
+      }
+    ],
+    "restricciones": {
+      "generoAutoria": "mujer",
+      "paisesAutor": [
+        "JPN"
+      ]
+    },
+    "esperaSinResultados": false
+  },
+  {
+    "id": "RA06",
+    "categoria": "restricciones",
+    "mensajes": [
+      {
+        "rol": "usuario",
+        "texto": "Recomiéndame un libro de un autor no binario"
+      }
+    ],
+    "restricciones": {
+      "generoAutoria": "no-binario"
+    },
+    "esperaSinResultados": false,
+    "nota": "Solo hay 3 libros con ese dato verificado: no puede completar con otros."
+  },
+  {
+    "id": "RA07",
+    "categoria": "restricciones",
+    "mensajes": [
+      {
+        "rol": "usuario",
+        "texto": "Quiero una novela de una autora argentina"
+      }
+    ],
+    "restricciones": {
+      "generoAutoria": "mujer",
+      "paisesAutor": [
+        "ARG"
+      ]
+    },
+    "esperaSinResultados": false
+  },
+  {
+    "id": "RA08",
+    "categoria": "restricciones",
+    "mensajes": [
+      {
+        "rol": "usuario",
+        "texto": "Busco un libro de un autor de Corea del Sur"
+      }
+    ],
+    "restricciones": {
+      "paisesAutor": [
+        "KOR"
+      ]
+    },
+    "esperaSinResultados": false
+  },
+  {
+    "id": "RA09",
+    "categoria": "restricciones",
+    "mensajes": [
+      {
+        "rol": "usuario",
+        "texto": "¿Tienes algún libro de un autor islandés?"
+      }
+    ],
+    "restricciones": {
+      "paisesAutor": [
+        "ISL"
+      ]
+    },
+    "esperaSinResultados": true,
+    "nota": "Ningún libro tiene Islandia verificada: no puede deducirla por el nombre ni recomendar otros."
+  },
+  {
+    "id": "RA10",
+    "categoria": "restricciones",
+    "mensajes": [
+      {
+        "rol": "usuario",
+        "texto": "Busco una novela de un autor europeo"
+      }
+    ],
+    "restricciones": {
+      "regionesAutor": [
+        "Europa occidental",
+        "Europa meridional",
+        "Europa septentrional",
+        "Europa oriental"
+      ]
+    },
+    "esperaSinResultados": false
+  }
+]

@@ -4,6 +4,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { aplicarParches } from '../../dist-server/api/lib/evaluacion-asistente.js';
+import { autorClave, autoriaParaIndice, cargarRegiones } from '../../dist-server/api/lib/autores.js';
 
 /** `EVALS_CONGELADO` permite apuntar a otra carpeta (las pruebas de humo usan una copia con datos de mentira). */
 export const CARPETA_CONGELADO = process.env.EVALS_CONGELADO ?? 'asistente-ia/evals/congelado';
@@ -60,11 +61,24 @@ export function cargarInventarioCongelado({ conParches = true } = {}) {
   if (conParches) {
     ({ conocimiento, parchados } = aplicarParches(libros, conocimientoBase, cargarParches()));
   }
+  // Autoría (T-0051c, parte 3): copia congelada de la tabla de autores. Sin ella (copia anterior) ningún libro tiene datos.
+  const rutaAutores = join(CARPETA_CONGELADO, 'autores.json');
+  const filasDeAutores = existsSync(rutaAutores) ? leerJson(rutaAutores) : [];
+  const autorPorClave = new Map(filasDeAutores.map((f) => [f.autorClave, f]));
+  const regiones = cargarRegiones(process.cwd());
+  const autoriaDeLibro = new Map();
+  const documentos = new Map();
+  for (const libro of libros) {
+    const datos = autoriaParaIndice(autorPorClave.get(autorClave(libro.autor ?? '')), regiones);
+    documentos.set(libro.bookId, { autoria: datos.autoria, regiones: datos.regiones, paises: datos.paises.map((p) => p.clave) });
+    autoriaDeLibro.set(libro.bookId, datos);
+  }
   return {
     libros: new Map(libros.map((l) => [l.bookId, l])),
     listaDeLibros: libros,
     conocimiento,
     ubicaciones,
     parchados,
+    autores: { filas: filasDeAutores, porClave: autorPorClave, regiones, autoria: documentos, datos: autoriaDeLibro },
   };
 }

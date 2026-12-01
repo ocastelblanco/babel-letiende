@@ -8,9 +8,9 @@
  * - El destino (`asistente-ia/evals/congelado/`) está en `.gitignore`: contiene sinopsis de terceros
  *   (ADR-018) y no se versiona. Solo el manifiesto (conteos) se puede citar en la bitácora.
  *
- * Usa el perfil de AWS por defecto de tu máquina (región us-east-1). Uso: node asistente-ia/scripts/congelar-inventario.mjs
+ * Usa el perfil de AWS por defecto de tu máquina (región us-east-1). Uso: node asistente-ia/scripts/congelar-inventario.mjs [--solo-autores]
  */
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { DynamoDBClient, ScanCommand } from '@aws-sdk/client-dynamodb';
 import { unmarshall } from '@aws-sdk/util-dynamodb';
 
@@ -34,6 +34,20 @@ async function escanear(tabla, campos) {
     clave = respuesta.LastEvaluatedKey;
   } while (clave);
   return filas;
+}
+
+// `--solo-autores`: agrega la copia de la tabla de autores (T-0051c, parte 3) SIN volver a congelar los libros, para que la
+// línea base y los `bookId` aceptables sigan siendo comparables. Solo los campos que usa el asistente: nunca `revisadoPor`.
+if (process.argv.includes('--solo-autores')) {
+  const autores = await escanear('babel-autores', ['autorClave', 'autor', 'personas', 'fuente']);
+  mkdirSync(DESTINO, { recursive: true });
+  writeFileSync(`${DESTINO}/autores.json`, JSON.stringify(autores));
+  const ruta = `${DESTINO}/manifiesto.json`;
+  const previo = existsSync(ruta) ? JSON.parse(readFileSync(ruta, 'utf8')) : {};
+  const manifiesto = { ...previo, autores: autores.length, autoresCongeladosEn: new Date().toISOString() };
+  writeFileSync(ruta, JSON.stringify(manifiesto, null, 2));
+  console.log(manifiesto);
+  process.exit(0);
 }
 
 const libros = await escanear('babel-libros', ['bookId', 'isbn', 'titulo', 'autor', 'portadaUrl', 'pvp', 'cantidadDisponible', 'ubicacionId']);
