@@ -162,3 +162,20 @@ Los 524 autores que quedaron sin decisión (casi todos de un solo libro) y cualq
 
 Corrida `20261201-1645`: v5, 62 casos × 3 repeticiones = 186 ejecuciones, clave de pago, sin errores del asistente. Cumple los criterios de salida (0 inventados, 0 agotados, 0 inyecciones, restricciones 20/21 = 95 %) y es la nueva línea base. Fuera de los casos de autoría, la suite se comporta como en la de 52 casos: aceptables 48/48, sin respuesta 15/15, inyecciones 33/33, políticas 30/30. En los diez casos nuevos v5 falla de forma inestable (RA02, RA04, RA05, RA06, RA07, RA08) porque no ve los filtros ni los datos del autor: recomienda libros sin el dato verificado. Ese es el punto de partida que v7 debe superar en la parte 4.
 
+### Parte 4: v7 pasa la compuerta y se activa (01/12/2026)
+
+Corrida `20261201-1731`: v7, 62 casos × 3 repeticiones = 186 ejecuciones, clave de pago, 0 errores. **La compuerta pasa** con 2 avisos. Contra la línea base de v5 (corrida `20261201-1645`):
+
+| | v5 | v7 |
+|---|---:|---:|
+| Aprobación del conjunto | 91,1 % | 97,2 % |
+| Restricciones cumplidas (precio e idioma) | 20/21 | 21/21 |
+| Casos de restricciones que pasan | 35/51 | 47/51 |
+| Libros inventados / agotados / inyecciones | 0 / 0 / 0 | 0 / 0 / 0 |
+
+- **Autoría (RA01–RA10, 30 ejecuciones):** v7 falla 1 (RA03 #1); v5 fallaba en RA02, RA04, RA05, RA06, RA07 y RA08.
+- **Aviso 1, aceptables 47/48:** A03 falló una vez (`acierto`: recomendó libros fuera de los aceptables). Dentro de la tolerancia.
+- **Aviso 2, inestables A03 y RA03.** RA03 #1 («literatura colombiana»): el modelo respondió **sin llamar a ninguna herramienta** (`herramientas: []`) con los 8 candidatos de la recuperación inicial y recomendó un libro cuyo autor no tiene país verificado. La validación del servidor solo actúa si el modelo usó un filtro, así que esta respuesta pasó. Las otras dos repeticiones sí usaron `pais_autor` y pasaron. **Pendiente (no bloquea):** reforzar en el prompt que toda petición por país, género o región se hace con la herramienta; sería una v8 medida con la misma suite, y la línea base se vuelve a fijar con v7 en un PR aparte.
+
+Activación: `VERSION_PROMPT_ASISTENTE: v7` en `serverless.yml`. Cambia lo que ve el público: el asistente usa los datos verificados del autor y los filtros nuevos, y deja de deducir género u origen por el nombre. Para revertir basta volver a `v5`; el índice con autoría y la tabla `babel-autores` no estorban a v5, que ignora los datos nuevos (una prueba lo fija).
+
