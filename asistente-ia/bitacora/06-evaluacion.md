@@ -1,6 +1,6 @@
 # 06 — Suite de evaluación y línea base
 
-**Fecha:** 19/11/2026 · **Fase:** 4 · **trace_id:** `T-0040` (`T-0041` base sin LLM · `T-0042` ejecutor y línea base · `T-0043` comparación de políticas y compuerta) · **Estado:** `T-0041` implementada, PR abierto; el índice local y los candidatos esperan la clave de Gemini en la máquina y tu validación
+**Fecha:** 19/11/2026 · **Fase:** 4 · **trace_id:** `T-0040` (`T-0041` base sin LLM · `T-0042` ejecutor y línea base · `T-0043` comparación de políticas y compuerta) · **Estado (actualizado el 01/12/2026):** completa. 4a (#165), 4b (#166) y 4c (compuerta #184, políticas #185) fusionadas. La suite tiene 62 casos (52 + `RA01`–`RA10` de autoría) y la línea base vigente es la corrida `20261201-1645` de v5 (3 repeticiones); v7, activa desde el 01/12, la superó en la compuerta (bitácora 09 §10)
 
 ## 1. Objetivo
 

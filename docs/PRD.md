@@ -225,7 +225,7 @@ Subproyecto con documentación propia en `asistente-ia/` (README, plan por fases
 | Primer despliegue a producción | **Completado** (dominio personalizado 31/07/2026, lanzamiento público 03/08/2026) — ver `TODO.md` |
 | Traslado masivo de libros entre ubicaciones (pestaña "Trasladar" en Catalogar) | **Completado** (2026-10-05, `docs/plan-trasladar-libros.md`, PRs #141 y #142) — ver `TODO.md` |
 | Aviso de posibles duplicados sin ISBN al catalogar + corrección de la condición de carrera que los generaba | Alta — **Implementado y fusionado** (PRs #146, #147 y #148; verificación final del usuario en `staging` pendiente) (2026-10-15, `docs/plan-duplicados-sin-isbn.md`) — ver `TODO.md` |
-| Asistente de recomendación con IA en el catálogo público + enriquecimiento del inventario con sinopsis (§5.8) | Alta — **Planeado** (2026-11-16, `asistente-ia/PLAN.md`; meta: en producción la semana del 30/11/2026) — ver `TODO.md` |
+| Asistente de recomendación con IA en el catálogo público + enriquecimiento del inventario con sinopsis (§5.8) | Alta — **En producción para el personal** desde 2026-11-24 (prompt v7 desde 2026-12-01; `asistente-ia/PLAN.md`); falta abrirlo al público, el panel de administración y la comparación con Azure — ver `TODO.md` |
 | Empaquetado nativo (Capacitor) si el uso como PWA resulta insuficiente | Baja, fuera del alcance actual (`CLAUDE.md` §2) |
 
 ---

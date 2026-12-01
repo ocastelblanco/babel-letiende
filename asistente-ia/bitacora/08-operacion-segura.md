@@ -1,6 +1,6 @@
 # 08 · Operación segura (Fase 6, `T-0060`)
 
-> **Estado:** en curso. Parte 1 (control de gasto y de tasa) hecha, fusionada y desplegada el sábado 21/11/2026, antes de lo previsto. Parte 2 (registros con enmascarado) hecha y verificada en `staging` el lunes 23/11/2026. Queda la parte 3: reintentos ante Gemini saturado, validador de fidelidad, límite en API Gateway y revisión OWASP.
+> **Estado (actualizado el 01/12/2026):** completa. Parte 1 (control de gasto y de tasa) desplegada el 21/11/2026; parte 2 (registros con enmascarado) el 23/11; parte 3 (reintentos ante Gemini saturado, validador de fidelidad, límite de tasa en API Gateway y revisión OWASP) el 24/11. Melquíades está en producción solo para el personal desde el 24/11. Queda abierto el aviso de la Ley 1581, que debe revisar quien responde por los datos de Le Tiende antes de abrirlo al público.
 
 ## 1. Por qué existe
 
