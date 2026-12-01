@@ -44,7 +44,7 @@ import {
   registrarGasto,
 } from '../lib/control-asistente';
 import { construirRegistro } from '../lib/registro-asistente';
-import { autorClave, cargarRegiones, nombresDeRegionesPedibles, resolverRegionesPedidas, type FilaAutor, type Genero, type TablaDeRegiones } from '../lib/autores';
+import { autorClave, cargarRegiones, nombresDeRegionesPedibles, resolverPaisesPedidos, resolverRegionesPedidas, type FilaAutor, type Genero, type TablaDeRegiones } from '../lib/autores';
 import { crearProveedorLlm } from '../lib/gemini';
 import {
   herramientasDe,
@@ -234,7 +234,7 @@ interface Sesion {
    * Filtros de autoría de la última búsqueda de este turno que traía alguno. Lo que se recomienda debe cumplirlos
    * (el servidor lo verifica contra el índice, no confía en el modelo): sin dato verificado, no se recomienda como tal.
    */
-  autoria: { generoAutoria?: Genero; regionesAutor?: string[] };
+  autoria: { generoAutoria?: Genero; regionesAutor?: string[]; paisesAutor?: string[] };
 }
 
 /** Ejecuta una llamada del modelo. Nunca lanza: un fallo se convierte en un resultado de error que el modelo puede explicar. */
@@ -253,21 +253,32 @@ async function ejecutarLlamada(
   try {
     switch (validada.nombre) {
       case 'buscar_libros': {
-        const { generoAutoria, regionAutor, ...filtrosBase } = validada.filtros;
+        const { generoAutoria, regionAutor, paisAutor, ...filtrosBase } = validada.filtros;
         const filtros: FiltrosAsistente = { ...filtrosBase, ...(generoAutoria ? { generoAutoria } : {}) };
         if (regionAutor !== undefined) {
           const regiones = dependencias.regiones ? resolverRegionesPedidas(dependencias.regiones, regionAutor) : null;
           if (regiones === null) {
             const validas = dependencias.regiones ? nombresDeRegionesPedibles(dependencias.regiones).join(', ') : '';
             return {
-              contenido: JSON.stringify({ error: `«region_autor» no es una región ni un continente conocido. Usa uno de: ${validas}. Para un país, pide su región y revisa los datos de cada libro.` }),
+              contenido: JSON.stringify({ error: `«region_autor» no es una región ni un continente conocido. Usa uno de: ${validas}. Para un país concreto usa «pais_autor».` }),
               fallo: true,
             };
           }
           filtros.regionesAutor = regiones;
         }
-        if (filtros.generoAutoria !== undefined || filtros.regionesAutor !== undefined) {
-          sesion.autoria = { generoAutoria: filtros.generoAutoria, regionesAutor: filtros.regionesAutor };
+        if (paisAutor !== undefined) {
+          const paises = resolverPaisesPedidos(sesion.indice.paises, paisAutor);
+          if (paises === null) {
+            const conocidos = Object.values(sesion.indice.paises ?? {}).sort((a, b) => a.localeCompare(b)).join(', ');
+            return {
+              contenido: JSON.stringify({ error: `«pais_autor» no es un país con libros de autores verificados. Usa el nombre en español de uno de: ${conocidos || '(ninguno por ahora)'}. No uses gentilicios.` }),
+              fallo: true,
+            };
+          }
+          filtros.paisesAutor = paises;
+        }
+        if (filtros.generoAutoria !== undefined || filtros.regionesAutor !== undefined || filtros.paisesAutor !== undefined) {
+          sesion.autoria = { generoAutoria: filtros.generoAutoria, regionesAutor: filtros.regionesAutor, paisesAutor: filtros.paisesAutor };
         }
         const { candidatos, tokensEntrada } = await buscarCandidatos(
           dependencias,
@@ -501,15 +512,15 @@ export async function responder(
    * cuenta en `meta.descartados`, igual que un `bookId` inventado: el filtro lo exige el servidor, no el modelo.
    */
   const bookIdsRecomendables = (): Set<string> => {
-    const { generoAutoria, regionesAutor } = sesion.autoria;
-    if (generoAutoria === undefined && regionesAutor === undefined) {
+    const { generoAutoria, regionesAutor, paisesAutor } = sesion.autoria;
+    if (generoAutoria === undefined && regionesAutor === undefined && paisesAutor === undefined) {
       return new Set(sesion.vistos.keys());
     }
     const entradas = new Map(sesion.indice.entradas.map((entrada) => [entrada.bookId, entrada]));
     return new Set(
       [...sesion.vistos.keys()].filter((bookId) => {
         const entrada = entradas.get(bookId);
-        return entrada !== undefined && entradaCumpleAutoria(entrada, { generoAutoria, regionesAutor });
+        return entrada !== undefined && entradaCumpleAutoria(entrada, { generoAutoria, regionesAutor, paisesAutor });
       }),
     );
   };

@@ -704,6 +704,20 @@ describe('autoría en el filtro del índice y en lo que ve el modelo (T-0051c)',
     expect(entradaCumpleAutoria(entrada(), filtros)).toBe(false);
   });
 
+  it('con filtro de país basta que el libro tenga uno de los países pedidos', () => {
+    expect(entradaCumpleAutoria(entrada({ paises: ['COL', 'ESP'] }), { paisesAutor: ['COL'] })).toBe(true);
+    expect(entradaCumpleAutoria(entrada({ paises: ['ESP'] }), { paisesAutor: ['COL'] })).toBe(false);
+    expect(entradaCumpleAutoria(entrada({ paises: [] }), { paisesAutor: ['COL'] })).toBe(false);
+    expect(entradaCumpleAutoria(entrada(), { paisesAutor: ['COL'] })).toBe(false);
+  });
+
+  it('país y género se combinan: deben cumplirse los dos', () => {
+    const e = entrada({ autoria: 'mujer', paises: ['COL'] });
+    expect(entradaCumpleAutoria(e, { generoAutoria: 'mujer', paisesAutor: ['COL'] })).toBe(true);
+    expect(entradaCumpleAutoria(e, { generoAutoria: 'hombre', paisesAutor: ['COL'] })).toBe(false);
+    expect(entradaCumpleAutoria(e, { generoAutoria: 'mujer', paisesAutor: ['JPN'] })).toBe(false);
+  });
+
   it('filtroDelIndice los combina con idioma y precio', () => {
     const filtro = filtroDelIndice({ idioma: 'es', generoAutoria: 'mujer' });
     expect(filtro(entrada({ autoria: 'mujer' }))).toBe(true);

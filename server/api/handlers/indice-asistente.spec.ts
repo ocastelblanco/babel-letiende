@@ -308,6 +308,22 @@ describe('reconstruirIndice', () => {
       ]);
     });
 
+    it('guarda los países de cada libro y un diccionario clave → nombre solo de los que quedaron', async () => {
+      const almacen = almacenEnMemoria();
+      await reconstruirIndice(dependencias({ almacen, regiones, leerAutores: async () => [filaDe('mujer')] }));
+      const indice = deserializarIndice(almacen.contenido as Buffer);
+      expect(indice.entradas.map((e) => [e.bookId, e.paises])).toEqual([['a', ['JPN']], ['b', []]]);
+      expect(indice.paises).toEqual({ JPN: 'Japón' });
+    });
+
+    it('si el único libro de un país desaparece, el país sale del diccionario y el índice se reescribe', async () => {
+      const almacen = almacenEnMemoria();
+      await reconstruirIndice(dependencias({ almacen, regiones, leerAutores: async () => [filaDe('mujer')] }));
+      const resumen = await reconstruirIndice(dependencias({ almacen, regiones, leerAutores: async () => [] }));
+      expect(resumen.escrito).toBe(true);
+      expect(deserializarIndice(almacen.contenido as Buffer).paises).toEqual({});
+    });
+
     it('un género corregido se refleja sin pedir vectores nuevos', async () => {
       const almacen = almacenEnMemoria();
       await reconstruirIndice(dependencias({ almacen, regiones, leerAutores: async () => [filaDe('hombre')] }));

@@ -56,6 +56,8 @@ export interface FiltrosAsistente {
   generoAutoria?: Genero;
   /** Regiones M49 ya resueltas (de una región o de un continente): basta que el libro tenga una. */
   regionesAutor?: string[];
+  /** Países (`clavePais`) ya resueltos desde su nombre: basta que el libro tenga uno. Más preciso que la región («Colombia», no «América del Sur»). */
+  paisesAutor?: string[];
 }
 
 export interface PeticionAsistente {
@@ -197,6 +199,12 @@ export function entradaCumpleAutoria(entrada: EntradaIndice, filtros: FiltrosAsi
   if (filtros.regionesAutor !== undefined) {
     const regiones = entrada.regiones ?? [];
     if (!filtros.regionesAutor.some((region) => regiones.includes(region))) {
+      return false;
+    }
+  }
+  if (filtros.paisesAutor !== undefined) {
+    const paises = entrada.paises ?? [];
+    if (!filtros.paisesAutor.some((pais) => paises.includes(pais))) {
       return false;
     }
   }

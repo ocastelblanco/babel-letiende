@@ -1274,13 +1274,13 @@ describe('responder — datos y filtros de autoría (T-0051c)', () => {
   /** a: autora de Asia oriental; b: autor de Europa meridional; c: sin dato verificado; d: autora de América del Sur (sin existencias). */
   const indiceConAutoria = (): IndiceVectorial => {
     const base = indicePrueba();
-    const datos: Record<string, { autoria: 'mujer' | 'hombre' | null; regiones: string[] }> = {
-      a: { autoria: 'mujer', regiones: ['Asia oriental'] },
-      b: { autoria: 'hombre', regiones: ['Europa meridional'] },
-      c: { autoria: null, regiones: [] },
-      d: { autoria: 'mujer', regiones: ['América del Sur'] },
+    const datos: Record<string, { autoria: 'mujer' | 'hombre' | null; regiones: string[]; paises: string[] }> = {
+      a: { autoria: 'mujer', regiones: ['Asia oriental'], paises: ['JPN'] },
+      b: { autoria: 'hombre', regiones: ['Europa meridional'], paises: ['ESP'] },
+      c: { autoria: null, regiones: [], paises: [] },
+      d: { autoria: 'mujer', regiones: ['América del Sur'], paises: ['COL'] },
     };
-    return { ...base, entradas: base.entradas.map((e) => ({ ...e, ...datos[e.bookId] })) };
+    return { ...base, entradas: base.entradas.map((e) => ({ ...e, ...datos[e.bookId] })), paises: { JPN: 'Japón', ESP: 'España', COL: 'Colombia' } };
   };
   const filaDe = (genero: 'mujer' | 'hombre') => ({
     autorClave: 'x',
@@ -1326,7 +1326,7 @@ describe('responder — datos y filtros de autoría (T-0051c)', () => {
     expect(enviado).not.toContain('Q42');
     expect(enviado).not.toContain('revisor@letiende.co');
     const buscar = (llamadaN(generarJson, 0).herramientas as unknown as { nombre: string; parametros: { properties: object } }[]).find((h) => h.nombre === 'buscar_libros');
-    expect(Object.keys(buscar!.parametros.properties)).toEqual(expect.arrayContaining(['genero_autoria', 'region_autor']));
+    expect(Object.keys(buscar!.parametros.properties)).toEqual(expect.arrayContaining(['genero_autoria', 'region_autor', 'pais_autor']));
   });
 
   it('genero_autoria filtra antes de la similitud y un libro sin dato verificado no pasa', async () => {
@@ -1349,7 +1349,48 @@ describe('responder — datos y filtros de autoría (T-0051c)', () => {
     expect(respuesta.recomendaciones.map((r) => r.bookId)).toEqual(['b']);
   });
 
-  it('region_autor con algo que no es región ni continente (un país) devuelve un error con los valores válidos', async () => {
+  it('pais_autor filtra por el país de nacionalidad, antes de la similitud', async () => {
+    const { proveedor, generarJson } = proveedorSecuencia([
+      pide({ id: 'c1', nombre: 'buscar_libros', argumentos: { consulta: 'novelas', pais_autor: 'españa' } }),
+      final(respuestaFinal('b')),
+    ]);
+    const respuesta = await responder(conAutoria(proveedor), peticion());
+    expect(resultadoDeLaBusqueda(generarJson).libros.map((l) => l.bookId)).toEqual(['b']);
+    expect(respuesta.recomendaciones.map((r) => r.bookId)).toEqual(['b']);
+  });
+
+  it('pais_autor y genero_autoria se combinan', async () => {
+    const { proveedor, generarJson } = proveedorSecuencia([
+      pide({ id: 'c1', nombre: 'buscar_libros', argumentos: { consulta: 'novelas', pais_autor: 'España', genero_autoria: 'mujer' } }),
+      final({ texto: 'Nada.', recomendaciones: [], sinResultados: true }),
+    ]);
+    await responder(conAutoria(proveedor), peticion());
+    expect(resultadoDeLaBusqueda(generarJson).libros).toEqual([]); // el único libro de España es de un hombre
+  });
+
+  it('un país sin libros con dato, o un gentilicio, devuelve un error con los países disponibles', async () => {
+    const { proveedor, generarJson } = proveedorSecuencia([
+      pide({ id: 'c1', nombre: 'buscar_libros', argumentos: { consulta: 'novelas', pais_autor: 'colombiano' } }),
+      final(respuestaFinal('a')),
+    ]);
+    const respuesta = await responder(conAutoria(proveedor), peticion());
+    const resultado = resultadoDeLaBusqueda(generarJson);
+    expect(resultado.error).toContain('Colombia');
+    expect(resultado.error).toContain('gentilicios');
+    expect(respuesta.meta.fallosHerramientas).toBe(1);
+  });
+
+  it('el servidor descarta lo recomendado que no es del país que el modelo pidió', async () => {
+    const { proveedor } = proveedorSecuencia([
+      pide({ id: 'c1', nombre: 'buscar_libros', argumentos: { consulta: 'novelas', pais_autor: 'Japón' } }),
+      final({ texto: 'Estas.', recomendaciones: [{ bookId: 'b', motivo: 'ok' }, { bookId: 'a', motivo: 'ok' }], sinResultados: false }),
+    ]);
+    const respuesta = await responder(conAutoria(proveedor), peticion());
+    expect(respuesta.recomendaciones.map((r) => r.bookId)).toEqual(['a']);
+    expect(respuesta.meta.descartados).toBe(1);
+  });
+
+  it('region_autor con un país devuelve un error que manda a pais_autor', async () => {
     const { proveedor, generarJson } = proveedorSecuencia([
       pide({ id: 'c1', nombre: 'buscar_libros', argumentos: { consulta: 'novelas', region_autor: 'Japón' } }),
       final(respuestaFinal('a')),
@@ -1358,6 +1399,7 @@ describe('responder — datos y filtros de autoría (T-0051c)', () => {
     const resultado = resultadoDeLaBusqueda(generarJson);
     expect(resultado.error).toContain('Asia oriental');
     expect(resultado.error).toContain('Europa');
+    expect(resultado.error).toContain('pais_autor');
     expect(respuesta.meta.fallosHerramientas).toBe(1);
   });
 

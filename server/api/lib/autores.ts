@@ -241,6 +241,22 @@ export function resolverRegionesPedidas(tabla: TablaDeRegiones, texto: string): 
   return delContinente.length > 0 ? delContinente : null;
 }
 
+/**
+ * Las claves de país (`clavePais`) que corresponden a un nombre, sin tildes ni mayúsculas, según el diccionario del
+ * índice (clave → nombre en español). Solo hay países que tienen al menos un libro con dato: pedir otro no es un error de
+ * ortografía, es un país del que no hay nada verificado. `null` si el nombre no está: no se adivinan gentilicios.
+ */
+export function resolverPaisesPedidos(diccionario: Record<string, string> | undefined, texto: string): string[] | null {
+  const buscado = sinTildes(texto);
+  if (!diccionario || buscado === '') {
+    return null;
+  }
+  const claves = Object.entries(diccionario)
+    .filter(([, nombre]) => sinTildes(nombre) === buscado)
+    .map(([clave]) => clave);
+  return claves.length > 0 ? claves : null;
+}
+
 /** Problemas de la tabla de regiones (vacío si está bien): un país en dos regiones, un código mal escrito, un histórico con región que no existe. */
 export function problemasDeRegiones(tabla: TablaDeRegiones): string[] {
   const problemas: string[] = [];
@@ -274,10 +290,15 @@ export function problemasDeRegiones(tabla: TablaDeRegiones): string[] {
 // Autoría de un libro para el índice del asistente (T-0051c)
 // ---------------------------------------------------------------------------
 
+/** Identidad de un país en el índice: su código ISO 3166-1 alfa-3 o, si ya no existe (URSS, Prusia…), su QID. */
+export const clavePais = (pais: PaisRef): string => pais.iso3 ?? pais.qid;
+
 export interface AutoriaParaIndice {
   autoria: Autoria;
   /** Regiones M49 de las personas del libro, sin repetir y en orden alfabético; vacío si no hay dato. */
   regiones: string[];
+  /** Países de las personas del libro (`clavePais`), con su nombre en español, sin repetir y por clave; vacío si no hay dato. */
+  paises: { clave: string; nombre: string }[];
 }
 
 /**
@@ -288,19 +309,25 @@ export interface AutoriaParaIndice {
  */
 export function autoriaParaIndice(fila: FilaAutor | null | undefined, tabla: TablaDeRegiones): AutoriaParaIndice {
   if (!fila) {
-    return { autoria: null, regiones: [] };
+    return { autoria: null, regiones: [], paises: [] };
   }
   const regiones = new Set<string>();
+  const paisesDelLibro = new Map<string, string>();
   for (const persona of fila.personas) {
     const paises = persona.nacionalidades.length > 0 ? persona.nacionalidades : persona.paisNacimiento ? [persona.paisNacimiento] : [];
     for (const pais of paises) {
+      paisesDelLibro.set(clavePais(pais), pais.nombre);
       const region = regionDePais(tabla, pais);
       if (region) {
         regiones.add(region.region);
       }
     }
   }
-  return { autoria: autoriaDeLibro(fila.personas), regiones: [...regiones].sort((a, b) => a.localeCompare(b)) };
+  return {
+    autoria: autoriaDeLibro(fila.personas),
+    regiones: [...regiones].sort((a, b) => a.localeCompare(b)),
+    paises: [...paisesDelLibro.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([clave, nombre]) => ({ clave, nombre })),
+  };
 }
 
 // ---------------------------------------------------------------------------
