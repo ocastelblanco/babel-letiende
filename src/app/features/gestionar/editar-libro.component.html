@@ -304,6 +304,10 @@
           }
         </div>
 
+        @if (libroEditandoId(); as bookId) {
+          <app-autoria-libro [bookId]="bookId" />
+        }
+
         <app-conocimiento-libro
           [grupo]="conocimiento"
           [fuente]="fuenteSinopsis()"

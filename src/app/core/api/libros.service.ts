@@ -2,6 +2,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
+import type { AutoriaLibro, GeneroAutor } from '../models/autoria.model';
 import type { ConocimientoLibro, DatosConocimiento } from '../models/conocimiento.model';
 import { Libro, LibroConEjemplares, LibroConUbicacion } from '../models/libro.model';
 
@@ -35,6 +36,9 @@ export interface DatosEditarLibro {
  * para mostrarlo en la UI — mismo patrón que `UbicacionFisicaService`.
  */
 export type ResultadoOperacionLibro = { exito: true } | { exito: false; error: string };
+
+/** Resultado de guardar o quitar la autoría de un libro: trae la autoría resultante para repintar el bloque. Nunca lanza. */
+export type ResultadoAutoria = { exito: true; autoria: AutoriaLibro } | { exito: false; error: string };
 
 /** Resultado de `exportarInventario` — mismo patrón que `ResultadoExportarVentas` (`ventas.service.ts`): nunca lanza, para que el componente muestre un mensaje en vez de una excepción sin manejar. */
 export type ResultadoExportarInventario = { exito: true } | { exito: false; error: string };
@@ -198,6 +202,51 @@ export class LibrosService {
       );
     } catch {
       return null;
+    }
+  }
+
+  /**
+   * Llama `GET /api/libros/:bookId/autoria`: lo que `babel-autores` sabe de quien escribe el libro (T-0051b). Solo para
+   * el personal. Nunca lanza: sin sesión, `403`, `404` o error de red devuelve `null`.
+   */
+  async obtenerAutoria(bookId: string): Promise<AutoriaLibro | null> {
+    const idToken = await this.authService.obtenerIdToken();
+    if (!idToken) {
+      return null;
+    }
+    try {
+      return await firstValueFrom(
+        this.http.get<AutoriaLibro>(`/api/libros/${bookId}/autoria`, { headers: { Authorization: `Bearer ${idToken}` } }),
+      );
+    } catch {
+      return null;
+    }
+  }
+
+  /** `PUT /api/libros/:bookId/autoria`: fija a mano el género de cada persona del campo de autor (lo manual gana). Nunca lanza. */
+  async guardarAutoria(bookId: string, generos: (GeneroAutor | null)[]): Promise<ResultadoAutoria> {
+    return this.escribirAutoria('put', bookId, { generos });
+  }
+
+  /** `DELETE /api/libros/:bookId/autoria`: deja a su autor sin datos. Nunca lanza. */
+  async quitarAutoria(bookId: string): Promise<ResultadoAutoria> {
+    return this.escribirAutoria('delete', bookId);
+  }
+
+  private async escribirAutoria(metodo: 'put' | 'delete', bookId: string, cuerpo?: object): Promise<ResultadoAutoria> {
+    const idToken = await this.authService.obtenerIdToken();
+    if (!idToken) {
+      return { exito: false, error: 'Tu sesión expiró. Vuelve a iniciar sesión.' };
+    }
+    const url = `/api/libros/${bookId}/autoria`;
+    const opciones = { headers: { Authorization: `Bearer ${idToken}` } };
+    try {
+      const autoria = await firstValueFrom(
+        metodo === 'put' ? this.http.put<AutoriaLibro>(url, cuerpo, opciones) : this.http.delete<AutoriaLibro>(url, opciones),
+      );
+      return { exito: true, autoria };
+    } catch (error) {
+      return { exito: false, error: this.mensajeError(error, 'No se pudo guardar la autoría.') };
     }
   }
 

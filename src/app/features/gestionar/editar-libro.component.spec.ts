@@ -91,6 +91,8 @@ function configurarPrueba(
   const buscarPortadasMock = vi.fn().mockResolvedValue([]);
   // Por defecto el libro no tiene conocimiento guardado (todo vacío) — las pruebas del asistente lo sobrescriben.
   const obtenerConocimientoMock = vi.fn().mockResolvedValue(null);
+  // Por defecto el autor no tiene datos (T-0051b); lo que se prueba aquí es solo que el bloque se monta con el libro.
+  const obtenerAutoriaMock = vi.fn().mockResolvedValue(null);
   const usuario = opciones.rol ?? null;
 
   TestBed.configureTestingModule({
@@ -108,6 +110,7 @@ function configurarPrueba(
           editarLibro: editarLibroMock,
           eliminarLibro: eliminarLibroMock,
           obtenerConocimiento: obtenerConocimientoMock,
+          obtenerAutoria: obtenerAutoriaMock,
         },
       },
       {
@@ -137,6 +140,7 @@ function configurarPrueba(
     eliminarLibroMock,
     buscarPortadasMock,
     obtenerConocimientoMock,
+    obtenerAutoriaMock,
   };
 }
 
@@ -316,6 +320,20 @@ describe('EditarLibroComponent', () => {
       fixture.detectChanges();
 
       expect(fixture.nativeElement.textContent).toContain('Portada buena');
+    });
+  });
+
+  describe('bloque «Autor o autora» (T-0051b)', () => {
+    it('no se monta en la lista y se monta, con el bookId, al editar un libro', async () => {
+      const { fixture, obtenerAutoriaMock } = configurarPrueba();
+      expect(fixture.nativeElement.querySelector('app-autoria-libro')).toBeNull();
+
+      botonPorTexto(fixture, 'Editar')?.click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+
+      expect(fixture.nativeElement.querySelector('app-autoria-libro')).not.toBeNull();
+      expect(obtenerAutoriaMock).toHaveBeenCalledWith('libro-1');
     });
   });
 

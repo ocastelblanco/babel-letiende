@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   autoriaDeLibro,
   autorClave,
+  cargarAutoriaManual,
   cargarRegiones,
   escribirCsv,
   leerCsv,
@@ -198,5 +199,78 @@ describe('CSV', () => {
 
   it('una fila corta se completa con vacíos', () => {
     expect(leerCsv('a,b,c\n1,2\n')).toEqual([{ a: '1', b: '2', c: '' }]);
+  });
+});
+
+describe('cargarAutoriaManual (T-0051b)', () => {
+  const ahora = '2026-12-01T15:00:00.000Z';
+  const persona = (nombre: string, genero: 'mujer' | 'hombre' | 'no-binario' | null, qid: string | null = 'Q1') => ({
+    qid,
+    nombre,
+    genero,
+    nacionalidades: [{ qid: 'Q155', nombre: 'Brasil', iso3: 'BRA' }],
+    paisNacimiento: null,
+    nacimiento: 1950,
+    muerte: null,
+    lenguas: [],
+  });
+  const deWikidata = (autor: string, personas: ReturnType<typeof persona>[]) => ({
+    autorClave: autorClave(autor),
+    autor,
+    personas,
+    fuente: 'wikidata' as const,
+    revisadoPor: 'oliver@letiende.co',
+    revisadoEn: '2026-11-30T10:00:00.000Z',
+    consultadoEn: '2026-11-29T10:00:00.000Z',
+  });
+
+  it('sin fila previa carga cada persona solo con su género y la fila queda manual', () => {
+    const r = cargarAutoriaManual('Juana Pérez', ['mujer'], null, 'vendedor@letiende.co', ahora);
+    expect(r).toMatchObject({ tipo: 'fila', fila: { fuente: 'manual', revisadoPor: 'vendedor@letiende.co', consultadoEn: null } });
+    if (r.tipo === 'fila') {
+      expect(r.fila.personas).toEqual([{ qid: null, nombre: 'Juana Pérez', genero: 'mujer', nacionalidades: [], paisNacimiento: null, nacimiento: null, muerte: null, lenguas: [] }]);
+    }
+  });
+
+  it('corregir el género de una fila de Wikidata conserva el resto de los datos y la vuelve manual', () => {
+    const previa = deWikidata('Chico Buarque', [persona('Chico Buarque', 'hombre')]);
+    const r = cargarAutoriaManual('Chico Buarque', ['no-binario'], previa, 'ana@letiende.co', ahora);
+    expect(r.tipo).toBe('fila');
+    if (r.tipo === 'fila') {
+      expect(r.fila.fuente).toBe('manual');
+      expect(r.fila.personas[0]).toMatchObject({ qid: 'Q1', genero: 'no-binario', nacimiento: 1950 });
+      expect(r.fila.consultadoEn).toBe('2026-11-29T10:00:00.000Z');
+    }
+  });
+
+  it('si el género no cambia no toca la fila (no la convierte en manual)', () => {
+    const previa = deWikidata('Chico Buarque', [persona('Chico Buarque', 'hombre')]);
+    expect(cargarAutoriaManual('Chico Buarque', ['hombre'], previa, 'ana@letiende.co', ahora)).toEqual({ tipo: 'sin-cambio', fila: previa });
+  });
+
+  it('exige un género (o null) por cada nombre del campo', () => {
+    const r = cargarAutoriaManual('Ana Gómez; Luis Pérez', ['mujer'], null, 'a@letiende.co', ahora);
+    expect(r).toMatchObject({ tipo: 'error' });
+    expect(cargarAutoriaManual('Ana Gómez; Luis Pérez', ['mujer', null], null, 'a@letiende.co', ahora).tipo).toBe('fila');
+  });
+
+  it('rechaza géneros inventados y filas sin ningún género', () => {
+    expect(cargarAutoriaManual('Ana Gómez', ['femenino'], null, 'a@letiende.co', ahora).tipo).toBe('error');
+    expect(cargarAutoriaManual('Ana Gómez', [null], null, 'a@letiende.co', ahora).tipo).toBe('error');
+    expect(cargarAutoriaManual('Ana Gómez', 'mujer', null, 'a@letiende.co', ahora).tipo).toBe('error');
+  });
+
+  it('un libro sin autor no se puede cargar', () => {
+    expect(cargarAutoriaManual('   ', ['mujer'], null, 'a@letiende.co', ahora).tipo).toBe('error');
+  });
+
+  it('si la fila previa tiene otro número de personas no se mezclan sus datos', () => {
+    const previa = deWikidata('Ana Gómez; Luis Pérez', [persona('Ana Gómez', 'mujer')]);
+    const r = cargarAutoriaManual('Ana Gómez; Luis Pérez', ['mujer', 'hombre'], previa, 'a@letiende.co', ahora);
+    expect(r.tipo).toBe('fila');
+    if (r.tipo === 'fila') {
+      expect(r.fila.personas.every((p) => p.qid === null && p.nacimiento === null)).toBe(true);
+      expect(r.fila.consultadoEn).toBeNull();
+    }
   });
 });

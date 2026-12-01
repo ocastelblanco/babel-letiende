@@ -198,8 +198,8 @@ En producción, una pregunta por novelas de autoras de Asia oriental recibió un
 Sondas sobre 200 autores: el 52 % tiene una identidad clara y el 33,5 % ninguna, con sesgo probable contra autoras y autores locales. Entre los identificados, la nacionalidad está en el 91 % y el año de nacimiento en el 99 %.
 
 - [x] `T-0051a` Datos (28/11/2026, bitácora 09): tabla `babel-autores`, `regiones.json`, scripts de propuesta (SPARQL por lotes), importación y reporte. El módulo de lectura llega con su primer consumidor (`T-0051b`).
-- [ ] `T-0051a`, corrida real: propuesta sobre producción, revisión de Oliver, importación y cobertura en la bitácora 09.
-- [ ] `T-0051b` Edición: bloque «Autor o autora» en Editar, solo para el personal (lo manual gana).
+- [x] `T-0051a`, corrida real (30/11/2026): 1.444 autores cargados y cobertura medida (bitácora 09 §5).
+- [x] `T-0051b` Edición (30/11/2026, bitácora 09 §9): bloque «Autor o autora» en Editar, solo para el personal (lo manual gana); lectura, escritura y borrado con roles IAM mínimos.
 - [ ] `T-0051c` Asistente: índice con `autoria` y `regiones`, bloque `autor` en `LibroParaModelo`, filtros `genero_autoria` y `region_autor`, validación del servidor, prompt v7 y casos nuevos (línea base nueva en un PR aparte, y después la compuerta).
 
 ### Fase 6 — Operación segura (backend) · `T-0060` · capacidad: uso responsable, privacidad y seguridad
