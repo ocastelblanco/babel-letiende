@@ -246,6 +246,39 @@ export function problemasDeRegiones(tabla: TablaDeRegiones): string[] {
 }
 
 // ---------------------------------------------------------------------------
+// Autoría de un libro para el índice del asistente (T-0051c)
+// ---------------------------------------------------------------------------
+
+export interface AutoriaParaIndice {
+  autoria: Autoria;
+  /** Regiones M49 de las personas del libro, sin repetir y en orden alfabético; vacío si no hay dato. */
+  regiones: string[];
+}
+
+/**
+ * Lo que el índice guarda de la autoría de un libro para filtrar ANTES de la similitud. Sin fila, no se presume nada:
+ * `autoria: null` y sin regiones. La región sale de las nacionalidades de cada persona y, si una no tiene, de su país de
+ * nacimiento; un país que no está en la tabla de regiones no aporta ninguna. Con varios autores el libro lleva la unión
+ * de sus regiones: «de una región» significa que al menos uno de sus autores lo es.
+ */
+export function autoriaParaIndice(fila: FilaAutor | null | undefined, tabla: TablaDeRegiones): AutoriaParaIndice {
+  if (!fila) {
+    return { autoria: null, regiones: [] };
+  }
+  const regiones = new Set<string>();
+  for (const persona of fila.personas) {
+    const paises = persona.nacionalidades.length > 0 ? persona.nacionalidades : persona.paisNacimiento ? [persona.paisNacimiento] : [];
+    for (const pais of paises) {
+      const region = regionDePais(tabla, pais);
+      if (region) {
+        regiones.add(region.region);
+      }
+    }
+  }
+  return { autoria: autoriaDeLibro(fila.personas), regiones: [...regiones].sort((a, b) => a.localeCompare(b)) };
+}
+
+// ---------------------------------------------------------------------------
 // Fila de la tabla
 // ---------------------------------------------------------------------------
 

@@ -2600,6 +2600,7 @@ functions:
     environment:
       TABLA_LIBROS: ${self:custom.nombresTablas.libros}
       TABLA_CONOCIMIENTO: ${self:custom.nombresTablas.conocimiento}
+      TABLA_AUTORES: ${self:custom.nombresTablas.autores}
       BUCKET_INDICE: ${self:custom.bucketIndice}
       # Mismo mecanismo que FIREBASE_SERVICE_ACCOUNT_BABEL: secreto de GitHub del entorno, '' si aún no existe.
       GEMINI_API_KEY: ${env:GEMINI_API_KEY, ''}
@@ -2608,10 +2609,13 @@ functions:
         - '!**'
         - 'dist-server/api/handlers/indice-asistente.js'
         - 'dist-server/api/lib/almacen-indice.js'
+        - 'dist-server/api/lib/autores.js'
         - 'dist-server/api/lib/gemini.js'
         - 'dist-server/api/lib/indice-vectorial.js'
         - 'dist-server/api/lib/proveedor-llm.js'
         - 'dist-server/api/services/dynamodb.js'
+        # Regiones M49 (T-0051c): el índice guarda las de cada libro para filtrar antes de la similitud.
+        - 'asistente-ia/conocimiento/regiones.json'
         - 'node_modules/**'
         - '!node_modules/@angular/**'
         - '!node_modules/firebase/**'
@@ -4013,7 +4017,7 @@ resources:
         ManagedPolicyArns:
           - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
         Policies:
-          # Solo lee (Scan) libros y conocimiento: nunca escribe en ninguna tabla (A05).
+          # Solo lee (Scan) libros, conocimiento y autores: nunca escribe en ninguna tabla (A05).
           - PolicyName: babel-indice-asistente-role-dynamodb-${sls:stage}
             PolicyDocument:
               Version: '2012-10-17'
@@ -4024,6 +4028,7 @@ resources:
                   Resource:
                     - !GetAtt TablaLibros.Arn
                     - !GetAtt TablaConocimiento.Arn
+                    - !GetAtt TablaAutores.Arn
           # ListBucket hace falta para que un objeto inexistente responda 404 y no 403 (primera corrida).
           - PolicyName: babel-indice-asistente-role-s3-${sls:stage}
             PolicyDocument:

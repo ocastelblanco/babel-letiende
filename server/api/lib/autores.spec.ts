@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   autoriaDeLibro,
+  autoriaParaIndice,
   autorClave,
   cargarAutoriaManual,
   cargarRegiones,
@@ -272,5 +273,64 @@ describe('cargarAutoriaManual (T-0051b)', () => {
       expect(r.fila.personas.every((p) => p.qid === null && p.nacimiento === null)).toBe(true);
       expect(r.fila.consultadoEn).toBeNull();
     }
+  });
+});
+
+describe('autoriaParaIndice (T-0051c)', () => {
+  const tabla = {
+    regiones: {
+      'Asia oriental': { continente: 'Asia', paises: ['JPN', 'CHN'] },
+      'América del Sur': { continente: 'América', paises: ['COL', 'BRA'] },
+    },
+    historicos: { Q172579: { nombre: 'Reino de Italia', region: 'América del Sur' } },
+  };
+  const pais = (nombre: string, iso3: string | null, qid = 'Q1') => ({ qid, nombre, iso3 });
+  const persona = (genero: 'mujer' | 'hombre' | null, nacionalidades: ReturnType<typeof pais>[], paisNacimiento: ReturnType<typeof pais> | null = null) => ({
+    qid: 'Q9',
+    nombre: 'X',
+    genero,
+    nacionalidades,
+    paisNacimiento,
+    nacimiento: null,
+    muerte: null,
+    lenguas: [],
+  });
+  const fila = (personas: ReturnType<typeof persona>[]) => ({
+    autorClave: 'x',
+    autor: 'X',
+    personas,
+    fuente: 'wikidata' as const,
+    revisadoPor: 'a@b.co',
+    revisadoEn: '2026-12-01T00:00:00.000Z',
+    consultadoEn: null,
+  });
+
+  it('sin fila no afirma nada', () => {
+    expect(autoriaParaIndice(undefined, tabla)).toEqual({ autoria: null, regiones: [] });
+    expect(autoriaParaIndice(null, tabla)).toEqual({ autoria: null, regiones: [] });
+  });
+
+  it('toma el género y la región de las nacionalidades', () => {
+    const r = autoriaParaIndice(fila([persona('mujer', [pais('Japón', 'JPN')])]), tabla);
+    expect(r).toEqual({ autoria: 'mujer', regiones: ['Asia oriental'] });
+  });
+
+  it('sin nacionalidad usa el país de nacimiento, y con nacionalidad lo ignora', () => {
+    expect(autoriaParaIndice(fila([persona('hombre', [], pais('Colombia', 'COL'))]), tabla).regiones).toEqual(['América del Sur']);
+    expect(autoriaParaIndice(fila([persona('hombre', [pais('Japón', 'JPN')], pais('Colombia', 'COL'))]), tabla).regiones).toEqual(['Asia oriental']);
+  });
+
+  it('un país que no está en la tabla no aporta región (no se adivina)', () => {
+    expect(autoriaParaIndice(fila([persona('mujer', [pais('Narnia', 'NAR', 'Q404')])]), tabla)).toEqual({ autoria: 'mujer', regiones: [] });
+  });
+
+  it('varios autores: unión de regiones sin repetir y autoría mixta o nula según falten datos', () => {
+    const dos = autoriaParaIndice(fila([persona('mujer', [pais('Japón', 'JPN')]), persona('hombre', [pais('China', 'CHN'), pais('Colombia', 'COL')])]), tabla);
+    expect(dos).toEqual({ autoria: 'mixta', regiones: ['América del Sur', 'Asia oriental'] });
+    expect(autoriaParaIndice(fila([persona('mujer', [pais('Japón', 'JPN')]), persona(null, [])]), tabla).autoria).toBeNull();
+  });
+
+  it('resuelve un país histórico por su QID', () => {
+    expect(autoriaParaIndice(fila([persona('hombre', [pais('Reino de Italia', null, 'Q172579')])]), tabla).regiones).toEqual(['América del Sur']);
   });
 });
