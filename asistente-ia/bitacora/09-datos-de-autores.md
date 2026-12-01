@@ -119,3 +119,15 @@ Los 524 autores que quedaron sin decisión (casi todos de un solo libro) y cualq
 - Los datos son **por autor tal como está escrito**: cambiar el campo Autor lleva al libro a otra clave y lo deja sin datos hasta cargarlos de nuevo; el bloque lo avisa. Todos los libros con el mismo autor comparten la fila.
 
 **Lo que enseñó:** en un `select` cuyas opciones salen de un `@for`, Angular asigna el valor antes de crear las opciones y el género guardado aparecía como «Sin dato» (lo cazó la prueba). Con las opciones fijas en la plantilla funciona.
+
+## 10. El asistente usa los datos (`T-0051c`), en partes
+
+`T-0051c` se hace en PRs pequeños, cada uno desplegado antes del siguiente:
+
+1. **Índice con `autoria` y `regiones`** (01/12/2026, este PR). Cada entrada del índice guarda el género de la autoría (`mujer`, `hombre`, `no-binario`, `mixta` o `null`) y las regiones M49 de quienes escriben el libro. Van **fuera de la huella** (como el precio): corregir un género en Editar no exige un vector nuevo, solo se refresca la entrada en la siguiente corrida (cada 6 horas). Nada cambia todavía para quien usa el asistente: el índice trae los datos y ninguna regla los lee.
+2. Filtros `genero_autoria` y `region_autor` en `buscar_libros`, bloque `autor` en `LibroParaModelo`, validación del servidor y prompt v7 sin activar, más los casos nuevos de la suite.
+3. Línea base nueva (v5 con los casos nuevos), en un PR aparte.
+4. v7 pasa la compuerta y se activa.
+
+**Reglas del índice:** sin fila no se afirma nada (`autoria: null`, sin regiones). La región sale de las nacionalidades de cada persona y, si una no tiene, de su país de nacimiento; un país que no está en `regiones.json` no aporta región. Con varios autores el libro lleva la unión de sus regiones: «de una región» significa que al menos uno de sus autores lo es. La función de reconstrucción lee `babel-autores` con `Scan` (solo lectura, mínimo privilegio) y empaqueta `regiones.json`.
+

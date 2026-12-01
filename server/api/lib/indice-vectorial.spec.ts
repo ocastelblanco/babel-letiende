@@ -99,6 +99,18 @@ describe('documentoParaIndice', () => {
   });
 });
 
+describe('autoría en el índice (T-0051c)', () => {
+  const base = { bookId: 'a', titulo: 'T', autor: 'A' };
+
+  it('no entra en la huella: corregir un género no exige un vector nuevo', () => {
+    const sin = documentoParaIndice(base, null);
+    const con = documentoParaIndice(base, null, { autoria: 'mujer', regiones: ['Asia oriental'] });
+    expect(con.hash).toBe(sin.hash);
+    expect(con).toMatchObject({ autoria: 'mujer', regiones: ['Asia oriental'] });
+    expect(sin).toMatchObject({ autoria: null, regiones: [] });
+  });
+});
+
 describe('cuantizar y buscarSimilares', () => {
   it('cuantiza a int8 normalizando', () => {
     const q = cuantizar([3, 4, 0, 0]);

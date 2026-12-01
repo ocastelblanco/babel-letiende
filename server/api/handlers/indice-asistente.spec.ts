@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { AlmacenIndice } from '../lib/almacen-indice';
 import { deserializarIndice, documentoParaIndice } from '../lib/indice-vectorial';
 import { ErrorProveedorLlm, type ProveedorLlm } from '../lib/proveedor-llm';
+import type { FilaAutor } from '../lib/autores';
 import { reconstruirIndice, type DependenciasReconstruccion } from './indice-asistente';
 
 const DIM = 4;
@@ -283,5 +284,54 @@ describe('reconstruirIndice', () => {
     expect(entradas[1].hash).toBe(
       documentoParaIndice({ bookId: 'b', titulo: 'Dos', autor: 'Y' }, null).hash,
     );
+  });
+
+  describe('autoría de los libros (T-0051c)', () => {
+    const regiones = { regiones: { 'Asia oriental': { continente: 'Asia', paises: ['JPN'] } }, historicos: {} };
+    const filaDe = (genero: 'mujer' | 'hombre'): FilaAutor => ({
+      autorClave: 'x',
+      autor: 'X',
+      personas: [{ qid: 'Q1', nombre: 'X', genero, nacionalidades: [{ qid: 'Q17', nombre: 'Japón', iso3: 'JPN' }], paisNacimiento: null, nacimiento: null, muerte: null, lenguas: [] }],
+      fuente: 'wikidata',
+      revisadoPor: 'a@b.co',
+      revisadoEn: '2026-12-01T00:00:00.000Z',
+      consultadoEn: null,
+    });
+
+    it('guarda la autoría y las regiones de cada libro; sin fila queda en null', async () => {
+      const almacen = almacenEnMemoria();
+      await reconstruirIndice(dependencias({ almacen, regiones, leerAutores: async () => [filaDe('mujer')] }));
+      const indice = deserializarIndice(almacen.contenido as Buffer);
+      expect(indice.entradas.map((e) => [e.bookId, e.autoria, e.regiones])).toEqual([
+        ['a', 'mujer', ['Asia oriental']],
+        ['b', null, []],
+      ]);
+    });
+
+    it('un género corregido se refleja sin pedir vectores nuevos', async () => {
+      const almacen = almacenEnMemoria();
+      await reconstruirIndice(dependencias({ almacen, regiones, leerAutores: async () => [filaDe('hombre')] }));
+      const proveedor = proveedorFalso();
+      const resumen = await reconstruirIndice(
+        dependencias({ almacen, proveedor, regiones, leerAutores: async () => [filaDe('mujer')] }),
+      );
+      expect(proveedor.incrustarDocumentos).not.toHaveBeenCalled();
+      expect(resumen).toMatchObject({ nuevos: 0, conservados: 2, escrito: true });
+      expect(deserializarIndice(almacen.contenido as Buffer).entradas[0].autoria).toBe('mujer');
+    });
+
+    it('sin lector de autores el índice se reconstruye igual, sin datos de autoría', async () => {
+      const almacen = almacenEnMemoria();
+      await reconstruirIndice(dependencias({ almacen }));
+      expect(deserializarIndice(almacen.contenido as Buffer).entradas.every((e) => e.autoria === null && e.regiones?.length === 0)).toBe(true);
+    });
+
+    it('el archivo guarda el género y la región, nunca el nombre del autor en un campo de datos', async () => {
+      const almacen = almacenEnMemoria();
+      await reconstruirIndice(dependencias({ almacen, regiones, leerAutores: async () => [filaDe('mujer')] }));
+      const texto = (almacen.contenido as Buffer).toString('utf8');
+      expect(texto).not.toContain('Q1');
+      expect(texto).not.toContain('revisadoPor');
+    });
   });
 });

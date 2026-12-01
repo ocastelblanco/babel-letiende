@@ -1,4 +1,5 @@
 import type { Handler } from 'aws-lambda';
+import { autorClave, autoriaParaIndice, cargarRegiones, type FilaAutor, type TablaDeRegiones } from '../lib/autores';
 import { crearProveedorLlm } from '../lib/gemini';
 import { crearAlmacenS3, type AlmacenIndice } from '../lib/almacen-indice';
 import {
@@ -69,6 +70,9 @@ export interface DependenciasReconstruccion {
   almacen: AlmacenIndice;
   leerLibros: () => Promise<LibroMinimo[]>;
   leerConocimiento: () => Promise<ConocimientoFila[]>;
+  /** Filas de `babel-autores` (T-0051c). Sin ellas el índice se reconstruye igual, sin datos de autoría. */
+  leerAutores?: () => Promise<FilaAutor[]>;
+  regiones?: TablaDeRegiones;
   dimensiones: number;
   ahora?: () => number;
   esperar?: (ms: number) => Promise<void>;
@@ -85,11 +89,13 @@ export async function reconstruirIndice(
   const inicio = ahora();
   const { proveedor, almacen, dimensiones } = dependencias;
 
-  const [libros, conocimientos, guardado] = await Promise.all([
+  const [libros, conocimientos, guardado, autores] = await Promise.all([
     dependencias.leerLibros(),
     dependencias.leerConocimiento(),
     almacen.leer(),
+    dependencias.leerAutores ? dependencias.leerAutores() : Promise.resolve([] as FilaAutor[]),
   ]);
+  const autorPorClave = new Map(autores.map((fila) => [fila.autorClave, fila]));
 
   let existente: IndiceVectorial | null = null;
   if (guardado) {
@@ -107,7 +113,14 @@ export async function reconstruirIndice(
   const conocimientoPorLibro = new Map(conocimientos.map((fila) => [fila.bookId, fila]));
   const documentos = libros
     .filter((libro) => libro.bookId)
-    .map((libro) => documentoParaIndice(libro, conocimientoPorLibro.get(libro.bookId) ?? null));
+    .map((libro) =>
+      documentoParaIndice(
+        libro,
+        conocimientoPorLibro.get(libro.bookId) ?? null,
+        // Sin tabla de regiones no se afirma ninguna región; el género de la autoría sí sale de la fila.
+        autoriaParaIndice(autorPorClave.get(autorClave(libro.autor ?? '')), dependencias.regiones ?? { regiones: {}, historicos: {} }),
+      ),
+    );
 
   const plan = planificarReconstruccion(
     existente,
@@ -139,6 +152,8 @@ export async function reconstruirIndice(
             idioma: documento.idioma,
             clasificacionEdad: documento.clasificacionEdad,
             pvp: documento.pvp,
+            autoria: documento.autoria,
+            regiones: documento.regiones,
           },
           vector: cuantizar(resultado.vectores[posicion]),
         });
@@ -221,6 +236,8 @@ export const handler: Handler<unknown, ResumenReconstruccion> = async () => {
     leerLibros: () =>
       escanearProyeccion<LibroMinimo>(variable('TABLA_LIBROS'), ['bookId', 'titulo', 'autor', 'pvp']),
     leerConocimiento: () => escanearTodo<ConocimientoFila>(variable('TABLA_CONOCIMIENTO')),
+    leerAutores: () => escanearTodo<FilaAutor>(variable('TABLA_AUTORES')),
+    regiones: cargarRegiones(),
     dimensiones: 768,
   });
   console.log('reconstruirIndice: resumen', JSON.stringify(resumen));

@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import type { Autoria } from './autores';
 
 /**
  * Índice vectorial del asistente (`asistente-ia/PLAN.md` Fase 2, T-0022).
@@ -42,6 +43,14 @@ export interface EntradaIndice {
    * antes no lo traen; sin él, el libro pasa este filtro y el precio se revisa contra la base de datos.
    */
   pvp?: number | null;
+  /**
+   * Género de la autoría (T-0051c, ADR-019): `mujer`, `hombre`, `no-binario`, `mixta` o `null` si no hay dato verificado.
+   * Como el precio, no entra en la huella. Un índice escrito antes no lo trae: sin dato no se presume, así que un libro
+   * sin este campo no cumple ningún filtro de género.
+   */
+  autoria?: Autoria;
+  /** Regiones (M49) de quienes escriben el libro; ausente o vacío si no hay dato verificado. */
+  regiones?: string[];
 }
 
 export interface IndiceVectorial {
@@ -71,6 +80,9 @@ export interface DatosLibroParaIndice {
   pvp?: number | null;
 }
 
+/** Lo que se sabe de quien escribe el libro, ya resumido (`autoriaParaIndice`). No entra en la huella. */
+export type AutoriaDelDocumento = { autoria: Autoria; regiones: string[] };
+
 export interface ConocimientoParaIndice {
   sinopsis: string | null;
   categorias: string[];
@@ -87,12 +99,15 @@ export interface DocumentoIndice {
   idioma: string | null;
   clasificacionEdad: string | null;
   pvp: number | null;
+  autoria: Autoria;
+  regiones: string[];
 }
 
 /** «Título + autor + categorías + sinopsis»; lo que falte simplemente no entra. */
 export function documentoParaIndice(
   libro: DatosLibroParaIndice,
   conocimiento: ConocimientoParaIndice | null,
+  autoria: AutoriaDelDocumento = { autoria: null, regiones: [] },
 ): DocumentoIndice {
   const partes: string[] = [];
   if (libro.autor?.trim()) {
@@ -120,6 +135,9 @@ export function documentoParaIndice(
     clasificacionEdad: conocimiento?.clasificacionEdad ?? null,
     // El precio no entra en la huella: cambiarlo no exige un vector nuevo.
     pvp: typeof libro.pvp === 'number' && Number.isFinite(libro.pvp) && libro.pvp > 0 ? libro.pvp : null,
+    // Tampoco la autoría: corregir un género en Editar no exige un vector nuevo.
+    autoria: autoria.autoria,
+    regiones: autoria.regiones,
   };
 }
 
@@ -311,6 +329,8 @@ export function planificarReconstruccion(
           idioma: documento.idioma,
           clasificacionEdad: documento.clasificacionEdad,
           pvp: documento.pvp,
+          autoria: documento.autoria,
+          regiones: documento.regiones,
         },
         vector: previo.vector,
       });
