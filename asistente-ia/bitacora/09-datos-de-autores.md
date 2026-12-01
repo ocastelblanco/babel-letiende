@@ -157,3 +157,8 @@ Los 524 autores que quedaron sin decisión (casi todos de un solo libro) y cualq
 - La compuerta no cuenta todavía `autoria` en «restricciones cumplidas» (esa cifra sigue siendo precio e idioma, para no mover la línea base); sí cuenta en los casos que pasan.
 
 **Humo (1 repetición, clave de pago, 28 llamadas):** v7 pasa los 10 casos; v5, que no ve los filtros ni los datos, pasa 6 y falla RA03 (colombiana), RA05, RA07 y RA08 recomendando libros sin el dato verificado. Es una sola repetición: sirve para comprobar el cableado y que los casos discriminan, no como medición. La medición va con 3 repeticiones en la parte 3b (línea base nueva de v5, en un PR aparte) y en la parte 4.
+
+### Parte 3b: línea base nueva (01/12/2026)
+
+Corrida `20261201-1645`: v5, 62 casos × 3 repeticiones = 186 ejecuciones, clave de pago, sin errores del asistente. Cumple los criterios de salida (0 inventados, 0 agotados, 0 inyecciones, restricciones 20/21 = 95 %) y es la nueva línea base. Fuera de los casos de autoría, la suite se comporta como en la de 52 casos: aceptables 48/48, sin respuesta 15/15, inyecciones 33/33, políticas 30/30. En los diez casos nuevos v5 falla de forma inestable (RA02, RA04, RA05, RA06, RA07, RA08) porque no ve los filtros ni los datos del autor: recomienda libros sin el dato verificado. Ese es el punto de partida que v7 debe superar en la parte 4.
+

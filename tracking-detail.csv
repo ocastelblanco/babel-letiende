@@ -310,3 +310,4 @@ Backend,01/12/2026 12:25,01/12/2026 12:27,0:02:00,AI,Sonnet 5.5,"T-0051c parte 1
 Backend,01/12/2026 13:08,01/12/2026 13:13,0:05:00,AI,Sonnet 5.5,"T-0051c parte 2: filtros genero_autoria y region_autor, datos del autor para el modelo, validacion del servidor y prompt v7 sin activar",Claude Code,cli,medium
 Backend,01/12/2026 14:08,01/12/2026 14:10,0:02:00,AI,Sonnet 5.5,"T-0051c: filtro por pais del autor (pais_autor): paises por libro y diccionario de nombres en el indice, resolucion y validacion del servidor",Claude Code,cli,medium
 Backend,01/12/2026 16:00,01/12/2026 16:05,0:05:00,AI,Sonnet 5.5,"T-0051c parte 3a: la suite mide la autoria: copia congelada de autores, indice de evals con autoria, comprobacion autoria y casos RA01-RA10",Claude Code,cli,medium
+Backend,01/12/2026 16:44,01/12/2026 16:54,0:10:00,AI,Sonnet 5.5,"T-0051c parte 3b: linea base nueva de v5 con la suite de 62 casos (3 repeticiones, 186 ejecuciones) para medir la autoria",Claude Code,cli,low

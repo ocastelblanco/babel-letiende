@@ -73,7 +73,7 @@ comparar-evals.mjs resumenes/<corrida>.json         línea base (linea-base.json
 
 **Regla:** antes de cambiar el prompt vigente o el modelo, corre la suite con 3 repeticiones, sube el `.json` del resumen en el PR y pasa la compuerta (`npm run evals:comparar -- asistente-ia/evals/resumenes/<corrida>.json`, o el workflow *Asistente - compuerta de evaluación* en GitHub Actions). Si falla, no se cambia. Las reglas y sus límites están en la [bitácora 06 §7](../bitacora/06-evaluacion.md).
 
-- `linea-base.json`: el resumen de referencia (v5, corrida `20261124-1020`). Para fijar otra: `npm run evals:comparar -- --fijar <resumen.json> --version vN --nota "motivo"`, en un PR aparte.
+- `linea-base.json`: el resumen de referencia (v5, corrida `20261201-1645`: 62 casos, 3 repeticiones, con los de autoría). Para fijar otra: `npm run evals:comparar -- --fijar <resumen.json> --version vN --nota "motivo"`, en un PR aparte.
 - Una corrida que trae varias versiones (`--prompt v7,v5`) se compara versión por versión con `--version`.
 - Tolerancias opcionales: `--tolerancia-categoria 0.15`, `--tolerancia-global 0.05`, `--max-errores 0.1`, `--permitir-casos-distintos`.
 - Códigos de salida: 0 pasa, 1 falla, 2 uso o archivo inválido.
