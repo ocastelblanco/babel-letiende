@@ -1,6 +1,6 @@
 # 09 · Datos de los autores (`T-0051`)
 
-> **Estado:** parte 1 (`T-0051a`, datos) **terminada el 30/11/2026**: 1.444 autores cargados en `babel-autores-production` y cobertura medida (sección 5). Siguen `T-0051b` (editar desde Babel) y `T-0051c` (el asistente). Plan completo: [`../fichas/datos-de-autores.md`](../fichas/datos-de-autores.md). Decisión: ADR-019.
+> **Estado:** parte 1 (`T-0051a`, datos) **terminada el 30/11/2026**: 1.444 autores cargados en `babel-autores-production` y cobertura medida (sección 5). `T-0051b` (editar desde Babel) implementada el 30/11/2026, pendiente de verificar en staging. Sigue `T-0051c` (el asistente). Plan completo: [`../fichas/datos-de-autores.md`](../fichas/datos-de-autores.md). Decisión: ADR-019.
 
 ## 1. Objetivo
 
@@ -98,3 +98,24 @@ Oliver encontró cuatro autores mal resueltos en una tarde. Cada uno tuvo una ca
 
 **Lección:** una coincidencia exacta no es una identidad completa, y «no hay homónimo» solo vale si se buscó también con tildes y letras especiales. Por eso la página de revisión incluye una vista «Verificación de confianza alta»: una muestra fija de 50 filas, 25 con homónimos (se eligió al único escritor) y 25 que solo coinciden sin tildes, para revisar donde el riesgo es mayor antes de aprobar en bloque.
 
+
+
+## 9. Edición desde Editar (`T-0051b`, 30/11/2026)
+
+Los 524 autores que quedaron sin decisión (casi todos de un solo libro) y cualquier error de Wikidata se arreglan ahora desde **Editar**, en un bloque plegable «Autor o autora (datos para el asistente)» dentro del formulario de edición de cada libro.
+
+**Qué muestra.** Un recuadro por cada nombre del campo de autor: género, nacionalidad (o país de nacimiento), años, lenguas, el enlace a su entidad de Wikidata (solo si el QID tiene forma `Q123`) y quién lo revisó. Sin fila dice «Sin datos verificados»: no se afirma nada.
+
+**Qué permite.**
+- **Fijar el género** de cada persona (mujer, hombre, no binario o sin dato). La fila pasa a `fuente: manual` y firma con el correo de quien la carga: lo manual gana y el script de Wikidata no la pisa.
+- Si ya había datos de Wikidata para las mismas personas, **se conserva todo lo demás** (QID, nacionalidades, años, lenguas): corregir un género no borra lo que estaba bien. Si el género no cambia, no se escribe nada.
+- **Quitar datos** borra la fila: el caso de un homónimo mal resuelto, que contagiaba todos sus datos.
+- **No se cargan a mano** nacionalidad, región ni años: sin QID no hay país verificable, y la región solo sale de un país. Si una persona necesita esos datos, se le asigna su entidad de Wikidata corriendo de nuevo `proponer-autores.mjs`.
+
+**Cómo está hecho.**
+- Tres rutas para el personal (`vendedor` o `administrador`, A01): `GET`, `PUT` y `DELETE /api/libros/:bookId/autoria` (`server/api/handlers/autores.ts`). El servidor toma el autor del libro guardado y calcula los nombres: el cliente solo envía los géneros. Una prueba fija que no se confía en un autor o nombres enviados por el cliente.
+- La lógica es pura y está en `cargarAutoriaManual` (`server/api/lib/autores.ts`), con pruebas de cada caso.
+- Dos roles IAM de mínimo privilegio (A05): `AutoriaLecturaLambdaRole` (solo `GetItem`) y `AutoriaEscrituraLambdaRole` (`GetItem`, `PutItem` y `DeleteItem` solo sobre `babel-autores`; de `babel-libros` y `babel-usuarios` solo lee). Cada función empaqueta `handlers/autores.js` y `lib/autores.js`.
+- Los datos son **por autor tal como está escrito**: cambiar el campo Autor lleva al libro a otra clave y lo deja sin datos hasta cargarlos de nuevo; el bloque lo avisa. Todos los libros con el mismo autor comparten la fila.
+
+**Lo que enseñó:** en un `select` cuyas opciones salen de un `@for`, Angular asigna el valor antes de crear las opciones y el género guardado aparecía como «Sin dato» (lo cazó la prueba). Con las opciones fijas en la plantilla funciona.

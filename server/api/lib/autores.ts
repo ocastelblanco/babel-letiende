@@ -280,6 +280,74 @@ export function motivoDeFilaInvalida(fila: FilaAutor): string | null {
 }
 
 // ---------------------------------------------------------------------------
+// Carga manual desde Editar (T-0051b)
+// ---------------------------------------------------------------------------
+
+const GENEROS_VALIDOS: Genero[] = ['mujer', 'hombre', 'no-binario'];
+
+/** Los nombres que contiene la cadena de autor de un libro, en el orden de `personas` de su fila. */
+export function nombresDeAutoria(autor: string): string[] {
+  const limpio = autor.trim();
+  const partes = separarAutores(limpio);
+  return partes.length > 0 ? partes.map(nombreBuscable) : [limpio];
+}
+
+export type ResultadoAutoriaManual =
+  | { tipo: 'fila'; fila: FilaAutor }
+  | { tipo: 'sin-cambio'; fila: FilaAutor }
+  | { tipo: 'error'; motivo: string };
+
+/**
+ * Fila que resulta de que el personal fije a mano el género de cada persona de un autor. **Lo manual gana**: la fila
+ * pasa a `manual` y ninguna corrida del script la pisa. Si ya había datos de Wikidata para las mismas personas se
+ * conserva todo lo demás (QID, nacionalidades, años, lenguas): corregir un género no borra lo que sí estaba bien. Si no
+ * había fila, cada persona se carga solo con su género y nada más. Un género que no cambia no convierte la fila en manual.
+ */
+export function cargarAutoriaManual(
+  autor: string,
+  generos: unknown,
+  existente: FilaAutor | null,
+  revisadoPor: string,
+  ahora: string,
+): ResultadoAutoriaManual {
+  const clave = autorClave(autor);
+  if (clave === '') {
+    return { tipo: 'error', motivo: 'El libro no tiene autor.' };
+  }
+  const nombres = nombresDeAutoria(autor);
+  if (!Array.isArray(generos) || generos.length !== nombres.length) {
+    return { tipo: 'error', motivo: `Este autor tiene ${nombres.length} nombre(s): indica un género (o ninguno) por cada uno.` };
+  }
+  if (!generos.every((g) => g === null || (GENEROS_VALIDOS as unknown[]).includes(g))) {
+    return { tipo: 'error', motivo: `Los géneros válidos son ${GENEROS_VALIDOS.join(', ')}.` };
+  }
+  const elegidos = generos as (Genero | null)[];
+  if (elegidos.every((g) => g === null)) {
+    return { tipo: 'error', motivo: 'No hay nada que guardar: para dejar al autor sin datos usa «Quitar datos».' };
+  }
+  const mismasPersonas = existente !== null && existente.personas.length === nombres.length;
+  if (mismasPersonas && existente.personas.every((p, i) => p.genero === elegidos[i])) {
+    return { tipo: 'sin-cambio', fila: existente };
+  }
+  const personas: PersonaAutor[] = nombres.map((nombre, i) =>
+    mismasPersonas
+      ? { ...existente.personas[i], genero: elegidos[i] }
+      : { qid: null, nombre, genero: elegidos[i], nacionalidades: [], paisNacimiento: null, nacimiento: null, muerte: null, lenguas: [] },
+  );
+  const fila: FilaAutor = {
+    autorClave: clave,
+    autor: autor.trim(),
+    personas,
+    fuente: 'manual',
+    revisadoPor,
+    revisadoEn: ahora,
+    consultadoEn: mismasPersonas ? existente.consultadoEn : null,
+  };
+  const invalida = motivoDeFilaInvalida(fila);
+  return invalida ? { tipo: 'error', motivo: invalida } : { tipo: 'fila', fila };
+}
+
+// ---------------------------------------------------------------------------
 // CSV de revisión (se abre en una hoja de cálculo)
 // ---------------------------------------------------------------------------
 

@@ -8,6 +8,7 @@ import { LibrosService } from '../../core/api/libros.service';
 import { UbicacionFisicaService } from '../../core/api/ubicacion-fisica.service';
 import { UsuariosService } from '../../core/api/usuarios.service';
 import type { Libro } from '../../core/models/libro.model';
+import { AutoriaLibroComponent } from '../../shared/autoria-libro/autoria-libro.component';
 import { ConocimientoLibroComponent } from '../../shared/conocimiento-libro/conocimiento-libro.component';
 import {
   aDatosConocimiento,
@@ -65,6 +66,7 @@ function normalizarTexto(valor: string): string {
   selector: 'app-editar-libro',
   imports: [
     ReactiveFormsModule,
+    AutoriaLibroComponent,
     PvpPipe,
     SelectorPortadaComponent,
     SinPortadaFallbackDirective,
