@@ -2657,6 +2657,8 @@ functions:
       TABLA_LIBROS: ${self:custom.nombresTablas.libros}
       TABLA_USUARIOS: ${self:custom.nombresTablas.usuarios}
       TABLA_CONOCIMIENTO: ${self:custom.nombresTablas.conocimiento}
+      # Datos verificados del autor (T-0051c): solo se leen si el prompt vigente declara `autoria: true`.
+      TABLA_AUTORES: ${self:custom.nombresTablas.autores}
       # Para decir dónde está un libro (consultar_disponibilidad): ubicación → mueble → espacio.
       TABLA_UBICACIONES: ${self:custom.nombresTablas.ubicaciones}
       TABLA_MUEBLES: ${self:custom.nombresTablas.muebles}
@@ -2677,6 +2679,7 @@ functions:
         - 'dist-server/api/handlers/asistente.js'
         - 'dist-server/api/lib/almacen-indice.js'
         - 'dist-server/api/lib/asistente.js'
+        - 'dist-server/api/lib/autores.js'
         - 'dist-server/api/lib/control-asistente.js'
         - 'dist-server/api/lib/gemini.js'
         - 'dist-server/api/lib/herramientas-asistente.js'
@@ -2688,6 +2691,8 @@ functions:
         # El prompt versionado y las políticas se leen del disco en tiempo de ejecución: una sola fuente (PLAN.md T-0023, T-0030).
         - 'asistente-ia/prompts/asistente-*.md'
         - 'asistente-ia/conocimiento/politicas-libreria.md'
+        # Regiones M49 para resolver `region_autor` (T-0051c).
+        - 'asistente-ia/conocimiento/regiones.json'
         - 'node_modules/**'
         - '!node_modules/@angular/**'
         - '!node_modules/firebase/**'
@@ -4073,6 +4078,8 @@ resources:
                     - !GetAtt TablaLibros.Arn
                     - !GetAtt TablaConocimiento.Arn
                     - !GetAtt TablaUsuarios.Arn
+                    # Datos verificados del autor (T-0051c): solo lectura.
+                    - !GetAtt TablaAutores.Arn
                     # Solo para nombrar dónde está un libro (la ficha pública ya lo muestra).
                     - !GetAtt TablaUbicaciones.Arn
                     - !GetAtt TablaMuebles.Arn

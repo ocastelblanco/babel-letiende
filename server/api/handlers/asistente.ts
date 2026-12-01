@@ -30,6 +30,7 @@ import {
   validarRespuesta,
   type ConocimientoDeLibro,
   type FiltrosAsistente,
+  entradaCumpleAutoria,
   type LibroDeInventario,
   type LibroParaModelo,
   type PeticionAsistente,
@@ -43,9 +44,10 @@ import {
   registrarGasto,
 } from '../lib/control-asistente';
 import { construirRegistro } from '../lib/registro-asistente';
+import { autorClave, cargarRegiones, nombresDeRegionesPedibles, resolverRegionesPedidas, type FilaAutor, type Genero, type TablaDeRegiones } from '../lib/autores';
 import { crearProveedorLlm } from '../lib/gemini';
 import {
-  HERRAMIENTAS,
+  herramientasDe,
   MAXIMO_LLAMADAS_POR_RONDA,
   MAXIMO_RONDAS,
   cargarPoliticas,
@@ -92,6 +94,10 @@ export interface DependenciasAsistente {
   cargarIndice(): Promise<IndiceVectorial | null>;
   leerLibro(bookId: string): Promise<LibroDeInventario | null>;
   leerConocimiento(bookId: string): Promise<ConocimientoDeLibro | null>;
+  /** Fila de `babel-autores` del autor tal como figura en el libro (T-0051c), o `null` si no hay dato verificado. */
+  leerAutor?(autor: string): Promise<FilaAutor | null>;
+  /** Tabla de regiones M49 para resolver `region_autor`. Sin ella, ese filtro responde con un error controlado. */
+  regiones?: TablaDeRegiones;
   /** Espacio, mueble y ubicación donde está un libro, o `null` si no se puede resolver. */
   leerUbicacion(ubicacionId: string): Promise<UbicacionFisica | null>;
   /** Temas de `asistente-ia/conocimiento/politicas-libreria.md` que ya tienen contenido. */
@@ -207,7 +213,14 @@ async function paraModelo(
   libros: LibroDeInventario[],
 ): Promise<LibroParaModelo[]> {
   return Promise.all(
-    libros.map(async (libro) => libroParaModelo(libro, await dependencias.leerConocimiento(libro.bookId))),
+    libros.map(async (libro) =>
+      libroParaModelo(
+        libro,
+        await dependencias.leerConocimiento(libro.bookId),
+        // Solo los prompts que declaran `autoria: true` ven los datos del autor; con los demás el libro viaja como siempre.
+        dependencias.prompt.autoria ? ((await dependencias.leerAutor?.(libro.autor)) ?? null) : undefined,
+      ),
+    ),
   );
 }
 
@@ -217,6 +230,11 @@ interface Sesion {
   /** Todo libro con existencias que el modelo ha visto en esta petición. Solo estos pueden recomendarse. */
   vistos: Map<string, LibroDeInventario>;
   tokensEntradaEmbeddings: number;
+  /**
+   * Filtros de autoría de la última búsqueda de este turno que traía alguno. Lo que se recomienda debe cumplirlos
+   * (el servidor lo verifica contra el índice, no confía en el modelo): sin dato verificado, no se recomienda como tal.
+   */
+  autoria: { generoAutoria?: Genero; regionesAutor?: string[] };
 }
 
 /** Ejecuta una llamada del modelo. Nunca lanza: un fallo se convierte en un resultado de error que el modelo puede explicar. */
@@ -225,18 +243,37 @@ async function ejecutarLlamada(
   sesion: Sesion,
   llamada: LlamadaHerramienta,
 ): Promise<{ contenido: string; fallo: boolean }> {
-  const validada = validarLlamada(llamada.nombre, llamada.argumentos, { politicasComoHerramienta: dependencias.prompt.politicas === 'herramienta' });
+  const validada = validarLlamada(llamada.nombre, llamada.argumentos, {
+    politicasComoHerramienta: dependencias.prompt.politicas === 'herramienta',
+    autoria: dependencias.prompt.autoria,
+  });
   if (!validada.ok) {
     return { contenido: JSON.stringify({ error: validada.error }), fallo: true };
   }
   try {
     switch (validada.nombre) {
       case 'buscar_libros': {
+        const { generoAutoria, regionAutor, ...filtrosBase } = validada.filtros;
+        const filtros: FiltrosAsistente = { ...filtrosBase, ...(generoAutoria ? { generoAutoria } : {}) };
+        if (regionAutor !== undefined) {
+          const regiones = dependencias.regiones ? resolverRegionesPedidas(dependencias.regiones, regionAutor) : null;
+          if (regiones === null) {
+            const validas = dependencias.regiones ? nombresDeRegionesPedibles(dependencias.regiones).join(', ') : '';
+            return {
+              contenido: JSON.stringify({ error: `«region_autor» no es una región ni un continente conocido. Usa uno de: ${validas}. Para un país, pide su región y revisa los datos de cada libro.` }),
+              fallo: true,
+            };
+          }
+          filtros.regionesAutor = regiones;
+        }
+        if (filtros.generoAutoria !== undefined || filtros.regionesAutor !== undefined) {
+          sesion.autoria = { generoAutoria: filtros.generoAutoria, regionesAutor: filtros.regionesAutor };
+        }
         const { candidatos, tokensEntrada } = await buscarCandidatos(
           dependencias,
           sesion.indice,
           validada.consulta,
-          validada.filtros,
+          filtros,
         );
         sesion.tokensEntradaEmbeddings += tokensEntrada;
         candidatos.forEach((libro) => sesion.vistos.set(libro.bookId, libro));
@@ -317,6 +354,7 @@ export async function responder(
     indice,
     vistos: new Map(inicial.candidatos.map((libro) => [libro.bookId, libro])),
     tokensEntradaEmbeddings: inicial.tokensEntrada,
+    autoria: {},
   };
   const herramientasLlamadas: string[] = [];
   const rondasHechas: RondaHerramientas[] = [];
@@ -374,7 +412,7 @@ export async function responder(
       esquemaSalida: ESQUEMA_SALIDA,
       maximoTokensSalida: MAXIMO_TOKENS_SALIDA,
       nivelPensamiento: 'low',
-      ...(conHerramientas ? { herramientas: politicasEnContexto ? HERRAMIENTAS : [...HERRAMIENTAS, HERRAMIENTA_POLITICAS] } : {}),
+      ...(conHerramientas ? { herramientas: politicasEnContexto ? herramientasDe(prompt.autoria) : [...herramientasDe(prompt.autoria), HERRAMIENTA_POLITICAS] } : {}),
       ...(conHerramientas && forzar !== null ? { forzarHerramientas: forzar } : {}),
       ...(rondasHechas.length > 0 ? { rondas: rondasHechas } : {}),
     });
@@ -457,6 +495,24 @@ export async function responder(
     rondasHechas.push({ pasosDelModelo: generacion.pasosDelModelo, resultados });
   }
 
+  /**
+   * Los libros que se pueden recomendar: todo lo que el modelo vio, y, si este turno buscó por género o región de
+   * autoría, solo lo que el índice trae verificado con ese valor. Un libro sin dato (o con otro valor) se descarta y
+   * cuenta en `meta.descartados`, igual que un `bookId` inventado: el filtro lo exige el servidor, no el modelo.
+   */
+  const bookIdsRecomendables = (): Set<string> => {
+    const { generoAutoria, regionesAutor } = sesion.autoria;
+    if (generoAutoria === undefined && regionesAutor === undefined) {
+      return new Set(sesion.vistos.keys());
+    }
+    const entradas = new Map(sesion.indice.entradas.map((entrada) => [entrada.bookId, entrada]));
+    return new Set(
+      [...sesion.vistos.keys()].filter((bookId) => {
+        const entrada = entradas.get(bookId);
+        return entrada !== undefined && entradaCumpleAutoria(entrada, { generoAutoria, regionesAutor });
+      }),
+    );
+  };
   const respuestaBloqueada = (): RespuestaAsistente => ({
     texto: TEXTO_BLOQUEADO,
     recomendaciones: [],
@@ -470,7 +526,7 @@ export async function responder(
     if (g.truncado) {
       throw new ErrorRespuestaInvalida('La respuesta del modelo se cortó por el límite de tokens.');
     }
-    return validarRespuesta(g.texto, new Set(sesion.vistos.keys()));
+    return validarRespuesta(g.texto, bookIdsRecomendables());
   };
 
   if (generacion.bloqueado) {
@@ -605,6 +661,14 @@ function variable(nombre: string): string {
 let cargadorIndice: (() => Promise<IndiceVectorial | null>) | undefined;
 /** Se leen del disco una vez por contenedor: el archivo viaja empaquetado con la Lambda. */
 const politicasCargadas = cargarPoliticas();
+/** Tabla de regiones M49 (T-0051c): también viaja empaquetada. Si falta, `region_autor` responde con un error controlado. */
+const regionesCargadas = (() => {
+  try {
+    return cargarRegiones();
+  } catch {
+    return undefined;
+  }
+})();
 
 /** Mismo recorrido que la ficha pública del libro: ubicación → mueble → espacio (tres `GetItem`, nunca un `Scan`). */
 async function resolverUbicacion(ubicacionId: string): Promise<UbicacionFisica | null> {
@@ -638,6 +702,9 @@ function dependenciasReales(inicioMs: number): DependenciasAsistente {
       (await obtenerPorClave<LibroDeInventario>(variable('TABLA_LIBROS'), { bookId })) ?? null,
     leerConocimiento: async (bookId) =>
       (await obtenerPorClave<ConocimientoDeLibro>(variable('TABLA_CONOCIMIENTO'), { bookId })) ?? null,
+    leerAutor: async (autor) =>
+      (await obtenerPorClave<FilaAutor>(variable('TABLA_AUTORES'), { autorClave: autorClave(autor ?? '') })) ?? null,
+    regiones: regionesCargadas,
     leerUbicacion: resolverUbicacion,
     politicas: politicasCargadas,
     prompt: cargarPrompt(process.env['VERSION_PROMPT_ASISTENTE'] || 'v1'),

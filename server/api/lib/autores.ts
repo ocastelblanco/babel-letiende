@@ -216,6 +216,31 @@ export function regionDePais(tabla: TablaDeRegiones, pais: { iso3: string | null
   return null;
 }
 
+const sinTildes = (texto: string): string => texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+
+/** Lo que el modelo puede pedir en `region_autor`: las regiones M49 y sus continentes, tal como están en la tabla. */
+export function nombresDeRegionesPedibles(tabla: TablaDeRegiones): string[] {
+  const continentes = new Set(Object.values(tabla.regiones).map((r) => r.continente));
+  return [...Object.keys(tabla.regiones), ...continentes].sort((a, b) => a.localeCompare(b));
+}
+
+/**
+ * Las regiones M49 a las que se refiere un texto: una región («Asia oriental») es ella misma, un continente
+ * («Europa») son todas las suyas. Sin tildes ni mayúsculas. `null` si el texto no es ninguna: un país o un adjetivo
+ * («japonés») no se adivina, el modelo debe pedir una región o un continente de la lista.
+ */
+export function resolverRegionesPedidas(tabla: TablaDeRegiones, texto: string): string[] | null {
+  const buscado = sinTildes(texto);
+  const porRegion = Object.keys(tabla.regiones).find((r) => sinTildes(r) === buscado);
+  if (porRegion) {
+    return [porRegion];
+  }
+  const delContinente = Object.entries(tabla.regiones)
+    .filter(([, { continente }]) => sinTildes(continente) === buscado)
+    .map(([region]) => region);
+  return delContinente.length > 0 ? delContinente : null;
+}
+
 /** Problemas de la tabla de regiones (vacío si está bien): un país en dos regiones, un código mal escrito, un histórico con región que no existe. */
 export function problemasDeRegiones(tabla: TablaDeRegiones): string[] {
   const problemas: string[] = [];

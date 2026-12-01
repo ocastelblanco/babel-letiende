@@ -1259,3 +1259,162 @@ describe('handler HTTP — control de gasto y de tasa (T-0060)', () => {
     });
   });
 });
+
+describe('responder — datos y filtros de autoría (T-0051c)', () => {
+  const PROMPT_CON_AUTORIA = { ...PROMPT_CON_HERRAMIENTAS, version: 'v7', autoria: true };
+  const regiones = {
+    regiones: {
+      'Asia oriental': { continente: 'Asia', paises: ['JPN'] },
+      'Europa meridional': { continente: 'Europa', paises: ['ESP'] },
+      'Europa occidental': { continente: 'Europa', paises: ['FRA'] },
+      'América del Sur': { continente: 'América', paises: ['COL'] },
+    },
+    historicos: {},
+  };
+  /** a: autora de Asia oriental; b: autor de Europa meridional; c: sin dato verificado; d: autora de América del Sur (sin existencias). */
+  const indiceConAutoria = (): IndiceVectorial => {
+    const base = indicePrueba();
+    const datos: Record<string, { autoria: 'mujer' | 'hombre' | null; regiones: string[] }> = {
+      a: { autoria: 'mujer', regiones: ['Asia oriental'] },
+      b: { autoria: 'hombre', regiones: ['Europa meridional'] },
+      c: { autoria: null, regiones: [] },
+      d: { autoria: 'mujer', regiones: ['América del Sur'] },
+    };
+    return { ...base, entradas: base.entradas.map((e) => ({ ...e, ...datos[e.bookId] })) };
+  };
+  const filaDe = (genero: 'mujer' | 'hombre') => ({
+    autorClave: 'x',
+    autor: 'X',
+    personas: [{ qid: 'Q42', nombre: 'Autora A', genero, nacionalidades: [{ qid: 'Q17', nombre: 'Japón', iso3: 'JPN' }], paisNacimiento: { qid: 'Q17', nombre: 'Japón', iso3: 'JPN' }, nacimiento: 1970, muerte: null, lenguas: [{ qid: 'Q5287', nombre: 'japonés' }] }],
+    fuente: 'wikidata' as const,
+    revisadoPor: 'revisor@letiende.co',
+    revisadoEn: '2026-11-30T00:00:00.000Z',
+    consultadoEn: null,
+  });
+  const conAutoria = (p: ProveedorLlm, extra: Partial<DependenciasAsistente> = {}) =>
+    dependencias(p, {
+      prompt: PROMPT_CON_AUTORIA,
+      cargarIndice: async () => indiceConAutoria(),
+      regiones,
+      leerAutor: async (autor) => (autor === 'Autora A' ? filaDe('mujer') : null),
+      ...extra,
+    });
+  const resultadoDeLaBusqueda = (generarJson: ReturnType<typeof vi.fn>) =>
+    JSON.parse(llamadaN(generarJson, 1).rondas?.[0].resultados[0].contenido as string) as { error?: string; libros: { bookId: string }[] };
+  const librosDelContexto = (generarJson: ReturnType<typeof vi.fn>): { bookId: string; datosDelAutor?: unknown }[] => {
+    const texto = (generarJson.mock.calls[0][0] as { mensajes: { texto: string }[] }).mensajes.at(-1)!.texto;
+    return JSON.parse(texto.split('LIBROS_DISPONIBLES:\n')[1].split('\n\nMENSAJE_DE_LA_PERSONA')[0]);
+  };
+
+  it('con un prompt sin autoría (v5) nada cambia: ni los libros llevan datosDelAutor ni la herramienta ofrece los filtros', async () => {
+    const { proveedor, generarJson } = proveedorSecuencia([final(respuestaFinal())]);
+    await responder(dependencias(proveedor, { prompt: PROMPT_CON_HERRAMIENTAS, leerAutor: async () => filaDe('mujer') }), peticion());
+    expect(librosDelContexto(generarJson).every((l) => !('datosDelAutor' in l))).toBe(true);
+    const buscar = (llamadaN(generarJson, 0).herramientas as unknown as { nombre: string; parametros: { properties: object } }[]).find((h) => h.nombre === 'buscar_libros');
+    expect(Object.keys(buscar!.parametros.properties)).toEqual(['consulta', 'idioma', 'precio_maximo', 'excluir_contenido_adulto']);
+  });
+
+  it('con autoría, el modelo ve los datos verificados del autor (sin QID ni quién los revisó) y null cuando no hay dato', async () => {
+    const { proveedor, generarJson } = proveedorSecuencia([final(respuestaFinal())]);
+    await responder(conAutoria(proveedor), peticion());
+    const libros = librosDelContexto(generarJson);
+    expect(libros.find((l) => l.bookId === 'a')?.datosDelAutor).toEqual([
+      { nombre: 'Autora A', genero: 'mujer', nacionalidades: ['Japón'], paisNacimiento: 'Japón', nacimiento: 1970, muerte: null, lenguas: ['japonés'] },
+    ]);
+    expect(libros.find((l) => l.bookId === 'b')?.datosDelAutor).toBeNull();
+    const enviado = JSON.stringify(generarJson.mock.calls[0][0]);
+    expect(enviado).not.toContain('Q42');
+    expect(enviado).not.toContain('revisor@letiende.co');
+    const buscar = (llamadaN(generarJson, 0).herramientas as unknown as { nombre: string; parametros: { properties: object } }[]).find((h) => h.nombre === 'buscar_libros');
+    expect(Object.keys(buscar!.parametros.properties)).toEqual(expect.arrayContaining(['genero_autoria', 'region_autor']));
+  });
+
+  it('genero_autoria filtra antes de la similitud y un libro sin dato verificado no pasa', async () => {
+    const { proveedor, generarJson } = proveedorSecuencia([
+      pide({ id: 'c1', nombre: 'buscar_libros', argumentos: { consulta: 'novelas', genero_autoria: 'mujer' } }),
+      final(respuestaFinal('a')),
+    ]);
+    const respuesta = await responder(conAutoria(proveedor), peticion());
+    expect(resultadoDeLaBusqueda(generarJson).libros.map((l) => l.bookId)).toEqual(['a']); // c no tiene dato; d no tiene existencias; b es hombre
+    expect(respuesta.recomendaciones.map((r) => r.bookId)).toEqual(['a']);
+  });
+
+  it('region_autor acepta un continente (todas sus regiones) y filtra por él', async () => {
+    const { proveedor, generarJson } = proveedorSecuencia([
+      pide({ id: 'c1', nombre: 'buscar_libros', argumentos: { consulta: 'novelas', region_autor: 'europa' } }),
+      final(respuestaFinal('b')),
+    ]);
+    const respuesta = await responder(conAutoria(proveedor), peticion());
+    expect(resultadoDeLaBusqueda(generarJson).libros.map((l) => l.bookId)).toEqual(['b']);
+    expect(respuesta.recomendaciones.map((r) => r.bookId)).toEqual(['b']);
+  });
+
+  it('region_autor con algo que no es región ni continente (un país) devuelve un error con los valores válidos', async () => {
+    const { proveedor, generarJson } = proveedorSecuencia([
+      pide({ id: 'c1', nombre: 'buscar_libros', argumentos: { consulta: 'novelas', region_autor: 'Japón' } }),
+      final(respuestaFinal('a')),
+    ]);
+    const respuesta = await responder(conAutoria(proveedor), peticion());
+    const resultado = resultadoDeLaBusqueda(generarJson);
+    expect(resultado.error).toContain('Asia oriental');
+    expect(resultado.error).toContain('Europa');
+    expect(respuesta.meta.fallosHerramientas).toBe(1);
+  });
+
+  it('el servidor descarta lo que el modelo recomienda sin cumplir el filtro de autoría que él mismo pidió', async () => {
+    // Pide autoras y, aun así, recomienda a «b» (hombre) y a «c» (sin dato), que vio en la lista inicial.
+    const { proveedor } = proveedorSecuencia([
+      pide({ id: 'c1', nombre: 'buscar_libros', argumentos: { consulta: 'novelas', genero_autoria: 'mujer' } }),
+      final({ texto: 'Estas.', recomendaciones: [{ bookId: 'b', motivo: 'ok' }, { bookId: 'c', motivo: 'ok' }, { bookId: 'a', motivo: 'ok' }], sinResultados: false }),
+    ]);
+    const respuesta = await responder(conAutoria(proveedor), peticion());
+    expect(respuesta.recomendaciones.map((r) => r.bookId)).toEqual(['a']);
+    expect(respuesta.meta.descartados).toBe(2);
+  });
+
+  it('si todo lo recomendado incumple el filtro, no se entrega nada como si cumpliera', async () => {
+    const { proveedor } = proveedorSecuencia([
+      pide({ id: 'c1', nombre: 'buscar_libros', argumentos: { consulta: 'novelas', genero_autoria: 'mujer' } }),
+      final(respuestaFinal('b')),
+    ]);
+    const respuesta = await responder(conAutoria(proveedor), peticion());
+    expect(respuesta.recomendaciones).toEqual([]);
+    expect(respuesta.sinResultados).toBe(true);
+    expect(respuesta.texto).toBe(TEXTO_SIN_RESULTADOS);
+  });
+
+  it('sin filtro de autoría en el turno no se exige ningún dato de autoría', async () => {
+    const { proveedor } = proveedorSecuencia([final(respuestaFinal('c'))]);
+    const respuesta = await responder(conAutoria(proveedor), peticion());
+    expect(respuesta.recomendaciones.map((r) => r.bookId)).toEqual(['c']);
+  });
+
+  it('un índice anterior a T-0051c (sin autoría) no cumple ningún filtro: sin dato no se presume', async () => {
+    const { proveedor, generarJson } = proveedorSecuencia([
+      pide({ id: 'c1', nombre: 'buscar_libros', argumentos: { consulta: 'novelas', genero_autoria: 'mujer' } }),
+      final(respuestaFinal('a')),
+    ]);
+    const respuesta = await responder(conAutoria(proveedor, { cargarIndice: async () => indicePrueba() }), peticion());
+    expect(resultadoDeLaBusqueda(generarJson).libros).toEqual([]);
+    expect(respuesta.recomendaciones).toEqual([]);
+  });
+
+  it('un género inventado por el modelo es un error de argumentos, no un filtro', async () => {
+    const { proveedor, generarJson } = proveedorSecuencia([
+      pide({ id: 'c1', nombre: 'buscar_libros', argumentos: { consulta: 'novelas', genero_autoria: 'femenino' } }),
+      final(respuestaFinal('a')),
+    ]);
+    await responder(conAutoria(proveedor), peticion());
+    expect(resultadoDeLaBusqueda(generarJson).error).toContain('genero_autoria');
+  });
+
+  it('con un prompt sin autoría los argumentos de autoría se ignoran: no hay filtro oculto', async () => {
+    const { proveedor, generarJson } = proveedorSecuencia([
+      pide({ id: 'c1', nombre: 'buscar_libros', argumentos: { consulta: 'novelas', genero_autoria: 'mujer' } }),
+      final(respuestaFinal('b')),
+    ]);
+    const respuesta = await responder(dependencias(proveedor, { prompt: PROMPT_CON_HERRAMIENTAS, cargarIndice: async () => indiceConAutoria(), regiones }), peticion());
+    expect(resultadoDeLaBusqueda(generarJson).libros.map((l) => l.bookId)).toContain('b');
+    expect(respuesta.recomendaciones.map((r) => r.bookId)).toEqual(['b']);
+  });
+});
