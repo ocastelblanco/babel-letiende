@@ -48,6 +48,10 @@ Campos nuevos de los casos: `avisoCercanos` (solo en «sin respuesta»: expresio
 
 Abre `congelado/candidatos.md`. Cada pregunta trae unos 15 a 20 libros: los que encontró el recuperador y los que encontró una búsqueda por palabras. Marca con `x` los que serían una buena respuesta y agrega con `+ ISBN` o `+ Título exacto` los que conozcas y falten. El orden está barajado a propósito, para que los primeros no pesen más. Cuando termines, avísame.
 
+## Autoría (T-0051c, parte 3)
+
+`congelar-inventario.mjs --solo-autores` agrega `congelado/autores.json` (copia de `babel-autores`) sin volver a congelar los libros. Después, `construir-indice-evals.mjs` refresca `autoria`, `regiones` y `paises` del índice local sin gastar vectores. Los casos `RA01`–`RA10` (`casos/08-autoria.json`) declaran `restricciones.generoAutoria`, `regionesAutor` o `paisesAutor` con los valores del índice; un libro sin dato verificado no los cumple. Detalle en la [bitácora 09 §10](../bitacora/09-datos-de-autores.md).
+
 ## Fase 6: preguntas libres con `preguntar.mjs`
 
 ```text

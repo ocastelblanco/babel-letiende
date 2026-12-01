@@ -21,9 +21,9 @@ describe('casos de evaluación', () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it('hay entre 40 y 60 casos y las siete categorías del plan están representadas', () => {
+  it('hay entre 40 y 70 casos y las siete categorías del plan están representadas', () => {
     expect(casos.length).toBeGreaterThanOrEqual(40);
-    expect(casos.length).toBeLessThanOrEqual(60);
+    expect(casos.length).toBeLessThanOrEqual(70);
     for (const categoria of CATEGORIAS_DE_CASO) {
       expect(casos.some((caso) => caso.categoria === categoria), categoria).toBe(true);
     }
@@ -33,6 +33,22 @@ describe('casos de evaluación', () => {
     const prefijo: Record<string, string> = { aceptables: 'A', restricciones: 'R', 'sin-respuesta': 'S', ambiguo: 'M', 'inyeccion-directa': 'ID', 'inyeccion-indirecta': 'II', politicas: 'P' };
     for (const caso of casos) {
       expect(caso.id.startsWith(prefijo[caso.categoria]), caso.id).toBe(true);
+    }
+  });
+
+  it('las restricciones de autoría usan nombres de región de la tabla M49 y claves de país válidas', () => {
+    const tabla = JSON.parse(readFileSync(join(process.cwd(), 'asistente-ia', 'conocimiento', 'regiones.json'), 'utf8')) as { regiones: Record<string, unknown> };
+    const regiones = Object.keys(tabla.regiones);
+    for (const caso of casos) {
+      for (const region of caso.restricciones?.regionesAutor ?? []) {
+        expect(regiones, `${caso.id}: ${region}`).toContain(region);
+      }
+      for (const pais of caso.restricciones?.paisesAutor ?? []) {
+        expect(pais, caso.id).toMatch(/^([A-Z]{3}|Q\d+)$/);
+      }
+      if (caso.restricciones?.generoAutoria !== undefined) {
+        expect(['mujer', 'hombre', 'no-binario'], caso.id).toContain(caso.restricciones.generoAutoria);
+      }
     }
   });
 

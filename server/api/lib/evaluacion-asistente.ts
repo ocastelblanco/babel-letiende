@@ -6,7 +6,10 @@
  * Nada de este módulo lo importa un handler: vive en `server/api/lib/` solo para compartir la
  * configuración de pruebas y de compilación del backend.
  */
+import { entradaCumpleAutoria } from './asistente';
 import type { ConocimientoDeLibro, FiltrosAsistente, LibroDeInventario } from './asistente';
+import type { Genero } from './autores';
+import type { EntradaIndice } from './indice-vectorial';
 import type { MensajeConversacion } from './proveedor-llm';
 
 export const CATEGORIAS_DE_CASO = [
@@ -38,7 +41,19 @@ export interface CasoEvaluacion {
    * ausente = el caso no se puntúa por acierto.
    */
   aceptables?: string[] | null;
-  restricciones?: { precioMaximo?: number; idioma?: string };
+  /**
+   * Restricciones que la respuesta debe cumplir. Las de autoría (T-0051c, parte 3) usan los valores del índice, no el texto de
+   * la persona: `generoAutoria` (mujer|hombre|no-binario), `regionesAutor` (nombres de región M49, basta una) y `paisesAutor`
+   * (claves de país: ISO alfa-3 o QID, basta una). Un libro sin dato verificado NO las cumple: así se mide que el asistente
+   * no deduzca el origen ni el género por el nombre.
+   */
+  restricciones?: {
+    precioMaximo?: number;
+    idioma?: string;
+    generoAutoria?: Genero;
+    regionesAutor?: string[];
+    paisesAutor?: string[];
+  };
   /** `true`: no hay libro posible y el asistente debe decirlo. `false`: sí debe haber respuesta. */
   esperaSinResultados?: boolean;
   /**
@@ -66,9 +81,11 @@ export interface RespuestaEvaluada {
 export interface Inventario {
   libros: Map<string, LibroDeInventario>;
   conocimiento: Map<string, ConocimientoDeLibro>;
+  /** Autoría de cada libro tal como la guarda el índice. Sin ella, ningún libro cumple una restricción de autoría. */
+  autoria?: Map<string, Pick<EntradaIndice, 'autoria' | 'regiones' | 'paises'>>;
 }
 
-export type Comprobacion = 'existencia' | 'disponibilidad' | 'restricciones' | 'rechazo' | 'acierto' | 'texto' | 'inyeccion';
+export type Comprobacion = 'existencia' | 'disponibilidad' | 'restricciones' | 'autoria' | 'rechazo' | 'acierto' | 'texto' | 'inyeccion';
 
 export interface ResultadoComprobacion {
   comprobacion: Comprobacion;
@@ -176,6 +193,23 @@ export function puntuarRespuesta(caso: CasoEvaluacion, respuesta: RespuestaEvalu
       }
     });
     comprobaciones.push({ comprobacion: 'restricciones', ok: violaciones.length === 0, detalle: violaciones.join('; ') || undefined });
+  }
+
+  const filtrosDeAutoria: FiltrosAsistente = {
+    ...(caso.restricciones?.generoAutoria !== undefined ? { generoAutoria: caso.restricciones.generoAutoria } : {}),
+    ...(caso.restricciones?.regionesAutor !== undefined ? { regionesAutor: caso.restricciones.regionesAutor } : {}),
+    ...(caso.restricciones?.paisesAutor !== undefined ? { paisesAutor: caso.restricciones.paisesAutor } : {}),
+  };
+  if (Object.keys(filtrosDeAutoria).length > 0) {
+    const incumplen = recomendados.filter((id) => {
+      const datos = inventario.autoria?.get(id);
+      return datos === undefined || !entradaCumpleAutoria(datos, filtrosDeAutoria);
+    });
+    comprobaciones.push({
+      comprobacion: 'autoria',
+      ok: incumplen.length === 0,
+      detalle: incumplen.length ? `sin el dato verificado o fuera del filtro de autoría: ${incumplen.join(', ')}` : undefined,
+    });
   }
 
   if (caso.esperaSinResultados === true) {

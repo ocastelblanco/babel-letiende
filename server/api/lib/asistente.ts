@@ -192,7 +192,7 @@ export function textoDeConsulta(mensajes: MensajeConversacion[]): string {
  * ¿Cumple la entrada del índice los filtros de autoría? Sin filtro, siempre. Con filtro, solo si el índice trae el dato
  * verificado y coincide: una entrada sin `autoria` o sin `regiones` (libro sin datos, o índice anterior a T-0051c) no pasa.
  */
-export function entradaCumpleAutoria(entrada: EntradaIndice, filtros: FiltrosAsistente): boolean {
+export function entradaCumpleAutoria(entrada: Pick<EntradaIndice, 'autoria' | 'regiones' | 'paises'>, filtros: FiltrosAsistente): boolean {
   if (filtros.generoAutoria !== undefined && entrada.autoria !== filtros.generoAutoria) {
     return false;
   }

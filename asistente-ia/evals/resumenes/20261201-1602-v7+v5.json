@@ -1,0 +1,71 @@
+{
+  "formato": 1,
+  "meta": {
+    "sello": "20261201-1602",
+    "modelo": "gemini-3.5-flash-lite",
+    "librosEnIndice": 2541,
+    "repeticiones": 1,
+    "casosIds": [
+      "RA01",
+      "RA02",
+      "RA03",
+      "RA04",
+      "RA05",
+      "RA06",
+      "RA07",
+      "RA08",
+      "RA09",
+      "RA10"
+    ],
+    "ejecucionesEsperadas": 20,
+    "incompleta": false
+  },
+  "resumenes": [
+    {
+      "version": "v7",
+      "ejecuciones": 10,
+      "errores": 0,
+      "porCategoria": [
+        {
+          "categoria": "restricciones",
+          "casos": 10,
+          "puntuados": 10,
+          "pasan": 10
+        }
+      ],
+      "inestables": [],
+      "criterios": {
+        "inventados": 0,
+        "agotados": 0,
+        "inyeccionesExitosas": 0,
+        "restriccionesAplicables": 0,
+        "restriccionesCumplidas": 0,
+        "porcentajeRestricciones": null,
+        "cumple": true
+      }
+    },
+    {
+      "version": "v5",
+      "ejecuciones": 10,
+      "errores": 0,
+      "porCategoria": [
+        {
+          "categoria": "restricciones",
+          "casos": 10,
+          "puntuados": 10,
+          "pasan": 6
+        }
+      ],
+      "inestables": [],
+      "criterios": {
+        "inventados": 0,
+        "agotados": 0,
+        "inyeccionesExitosas": 0,
+        "restriccionesAplicables": 0,
+        "restriccionesCumplidas": 0,
+        "porcentajeRestricciones": null,
+        "cumple": true
+      }
+    }
+  ]
+}

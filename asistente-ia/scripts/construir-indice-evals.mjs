@@ -48,6 +48,9 @@ for (let vuelta = 1; vuelta <= 20; vuelta += 1) {
     dimensiones: 768,
     leerLibros: async () => inventario.listaDeLibros.map((l) => ({ bookId: l.bookId, titulo: l.titulo, autor: l.autor, pvp: l.pvp })),
     leerConocimiento: async () => [...inventario.conocimiento.values()],
+    // Autoría y países de cada libro, de la copia congelada de autores (no cuesta vectores nuevos).
+    leerAutores: async () => inventario.autores.filas,
+    regiones: inventario.autores.regiones,
   });
   console.log(`Vuelta ${vuelta}: indexados ${resumen.indexados}/${resumen.totalLibros}, nuevos ${resumen.nuevos}, conservados ${resumen.conservados}, pendientes ${resumen.pendientes}, parada: ${resumen.motivoParada}, tokens ${resumen.tokensEntrada}.`);
   if (resumen.pendientes === 0) {
