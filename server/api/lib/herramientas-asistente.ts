@@ -71,7 +71,7 @@ export const HERRAMIENTAS_CON_AUTORIA: DeclaracionHerramienta[] = HERRAMIENTAS.m
     ? herramienta
     : {
         ...herramienta,
-        descripcion: `${herramienta.descripcion} También sirve para pedir libros cuyo autor o autora tenga un género o una región verificados.`,
+        descripcion: `${herramienta.descripcion} También sirve para pedir libros cuyo autor o autora tenga un género, un país o una región verificados.`,
         parametros: {
           ...herramienta.parametros,
           properties: {
@@ -83,7 +83,11 @@ export const HERRAMIENTAS_CON_AUTORIA: DeclaracionHerramienta[] = HERRAMIENTAS.m
             },
             region_autor: {
               type: 'string',
-              description: 'Región o continente de procedencia de quien escribe el libro, por ejemplo «Asia oriental», «América del Sur» o «Europa». Solo si la persona lo pidió; no sirve para un país concreto. Solo salen libros con ese dato verificado.',
+              description: 'Región o continente de procedencia de quien escribe el libro, por ejemplo «Asia oriental», «América del Sur» o «Europa». Solo si la persona lo pidió y no nombró un país concreto. Solo salen libros con ese dato verificado.',
+            },
+            pais_autor: {
+              type: 'string',
+              description: 'País de nacionalidad de quien escribe el libro, por su nombre en español, por ejemplo «Colombia» o «Japón» (no el gentilicio). Úsalo cuando la persona pida literatura de un país o autores de un país. Solo salen libros con ese dato verificado.',
             },
           },
         },
@@ -122,6 +126,8 @@ export interface FiltrosBusqueda {
   generoAutoria?: (typeof GENEROS_PEDIBLES)[number];
   /** Texto de una región M49 o de un continente; el orquestador lo resuelve contra la tabla de regiones. */
   regionAutor?: string;
+  /** Nombre de un país en español; el orquestador lo resuelve contra los países que hay en el índice. */
+  paisAutor?: string;
 }
 
 export type LlamadaValidada =
@@ -181,6 +187,13 @@ export function validarLlamada(
             return { ok: false, error: `«region_autor» debe ser el nombre de una región o un continente (texto de 1 a ${MAXIMO_CARACTERES_REGION} caracteres).` };
           }
           filtros.regionAutor = region.trim();
+        }
+        const pais = argumentos['pais_autor'];
+        if (!ausente(pais)) {
+          if (typeof pais !== 'string' || pais.trim() === '' || pais.length > MAXIMO_CARACTERES_REGION) {
+            return { ok: false, error: `«pais_autor» debe ser el nombre de un país (texto de 1 a ${MAXIMO_CARACTERES_REGION} caracteres).` };
+          }
+          filtros.paisAutor = pais.trim();
         }
       }
       return { ok: true, nombre, consulta, filtros };

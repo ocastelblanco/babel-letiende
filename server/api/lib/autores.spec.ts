@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   autoriaDeLibro,
   autoriaParaIndice,
+  clavePais,
+  resolverPaisesPedidos,
   nombresDeRegionesPedibles,
   resolverRegionesPedidas,
   autorClave,
@@ -308,13 +310,13 @@ describe('autoriaParaIndice (T-0051c)', () => {
   });
 
   it('sin fila no afirma nada', () => {
-    expect(autoriaParaIndice(undefined, tabla)).toEqual({ autoria: null, regiones: [] });
-    expect(autoriaParaIndice(null, tabla)).toEqual({ autoria: null, regiones: [] });
+    expect(autoriaParaIndice(undefined, tabla)).toEqual({ autoria: null, regiones: [], paises: [] });
+    expect(autoriaParaIndice(null, tabla)).toEqual({ autoria: null, regiones: [], paises: [] });
   });
 
   it('toma el género y la región de las nacionalidades', () => {
     const r = autoriaParaIndice(fila([persona('mujer', [pais('Japón', 'JPN')])]), tabla);
-    expect(r).toEqual({ autoria: 'mujer', regiones: ['Asia oriental'] });
+    expect(r).toEqual({ autoria: 'mujer', regiones: ['Asia oriental'], paises: [{ clave: 'JPN', nombre: 'Japón' }] });
   });
 
   it('sin nacionalidad usa el país de nacimiento, y con nacionalidad lo ignora', () => {
@@ -323,13 +325,27 @@ describe('autoriaParaIndice (T-0051c)', () => {
   });
 
   it('un país que no está en la tabla no aporta región (no se adivina)', () => {
-    expect(autoriaParaIndice(fila([persona('mujer', [pais('Narnia', 'NAR', 'Q404')])]), tabla)).toEqual({ autoria: 'mujer', regiones: [] });
+    expect(autoriaParaIndice(fila([persona('mujer', [pais('Narnia', 'NAR', 'Q404')])]), tabla)).toEqual({ autoria: 'mujer', regiones: [], paises: [{ clave: 'NAR', nombre: 'Narnia' }] });
   });
 
   it('varios autores: unión de regiones sin repetir y autoría mixta o nula según falten datos', () => {
     const dos = autoriaParaIndice(fila([persona('mujer', [pais('Japón', 'JPN')]), persona('hombre', [pais('China', 'CHN'), pais('Colombia', 'COL')])]), tabla);
-    expect(dos).toEqual({ autoria: 'mixta', regiones: ['América del Sur', 'Asia oriental'] });
+    expect(dos).toEqual({
+      autoria: 'mixta',
+      regiones: ['América del Sur', 'Asia oriental'],
+      paises: [{ clave: 'CHN', nombre: 'China' }, { clave: 'COL', nombre: 'Colombia' }, { clave: 'JPN', nombre: 'Japón' }],
+    });
     expect(autoriaParaIndice(fila([persona('mujer', [pais('Japón', 'JPN')]), persona(null, [])]), tabla).autoria).toBeNull();
+  });
+
+  it('un país histórico se identifica por su QID, y el resto por su ISO', () => {
+    expect(clavePais(pais('Japón', 'JPN'))).toBe('JPN');
+    expect(clavePais(pais('Reino de Italia', null, 'Q172579'))).toBe('Q172579');
+    expect(autoriaParaIndice(fila([persona('hombre', [pais('Reino de Italia', null, 'Q172579')])]), tabla).paises).toEqual([{ clave: 'Q172579', nombre: 'Reino de Italia' }]);
+  });
+
+  it('sin nacionalidad el país es el de nacimiento', () => {
+    expect(autoriaParaIndice(fila([persona('hombre', [], pais('Colombia', 'COL'))]), tabla).paises).toEqual([{ clave: 'COL', nombre: 'Colombia' }]);
   });
 
   it('resuelve un país histórico por su QID', () => {
@@ -366,5 +382,25 @@ describe('resolverRegionesPedidas (T-0051c)', () => {
 
   it('lista lo que se puede pedir: regiones y continentes', () => {
     expect(nombresDeRegionesPedibles(tabla)).toEqual(['América', 'América del Sur', 'Asia', 'Asia oriental', 'Europa', 'Europa meridional', 'Europa occidental']);
+  });
+});
+
+describe('resolverPaisesPedidos (T-0051c)', () => {
+  const diccionario = { COL: 'Colombia', JPN: 'Japón', Q172579: 'Reino de Italia' };
+
+  it('encuentra el país por su nombre, sin tildes ni mayúsculas', () => {
+    expect(resolverPaisesPedidos(diccionario, 'colombia')).toEqual(['COL']);
+    expect(resolverPaisesPedidos(diccionario, ' JAPON ')).toEqual(['JPN']);
+  });
+
+  it('no adivina gentilicios ni países que no tienen libros con dato', () => {
+    expect(resolverPaisesPedidos(diccionario, 'colombiano')).toBeNull();
+    expect(resolverPaisesPedidos(diccionario, 'Francia')).toBeNull();
+    expect(resolverPaisesPedidos(diccionario, '')).toBeNull();
+    expect(resolverPaisesPedidos(undefined, 'Colombia')).toBeNull();
+  });
+
+  it('si dos claves comparten nombre devuelve las dos', () => {
+    expect(resolverPaisesPedidos({ A: 'Alemania', B: 'Alemania' }, 'alemania')).toEqual(['A', 'B']);
   });
 });

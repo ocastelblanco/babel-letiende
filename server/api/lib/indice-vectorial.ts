@@ -51,6 +51,8 @@ export interface EntradaIndice {
   autoria?: Autoria;
   /** Regiones (M49) de quienes escriben el libro; ausente o vacío si no hay dato verificado. */
   regiones?: string[];
+  /** Países (`clavePais`: ISO alfa-3, o QID si ya no existe) de quienes escriben el libro; ausente o vacío si no hay dato. */
+  paises?: string[];
 }
 
 export interface IndiceVectorial {
@@ -60,6 +62,8 @@ export interface IndiceVectorial {
   entradas: EntradaIndice[];
   /** `vectores[i]` corresponde a `entradas[i]`. */
   vectores: Int8Array[];
+  /** Clave de país → su nombre en español, de los países que aparecen en `entradas[].paises`. Sirve para resolver «Colombia» a su clave. */
+  paises?: Record<string, string>;
 }
 
 export class ErrorIndiceInvalido extends Error {
@@ -81,7 +85,7 @@ export interface DatosLibroParaIndice {
 }
 
 /** Lo que se sabe de quien escribe el libro, ya resumido (`autoriaParaIndice`). No entra en la huella. */
-export type AutoriaDelDocumento = { autoria: Autoria; regiones: string[] };
+export type AutoriaDelDocumento = { autoria: Autoria; regiones: string[]; paises: string[] };
 
 export interface ConocimientoParaIndice {
   sinopsis: string | null;
@@ -101,13 +105,14 @@ export interface DocumentoIndice {
   pvp: number | null;
   autoria: Autoria;
   regiones: string[];
+  paises: string[];
 }
 
 /** «Título + autor + categorías + sinopsis»; lo que falte simplemente no entra. */
 export function documentoParaIndice(
   libro: DatosLibroParaIndice,
   conocimiento: ConocimientoParaIndice | null,
-  autoria: AutoriaDelDocumento = { autoria: null, regiones: [] },
+  autoria: AutoriaDelDocumento = { autoria: null, regiones: [], paises: [] },
 ): DocumentoIndice {
   const partes: string[] = [];
   if (libro.autor?.trim()) {
@@ -138,6 +143,7 @@ export function documentoParaIndice(
     // Tampoco la autoría: corregir un género en Editar no exige un vector nuevo.
     autoria: autoria.autoria,
     regiones: autoria.regiones,
+    paises: autoria.paises,
   };
 }
 
@@ -207,6 +213,7 @@ export function serializarIndice(indice: IndiceVectorial): Buffer {
       dimensiones: indice.dimensiones,
       creadoEn: indice.creadoEn,
       entradas: indice.entradas,
+      ...(indice.paises ? { paises: indice.paises } : {}),
     }),
     'utf8',
   );
@@ -241,6 +248,7 @@ export function deserializarIndice(contenido: Buffer): IndiceVectorial {
     dimensiones?: unknown;
     creadoEn?: unknown;
     entradas?: unknown;
+    paises?: unknown;
   };
   try {
     encabezado = JSON.parse(
@@ -249,7 +257,7 @@ export function deserializarIndice(contenido: Buffer): IndiceVectorial {
   } catch {
     throw new ErrorIndiceInvalido('el encabezado no es JSON');
   }
-  const { modelo, dimensiones, creadoEn, entradas } = encabezado;
+  const { modelo, dimensiones, creadoEn, entradas, paises } = encabezado;
   if (
     typeof modelo !== 'string' ||
     typeof creadoEn !== 'string' ||
@@ -272,7 +280,11 @@ export function deserializarIndice(contenido: Buffer): IndiceVectorial {
     }
     return vector;
   });
-  return { modelo, dimensiones: dim, creadoEn, entradas: entradas as EntradaIndice[], vectores };
+  const diccionario =
+    paises !== null && typeof paises === 'object' && !Array.isArray(paises) && Object.values(paises).every((n) => typeof n === 'string')
+      ? (paises as Record<string, string>)
+      : undefined;
+  return { modelo, dimensiones: dim, creadoEn, entradas: entradas as EntradaIndice[], vectores, ...(diccionario ? { paises: diccionario } : {}) };
 }
 
 // ---------------------------------------------------------------------------
@@ -331,6 +343,7 @@ export function planificarReconstruccion(
           pvp: documento.pvp,
           autoria: documento.autoria,
           regiones: documento.regiones,
+          paises: documento.paises,
         },
         vector: previo.vector,
       });

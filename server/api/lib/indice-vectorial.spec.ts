@@ -104,10 +104,16 @@ describe('autoría en el índice (T-0051c)', () => {
 
   it('no entra en la huella: corregir un género no exige un vector nuevo', () => {
     const sin = documentoParaIndice(base, null);
-    const con = documentoParaIndice(base, null, { autoria: 'mujer', regiones: ['Asia oriental'] });
+    const con = documentoParaIndice(base, null, { autoria: 'mujer', regiones: ['Asia oriental'], paises: ['JPN'] });
     expect(con.hash).toBe(sin.hash);
-    expect(con).toMatchObject({ autoria: 'mujer', regiones: ['Asia oriental'] });
-    expect(sin).toMatchObject({ autoria: null, regiones: [] });
+    expect(con).toMatchObject({ autoria: 'mujer', regiones: ['Asia oriental'], paises: ['JPN'] });
+    expect(sin).toMatchObject({ autoria: null, regiones: [], paises: [] });
+  });
+
+  it('el diccionario de países viaja en el archivo y se recupera; sin él, el índice sigue siendo válido', () => {
+    const base = { modelo: 'm', dimensiones: 2, creadoEn: '2026-12-01T00:00:00.000Z', entradas: [{ bookId: 'a', hash: 'h', sinSinopsis: false, idioma: null, clasificacionEdad: null, paises: ['COL'] }], vectores: [new Int8Array([1, 2])] };
+    expect(deserializarIndice(serializarIndice({ ...base, paises: { COL: 'Colombia' } })).paises).toEqual({ COL: 'Colombia' });
+    expect(deserializarIndice(serializarIndice(base)).paises).toBeUndefined();
   });
 });
 

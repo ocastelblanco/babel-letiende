@@ -214,4 +214,13 @@ describe('filtros de autoría (T-0051c)', () => {
     expect(validarLlamada('buscar_libros', { consulta: 'x', region_autor: 'a'.repeat(61) }, { autoria: true }).ok).toBe(false);
     expect(validarLlamada('buscar_libros', { consulta: 'x', region_autor: 5 }, { autoria: true }).ok).toBe(false);
   });
+
+  it('valida pais_autor: texto corto, y solo con autoría', () => {
+    expect(validarLlamada('buscar_libros', { consulta: 'x', pais_autor: ' Colombia ' }, { autoria: true })).toMatchObject({ ok: true, filtros: { paisAutor: 'Colombia' } });
+    expect(validarLlamada('buscar_libros', { consulta: 'x', pais_autor: 'Colombia' })).toMatchObject({ ok: true, filtros: {} });
+    expect(validarLlamada('buscar_libros', { consulta: 'x', pais_autor: '' }, { autoria: true }).ok).toBe(false);
+    expect(validarLlamada('buscar_libros', { consulta: 'x', pais_autor: 7 }, { autoria: true }).ok).toBe(false);
+    expect(JSON.stringify(HERRAMIENTAS_CON_AUTORIA)).toContain('pais_autor');
+    expect(JSON.stringify(HERRAMIENTAS)).not.toContain('pais_autor');
+  });
 });

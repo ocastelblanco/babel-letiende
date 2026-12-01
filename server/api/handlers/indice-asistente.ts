@@ -96,6 +96,7 @@ export async function reconstruirIndice(
     dependencias.leerAutores ? dependencias.leerAutores() : Promise.resolve([] as FilaAutor[]),
   ]);
   const autorPorClave = new Map(autores.map((fila) => [fila.autorClave, fila]));
+  const nombresDePaises: Record<string, string> = {};
 
   let existente: IndiceVectorial | null = null;
   if (guardado) {
@@ -113,14 +114,18 @@ export async function reconstruirIndice(
   const conocimientoPorLibro = new Map(conocimientos.map((fila) => [fila.bookId, fila]));
   const documentos = libros
     .filter((libro) => libro.bookId)
-    .map((libro) =>
-      documentoParaIndice(
-        libro,
-        conocimientoPorLibro.get(libro.bookId) ?? null,
-        // Sin tabla de regiones no se afirma ninguna región; el género de la autoría sí sale de la fila.
-        autoriaParaIndice(autorPorClave.get(autorClave(libro.autor ?? '')), dependencias.regiones ?? { regiones: {}, historicos: {} }),
-      ),
-    );
+    .map((libro) => {
+      // Sin tabla de regiones no se afirma ninguna región; el género y los países sí salen de la fila.
+      const datos = autoriaParaIndice(autorPorClave.get(autorClave(libro.autor ?? '')), dependencias.regiones ?? { regiones: {}, historicos: {} });
+      datos.paises.forEach(({ clave, nombre }) => {
+        nombresDePaises[clave] = nombre;
+      });
+      return documentoParaIndice(libro, conocimientoPorLibro.get(libro.bookId) ?? null, {
+        autoria: datos.autoria,
+        regiones: datos.regiones,
+        paises: datos.paises.map((p) => p.clave),
+      });
+    });
 
   const plan = planificarReconstruccion(
     existente,
@@ -154,6 +159,7 @@ export async function reconstruirIndice(
             pvp: documento.pvp,
             autoria: documento.autoria,
             regiones: documento.regiones,
+            paises: documento.paises,
           },
           vector: cuantizar(resultado.vectores[posicion]),
         });
@@ -180,11 +186,17 @@ export async function reconstruirIndice(
   const resultado = [...plan.conservados, ...retenidos, ...nuevos].sort((a, b) =>
     a.entrada.bookId.localeCompare(b.entrada.bookId),
   );
+  // Solo los países que quedaron en alguna entrada, en orden: el mismo contenido da siempre el mismo archivo.
+  const clavesUsadas = new Set(resultado.flatMap((fila) => fila.entrada.paises ?? []));
+  const diccionarioDePaises = Object.fromEntries(
+    Object.entries(nombresDePaises).filter(([clave]) => clavesUsadas.has(clave)).sort(([a], [b]) => a.localeCompare(b)),
+  );
   const cambio =
     nuevos.length > 0 ||
     plan.eliminados > 0 ||
     existente === null ||
     existente.modelo !== proveedor.modeloEmbeddings ||
+    JSON.stringify(existente.paises ?? {}) !== JSON.stringify(diccionarioDePaises) ||
     JSON.stringify(existente.entradas) !== JSON.stringify(resultado.map((fila) => fila.entrada));
 
   let escrito = false;
@@ -196,6 +208,7 @@ export async function reconstruirIndice(
       creadoEn: new Date(ahora()).toISOString(),
       entradas: resultado.map((fila) => fila.entrada),
       vectores: resultado.map((fila) => fila.vector),
+      paises: diccionarioDePaises,
     };
     const veredicto = await almacen.escribir(serializarIndice(indice), guardado?.version ?? null);
     escrito = veredicto === 'ok';
