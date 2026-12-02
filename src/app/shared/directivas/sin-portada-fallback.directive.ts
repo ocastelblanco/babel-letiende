@@ -1,6 +1,6 @@
 import { Directive } from '@angular/core';
 
-const PORTADA_GENERICA = '/portada-generica.svg';
+const PORTADA_GENERICA = 'portada-generica.svg';
 
 /**
  * Reemplaza la portada de un libro por el placeholder genérico cuando la

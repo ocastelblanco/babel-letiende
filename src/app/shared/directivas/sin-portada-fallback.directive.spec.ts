@@ -22,7 +22,7 @@ describe('SinPortadaFallbackDirective', () => {
 
     imagen.dispatchEvent(new Event('error'));
 
-    expect(imagen.src).toContain('/portada-generica.svg');
+    expect(imagen.src).toContain('portada-generica.svg');
   });
 
   it('no vuelve a cambiar el src si ya es la portada genérica (evita loop infinito)', () => {

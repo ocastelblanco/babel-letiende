@@ -317,3 +317,4 @@ Specs definition,01/12/2026 19:08,01/12/2026 19:21,0:13:00,AI,Sonnet 5.5,"Ficha 
 Backend,02/12/2026 11:05,02/12/2026 11:31,0:26:00,AI,Sonnet 5.5,"Elimina el campo Clasificacion por edad y el filtro excluir_contenido_adulto (codigo, interfaz, pruebas y documentacion), prompt v8 y compuerta de evaluacion (95,0 por ciento de aprobacion)",Claude Code,cli,medium
 Backend,02/12/2026 12:04,02/12/2026 12:15,0:11:00,AI,Sonnet 5.5,"Revision de pulgares y registros de produccion y apertura de Melquiades al publico (acceso publico, aviso aprobado, documentacion)",Claude Code,cli,low
 Backend,02/12/2026 15:13,02/12/2026 15:14,0:01:00,AI,Sonnet 5.5,"Diagnostico del despliegue de #205 sin ejecuciones por la caida de Actions y PR para dispararlo",Claude Code,cli,low
+Frontend,02/12/2026 15:38,02/12/2026 15:39,0:01:00,AI,Sonnet 5.5,"Corrige la ruta del logo de Melquiades y de la portada generica: relativas al baseHref /libros/ (404 en produccion)",Claude Code,cli,low
