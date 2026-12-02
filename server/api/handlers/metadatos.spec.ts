@@ -74,7 +74,7 @@ function crearDiferida<T>(): { promise: Promise<T>; resolve: (valor: T) => void 
   return { promise, resolve };
 }
 
-const conocimientoVacio = { sinopsis: null, categorias: [], idioma: null, paginas: null, clasificacionEdad: null };
+const conocimientoVacio = { sinopsis: null, categorias: [], idioma: null, paginas: null };
 const metadatosVacios = { titulo: null, autor: null, editorial: null, portadaUrl: null, ...conocimientoVacio };
 const metadatosEncontrados = {
   titulo: 'Cien años de soledad',

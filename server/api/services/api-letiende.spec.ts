@@ -10,7 +10,6 @@ const metadatosVacios = {
   categorias: [],
   idioma: null,
   paginas: null,
-  clasificacionEdad: null,
 };
 
 function respuestaGoogleBooks(volumeInfo: Record<string, unknown>) {
@@ -57,7 +56,6 @@ describe('obtenerMetadatosPorIsbn', () => {
       categorias: [],
       idioma: null,
       paginas: null,
-      clasificacionEdad: null,
     });
     expect(fetchMock).toHaveBeenCalledWith('https://api.letiende.co/libros?barcode=9780000000001');
   });
@@ -73,7 +71,6 @@ describe('obtenerMetadatosPorIsbn', () => {
             categories: ['Juvenile Fiction / Fantasy & Magic', 'Juvenile Fiction / Action & Adventure', 'Fiction / Fantasy / General'],
             language: 'ES',
             pageCount: 224,
-            maturityRating: 'NOT_MATURE',
           }),
         ),
     });
@@ -91,10 +88,9 @@ describe('obtenerMetadatosPorIsbn', () => {
     ]);
     expect(resultado.idioma).toBe('es');
     expect(resultado.paginas).toBe(224);
-    expect(resultado.clasificacionEdad).toBe('NOT_MATURE');
   });
 
-  it('descarta valores inválidos del conocimiento en vez de guardarlos (idioma raro, páginas negativas, rating desconocido)', async () => {
+  it('descarta valores inválidos del conocimiento en vez de guardarlos (idioma raro, páginas negativas)', async () => {
     fetchMock.mockResolvedValue({
       ok: true,
       json: () =>
@@ -105,7 +101,6 @@ describe('obtenerMetadatosPorIsbn', () => {
             categories: [42, 'Ficción'],
             language: '<script>',
             pageCount: -5,
-            maturityRating: 'OTRA_COSA',
           }),
         ),
     });
@@ -116,7 +111,6 @@ describe('obtenerMetadatosPorIsbn', () => {
     expect(resultado.categorias).toEqual(['Ficción']);
     expect(resultado.idioma).toBeNull();
     expect(resultado.paginas).toBeNull();
-    expect(resultado.clasificacionEdad).toBeNull();
   });
 
   it('recorta la sinopsis al tope de caracteres', async () => {

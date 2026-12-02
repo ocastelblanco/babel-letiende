@@ -97,7 +97,6 @@ describe('LibrosService', () => {
       categorias: ['Ficción'],
       idioma: 'es',
       paginas: 100,
-      clasificacionEdad: 'NOT_MATURE' as const,
       fuenteSinopsis: 'manual',
       actualizadoEn: '2026-11-17T00:00:00.000Z',
     };

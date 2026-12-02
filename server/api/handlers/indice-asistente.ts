@@ -155,7 +155,6 @@ export async function reconstruirIndice(
             hash: documento.hash,
             sinSinopsis: documento.sinSinopsis,
             idioma: documento.idioma,
-            clasificacionEdad: documento.clasificacionEdad,
             pvp: documento.pvp,
             autoria: documento.autoria,
             regiones: documento.regiones,

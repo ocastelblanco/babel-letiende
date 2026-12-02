@@ -30,14 +30,13 @@ export const HERRAMIENTAS: DeclaracionHerramienta[] = [
   {
     nombre: 'buscar_libros',
     descripcion:
-      'Busca en el inventario libros disponibles hoy que se parezcan a una descripción, con filtros opcionales. Úsala cuando la persona cambie de tema, cuando pida algo que la lista que ya tienes no cubre, o cuando exija un idioma, un precio máximo o excluir contenido adulto que esa lista no respeta.',
+      'Busca en el inventario libros disponibles hoy que se parezcan a una descripción, con filtros opcionales. Úsala cuando la persona cambie de tema, cuando pida algo que la lista que ya tienes no cubre, o cuando exija un idioma o un precio máximo que esa lista no respeta.',
     parametros: {
       type: 'object',
       properties: {
         consulta: { type: 'string', description: 'Qué busca la persona, en sus propias palabras (tema, género, tono, público).' },
         idioma: { type: 'string', description: 'Código de idioma de dos o tres letras (es, en, pt, fr...). Solo si la persona lo pidió.' },
         precio_maximo: { type: 'number', description: 'Precio máximo en pesos colombianos. Solo si la persona lo pidió.' },
-        excluir_contenido_adulto: { type: 'boolean', description: 'Verdadero si la persona pidió dejar fuera libros para adultos.' },
       },
       required: ['consulta'],
     },
@@ -121,7 +120,6 @@ export const HERRAMIENTA_POLITICAS: DeclaracionHerramienta = {
 export interface FiltrosBusqueda {
   idioma?: string;
   precioMaximo?: number;
-  excluirContenidoAdulto?: boolean;
   /** `mujer`, `hombre` o `no-binario` (T-0051c). Un libro sin dato verificado no cumple el filtro. */
   generoAutoria?: (typeof GENEROS_PEDIBLES)[number];
   /** Texto de una región M49 o de un continente; el orquestador lo resuelve contra la tabla de regiones. */
@@ -164,13 +162,6 @@ export function validarLlamada(
           return { ok: false, error: '«precio_maximo» debe ser un número positivo en pesos.' };
         }
         filtros.precioMaximo = precio;
-      }
-      const adulto = argumentos['excluir_contenido_adulto'];
-      if (!ausente(adulto)) {
-        if (typeof adulto !== 'boolean') {
-          return { ok: false, error: '«excluir_contenido_adulto» debe ser verdadero o falso.' };
-        }
-        filtros.excluirContenidoAdulto = adulto;
       }
       // Los filtros de autoría existen solo para los prompts que los declaran: con los demás se ignoran.
       if (autoria) {

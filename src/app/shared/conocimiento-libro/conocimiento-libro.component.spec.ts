@@ -36,7 +36,7 @@ describe('ConocimientoLibroComponent', () => {
     expect(fixture.nativeElement.querySelector('#pruebaCategorias')).toBeTruthy();
     expect(fixture.nativeElement.querySelector('#pruebaIdioma')).toBeTruthy();
     expect(fixture.nativeElement.querySelector('#pruebaPaginas')).toBeTruthy();
-    expect(fixture.nativeElement.querySelector('#pruebaEdad')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('#pruebaEdad')).toBeNull(); // la clasificación por edad ya no existe (T-0051d)
   });
 
   it('muestra la fuente de la sinopsis solo si la hay', () => {

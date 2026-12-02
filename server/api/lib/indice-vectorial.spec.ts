@@ -19,7 +19,6 @@ function entrada(bookId: string, extra: Partial<EntradaIndice> = {}): EntradaInd
     hash: `h-${bookId}`,
     sinSinopsis: false,
     idioma: 'es',
-    clasificacionEdad: null,
     ...extra,
   };
 }
@@ -46,7 +45,6 @@ describe('documentoParaIndice', () => {
         sinopsis: 'Macondo',
         categorias: ['Novela', 'Clásico'],
         idioma: 'es',
-        clasificacionEdad: null,
       },
     );
     expect(completo.titulo).toBe('Cien años');
@@ -64,7 +62,7 @@ describe('documentoParaIndice', () => {
 
   it('la huella cambia si cambia el título, el autor o la sinopsis, y es estable si no', () => {
     const base = { bookId: 'a', titulo: 'T', autor: 'A' };
-    const conocimiento = { sinopsis: 'S', categorias: [], idioma: null, clasificacionEdad: null };
+    const conocimiento = { sinopsis: 'S', categorias: [], idioma: null };
     const h = documentoParaIndice(base, conocimiento).hash;
     expect(documentoParaIndice(base, conocimiento).hash).toBe(h);
     expect(documentoParaIndice({ ...base, titulo: 'T2' }, conocimiento).hash).not.toBe(h);
@@ -74,14 +72,14 @@ describe('documentoParaIndice', () => {
 
   it('un cambio solo de idioma NO cambia la huella (no obliga a pedir otro vector)', () => {
     const base = { bookId: 'a', titulo: 'T', autor: 'A' };
-    const c = { sinopsis: 'S', categorias: [], idioma: null, clasificacionEdad: null };
+    const c = { sinopsis: 'S', categorias: [], idioma: null };
     expect(documentoParaIndice(base, { ...c, idioma: 'es' }).hash).toBe(
       documentoParaIndice(base, c).hash,
     );
   });
 
   it('guarda el precio para filtrar, sin que entre en la huella; un precio inválido queda en null', () => {
-    const c = { sinopsis: 'S', categorias: [], idioma: null, clasificacionEdad: null };
+    const c = { sinopsis: 'S', categorias: [], idioma: null };
     const caro = documentoParaIndice({ bookId: 'a', titulo: 'T', autor: 'A', pvp: 90000 }, c);
     const barato = documentoParaIndice({ bookId: 'a', titulo: 'T', autor: 'A', pvp: 14000 }, c);
     expect(caro.pvp).toBe(90000);
@@ -93,7 +91,7 @@ describe('documentoParaIndice', () => {
   it('recorta el texto a un tope', () => {
     const doc = documentoParaIndice(
       { bookId: 'a', titulo: 'T', autor: 'A' },
-      { sinopsis: 'x'.repeat(20_000), categorias: [], idioma: null, clasificacionEdad: null },
+      { sinopsis: 'x'.repeat(20_000), categorias: [], idioma: null },
     );
     expect(doc.texto.length).toBeLessThanOrEqual(6000);
   });
@@ -111,7 +109,7 @@ describe('autoría en el índice (T-0051c)', () => {
   });
 
   it('el diccionario de países viaja en el archivo y se recupera; sin él, el índice sigue siendo válido', () => {
-    const base = { modelo: 'm', dimensiones: 2, creadoEn: '2026-12-01T00:00:00.000Z', entradas: [{ bookId: 'a', hash: 'h', sinSinopsis: false, idioma: null, clasificacionEdad: null, paises: ['COL'] }], vectores: [new Int8Array([1, 2])] };
+    const base = { modelo: 'm', dimensiones: 2, creadoEn: '2026-12-01T00:00:00.000Z', entradas: [{ bookId: 'a', hash: 'h', sinSinopsis: false, idioma: null, paises: ['COL'] }], vectores: [new Int8Array([1, 2])] };
     expect(deserializarIndice(serializarIndice({ ...base, paises: { COL: 'Colombia' } })).paises).toEqual({ COL: 'Colombia' });
     expect(deserializarIndice(serializarIndice(base)).paises).toBeUndefined();
   });
@@ -154,7 +152,7 @@ describe('serializar y deserializar', () => {
   it('es un viaje de ida y vuelta sin pérdida', () => {
     const original = indice([
       { id: 'a', vector: [1, 2, 3, 4], extra: { sinSinopsis: true, idioma: null } },
-      { id: 'b', vector: [-4, 3, -2, 1], extra: { clasificacionEdad: 'MATURE' } },
+      { id: 'b', vector: [-4, 3, -2, 1], extra: { idioma: 'en' } },
     ]);
     const copia = deserializarIndice(serializarIndice(original));
     expect(copia.modelo).toBe('modelo-a');
@@ -209,7 +207,6 @@ describe('planificarReconstruccion', () => {
     hash,
     sinSinopsis: false,
     idioma: 'es',
-    clasificacionEdad: null,
     pvp: 30000,
     ...extra,
   });

@@ -2,7 +2,6 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
-import type { ClasificacionEdad } from '../models/conocimiento.model';
 
 /**
  * Metadatos bibliográficos de un libro resueltos por ISBN — mismo contrato
@@ -24,7 +23,6 @@ export interface MetadatosLibro {
   categorias: string[];
   idioma: string | null;
   paginas: number | null;
-  clasificacionEdad: ClasificacionEdad | null;
   fuenteSinopsis: string | null;
 }
 
@@ -38,7 +36,6 @@ const METADATOS_VACIOS: MetadatosLibro = {
   categorias: [],
   idioma: null,
   paginas: null,
-  clasificacionEdad: null,
   fuenteSinopsis: null,
 };
 

@@ -70,14 +70,14 @@ Partida en tres PRs (no cabía en uno): `T-0011` backend, `T-0012` Catalogar y E
 **`T-0011` — Backend (PR abierto, 2026-11-16)**
 
 - [x] Revisar los términos de Google Books API sobre guardar descripciones. Conclusión: la sección 5.e de los términos de las APIs de Google prohíbe crear copias permanentes del contenido devuelto; el usuario aceptó el riesgo con mitigaciones → **ADR-018**.
-- [x] Los campos van en una tabla aparte, `babel-libros-conocimiento` (cambio respecto al plan original, que los ponía en `babel-libros`; razones en ADR-018). Campos: `sinopsis`, `categorias`, `idioma`, `paginas`, `clasificacionEdad`, `fuenteSinopsis`.
+- [x] Los campos van en una tabla aparte, `babel-libros-conocimiento` (cambio respecto al plan original, que los ponía en `babel-libros`; razones en ADR-018). Campos: `sinopsis`, `categorias`, `idioma`, `paginas`, `fuenteSinopsis` (`clasificacionEdad` se retiró el 02/12/2026, T-0051d).
 - [x] `obtenerMetadatosPorIsbn` los lee de Google Books; los adaptadores de los 6 sitios extraen la descripción en texto plano y descartan las que solo repiten el título o son demasiado cortas (Lerner devuelve solo el título). La sinopsis de un sitio con `info: true` se prefiere a la de Google (que queda de respaldo) y se anota su fuente.
 - [x] `POST`/`PUT /api/libros` aceptan `conocimiento` opcional (ausente = no tocar); `DELETE` lo borra; `GET /api/libros/:bookId/conocimiento` (solo vendedor/administrador) lo lee.
 - [x] Pruebas en verde, `build:api`, `serverless print` y `serverless package --stage dev` verificados; `package.patterns` sin cambios (no hay módulos nuevos).
 
 **`T-0012` — Catalogar y Editar (fusionada, 2026-11-17)** (A08: nada automático se guarda sin que la persona pueda corregirlo)
 
-- [x] Catalogar muestra la sinopsis, las categorías, el idioma, las páginas y la clasificación por edad que llegan de `GET /api/metadatos/:isbn` como sugerencia editable, con su fuente, y los envía en `conocimiento` al crear un libro nuevo.
+- [x] Catalogar muestra la sinopsis, las categorías, el idioma, las páginas que llegan de `GET /api/metadatos/:isbn` como sugerencia editable, con su fuente, y los envía en `conocimiento` al crear un libro nuevo.
 - [x] Editar los carga con `GET /api/libros/:bookId/conocimiento` y los guarda; si no pudo leerlos, no envía nada.
 - [x] Sinopsis nunca en el catálogo público.
 
@@ -123,7 +123,7 @@ Partida en tres PRs: `T-0021` cliente de Gemini detrás de `ProveedorLlm` (verif
 
 - [x] Clave de Gemini del proyecto propio (secreto `GEMINI_API_KEY` del entorno `staging`). La de producción (prepago) se necesita solo antes de encender el asistente allí.
 - [x] Lambda `asistente` (ADR-008), `POST /api/asistente`. Conversación sin estado: el cliente envía los últimos turnos (máx. 9, 1.000 caracteres c/u) y el servidor valida límites, roles y filtros. **Cambio respecto al plan:** exige sesión de vendedor o administrador (no es público hasta las fases 6 y 7, cuando existan los topes de gasto y de tasa), además del interruptor `ASISTENTE_ACTIVO` (encendido en `staging`, apagado en producción). Decidido con el usuario el 17/11/2026.
-- [x] Búsqueda híbrida: filtros del índice (idioma, excluir contenido adulto) → coseno (40) → existencias y precio máximo contra `babel-libros` → 8 libros al modelo. Los filtros los envía el cliente; el de edad es solo «excluir `MATURE`», el único dato que existe.
+- [x] Búsqueda híbrida: filtros del índice (idioma; el de contenido adulto se retiró el 02/12/2026) → coseno (40) → existencias y precio máximo contra `babel-libros` → 8 libros al modelo. Los filtros los envía el cliente; el de edad es solo «excluir `MATURE`», el único dato que existe.
 - [x] Respuesta con esquema JSON (`texto`, `recomendaciones {bookId, motivo}`, `sinResultados`). El validador descarta los `bookId` que no estén en la lista del turno (inexistentes, agotados o de otro turno), cuenta los descartes y, si todo se descartó, sustituye el texto por la respuesta segura. A la respuesta pública solo salen `bookId`, título, autor, PVP, portada y motivo (lista blanca); la sinopsis nunca.
 - [x] `asistente-ia/prompts/asistente-v1.md` con encabezado (versión, modelo, fecha, motivo) + `CHANGELOG.md`; el mismo archivo se empaqueta y se lee en la Lambda.
 - [x] 87 pruebas nuevas con el modelo simulado (691 en total).
@@ -261,9 +261,10 @@ Partida en dos PRs (decidido el 24/11/2026): **7a** backend (`ASISTENTE_ACCESO` 
 |---|---|---|
 | Observar a Melquíades con el personal y revisar los pulgares reales | Oliver | Son la fuente de las primeras cifras reales de la Fase 8 |
 | Revisar el aviso de la Ley 1581 y abrir el chat al público | Oliver y quien responde por los datos | Cambio de una línea en `serverless.yml`; el aviso ya está visible en el chat |
-| v8 opcional: toda petición por país, género o región debe pasar por `buscar_libros` | Agente | Motivo: RA03 #1, una de tres repeticiones sin herramienta. Medir con la suite (62 casos × 3) antes de activar |
-| Fijar v7 como línea base | Agente, PR aparte | Después de ver cómo se porta en producción |
-| **Validar el campo «Clasificación por edad»** (0 de 2.519 libros con valor; el filtro «sin contenido adulto» hoy no excluye nada) | Oliver y agente | Se retoma el 02/12/2026. Ficha con caminos y costo de eliminarlo: [`fichas/clasificacion-por-edad.md`](fichas/clasificacion-por-edad.md) |
+| v9 opcional: toda petición por país, género o región debe pasar por `buscar_libros` | Agente | Motivo: RA03 #1, una de tres repeticiones sin herramienta. Medir con la suite (62 casos × 3) antes de activar |
+| Fijar la versión vigente (v7 u v8) como línea base | Agente, PR aparte | Después de ver cómo se porta en producción |
+| ~~Validar el campo «Clasificación por edad»~~ | — | **Resuelto el 02/12/2026: eliminado** (T-0051d, ADR-020; prompt v8). Ficha con lo averiguado: [`fichas/clasificacion-por-edad.md`](fichas/clasificacion-por-edad.md) |
+| **Backlog, al final:** clasificar los libros por rango de edad a partir de la información de las editoriales | Oliver y agente | Condiciones en la ficha: fuente por ISBN o editorial sin violar `robots.txt`, sin trabajo manual extra, campo y filtro nuevos con su compuerta |
 | Mejorar la cobertura de autores desde Editar | Oliver | El 22 % de los libros sigue sin dato; no se completa por el nombre. Apátrida (`Q223050`) no tiene región a propósito |
 | Fase 8: panel «Melquíades» y análisis de 20 respuestas reales | Agente y Oliver | Tres fuentes sin mezclar: construcción, operación y calidad |
 | Fase 9: segunda implementación de `ProveedorLlm` (Azure) y simulacro de cambio de versión | Agente y Oliver | Oliver abre la cuenta de Azure |

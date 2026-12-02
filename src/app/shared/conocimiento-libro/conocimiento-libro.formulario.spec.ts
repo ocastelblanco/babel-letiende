@@ -12,7 +12,6 @@ const valorVacio: ValorConocimientoFormulario = {
   categorias: '',
   idioma: '',
   paginas: null,
-  clasificacionEdad: '',
 };
 
 describe('aDatosConocimiento', () => {
@@ -23,7 +22,6 @@ describe('aDatosConocimiento', () => {
       categorias: [],
       idioma: null,
       paginas: null,
-      clasificacionEdad: null,
       fuenteSinopsis: null,
     });
     expect(conocimientoVacio(datos)).toBe(true);
@@ -31,7 +29,7 @@ describe('aDatosConocimiento', () => {
 
   it('normaliza: recorta la sinopsis, separa categorías por coma sin repetidas ni vacías, idioma en minúscula', () => {
     const datos = aDatosConocimiento(
-      { ...valorVacio, sinopsis: '  Texto.  ', categorias: ' A, B ,, A , ', idioma: ' ES ', paginas: 10, clasificacionEdad: 'MATURE' },
+      { ...valorVacio, sinopsis: '  Texto.  ', categorias: ' A, B ,, A , ', idioma: ' ES ', paginas: 10 },
       'sitio:www.tornamesa.co',
     );
     expect(datos).toEqual({
@@ -39,7 +37,6 @@ describe('aDatosConocimiento', () => {
       categorias: ['A', 'B'],
       idioma: 'es',
       paginas: 10,
-      clasificacionEdad: 'MATURE',
       fuenteSinopsis: 'sitio:www.tornamesa.co',
     });
     expect(conocimientoVacio(datos)).toBe(false);
@@ -74,7 +71,6 @@ describe('aValorFormulario', () => {
         categorias: ['A', 'B'],
         idioma: 'es',
         paginas: null,
-        clasificacionEdad: null,
         fuenteSinopsis: null,
       }),
     ).toEqual({ ...valorVacio, categorias: 'A, B', idioma: 'es' });
@@ -82,7 +78,7 @@ describe('aValorFormulario', () => {
 
   it('ida y vuelta: lo que se guarda vuelve igual', () => {
     const datos = aDatosConocimiento(
-      { sinopsis: 'S', categorias: 'A, B', idioma: 'en', paginas: 5, clasificacionEdad: 'NOT_MATURE' },
+      { sinopsis: 'S', categorias: 'A, B', idioma: 'en', paginas: 5 },
       'manual',
     );
     expect(aDatosConocimiento(aValorFormulario(datos), datos.fuenteSinopsis)).toEqual(datos);

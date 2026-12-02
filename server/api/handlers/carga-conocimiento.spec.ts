@@ -77,7 +77,6 @@ function conocimiento(datos: Record<string, unknown> = {}) {
     categorias: ['Fantasía'],
     idioma: 'es',
     paginas: 100,
-    clasificacionEdad: null,
     fuenteSinopsis: 'sitio:tornamesa.co',
     actualizadoEn: '2026-11-17T00:00:00.000Z',
     ...datos,
@@ -95,7 +94,6 @@ function metadatos(datos: Record<string, unknown> = {}) {
     categorias: ['Fantasía'],
     idioma: 'es',
     paginas: 100,
-    clasificacionEdad: null,
     fuenteSinopsis: 'google-books',
     ...datos,
   };
@@ -137,7 +135,7 @@ describe('acumularResultado', () => {
 });
 
 describe('combinarConocimiento', () => {
-  const nuevo = { sinopsis: 'nueva', categorias: ['Nueva'], idioma: 'en', paginas: 5, clasificacionEdad: 'MATURE' as const, fuenteSinopsis: 'google-books' };
+  const nuevo = { sinopsis: 'nueva', categorias: ['Nueva'], idioma: 'en', paginas: 5, fuenteSinopsis: 'google-books' };
 
   it('sin registro previo usa lo encontrado', () => {
     expect(combinarConocimiento('a', null, nuevo, 'ahora')).toMatchObject({ sinopsis: 'nueva', fuenteSinopsis: 'google-books', idioma: 'en' });
@@ -146,7 +144,7 @@ describe('combinarConocimiento', () => {
   it('conserva los campos que ya tenían valor y llena solo los vacíos', () => {
     const existente = conocimiento({ sinopsis: null, fuenteSinopsis: null, idioma: 'es', categorias: [], paginas: null });
     const resultado = combinarConocimiento('a', existente, nuevo, 'ahora');
-    expect(resultado).toMatchObject({ sinopsis: 'nueva', idioma: 'es', categorias: ['Nueva'], paginas: 5, clasificacionEdad: 'MATURE' });
+    expect(resultado).toMatchObject({ sinopsis: 'nueva', idioma: 'es', categorias: ['Nueva'], paginas: 5 });
   });
 
   it('sin sinopsis nueva no deja una fuente huérfana', () => {

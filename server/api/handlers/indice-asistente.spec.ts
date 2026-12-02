@@ -51,7 +51,6 @@ function dependencias(extra: Partial<DependenciasReconstruccion> = {}): Dependen
         sinopsis: 'Una sinopsis',
         categorias: ['Novela'],
         idioma: 'es',
-        clasificacionEdad: null,
       },
     ],
     dimensiones: DIM,

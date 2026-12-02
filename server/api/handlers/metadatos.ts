@@ -45,7 +45,6 @@ export interface MetadatosCompletos {
   categorias: string[];
   idioma: string | null;
   paginas: number | null;
-  clasificacionEdad: string | null;
   /** De dónde salió `sinopsis`: `sitio:<dominio>` o `google-books`; `null` si no hay sinopsis. */
   fuenteSinopsis: string | null;
 }

@@ -30,12 +30,12 @@ describe('declaraciones', () => {
 describe('validarLlamada — buscar_libros', () => {
   it('acepta una consulta con filtros y los normaliza', () => {
     expect(
-      validarLlamada('buscar_libros', { consulta: '  fantasía épica ', idioma: 'EN', precio_maximo: 50000, excluir_contenido_adulto: true }),
+      validarLlamada('buscar_libros', { consulta: '  fantasía épica ', idioma: 'EN', precio_maximo: 50000 }),
     ).toEqual({
       ok: true,
       nombre: 'buscar_libros',
       consulta: 'fantasía épica',
-      filtros: { idioma: 'en', precioMaximo: 50000, excluirContenidoAdulto: true },
+      filtros: { idioma: 'en', precioMaximo: 50000 },
     });
   });
 
@@ -57,7 +57,6 @@ describe('validarLlamada — buscar_libros', () => {
     ['precio como texto', { consulta: 'a', precio_maximo: 'doce mil' }],
     ['precio negativo', { consulta: 'a', precio_maximo: -5 }],
     ['precio absurdo', { consulta: 'a', precio_maximo: 1e12 }],
-    ['adulto como texto', { consulta: 'a', excluir_contenido_adulto: 'si' }],
   ])('rechaza: %s', (_nombre, argumentos) => {
     const resultado = validarLlamada('buscar_libros', argumentos);
     expect(resultado.ok).toBe(false);

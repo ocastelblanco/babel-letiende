@@ -36,7 +36,6 @@ export interface EntradaIndice {
   sinSinopsis: boolean;
   /** Para filtrar sin volver a leer la base de datos. */
   idioma: string | null;
-  clasificacionEdad: string | null;
   /**
    * PVP en COP, para filtrar por precio ANTES de la similitud (Fase 5): si se filtra después del top-k,
    * con un límite bajo los libros baratos nunca llegan al modelo. Opcional porque los índices escritos
@@ -91,7 +90,6 @@ export interface ConocimientoParaIndice {
   sinopsis: string | null;
   categorias: string[];
   idioma: string | null;
-  clasificacionEdad: string | null;
 }
 
 export interface DocumentoIndice {
@@ -101,7 +99,6 @@ export interface DocumentoIndice {
   hash: string;
   sinSinopsis: boolean;
   idioma: string | null;
-  clasificacionEdad: string | null;
   pvp: number | null;
   autoria: Autoria;
   regiones: string[];
@@ -137,7 +134,6 @@ export function documentoParaIndice(
     hash: createHash('sha256').update(`${titulo}\n${texto}`).digest('hex').slice(0, 16),
     sinSinopsis: sinopsis === '',
     idioma: conocimiento?.idioma ?? null,
-    clasificacionEdad: conocimiento?.clasificacionEdad ?? null,
     // El precio no entra en la huella: cambiarlo no exige un vector nuevo.
     pvp: typeof libro.pvp === 'number' && Number.isFinite(libro.pvp) && libro.pvp > 0 ? libro.pvp : null,
     // Tampoco la autoría: corregir un género en Editar no exige un vector nuevo.
@@ -339,7 +335,6 @@ export function planificarReconstruccion(
           hash: documento.hash,
           sinSinopsis: documento.sinSinopsis,
           idioma: documento.idioma,
-          clasificacionEdad: documento.clasificacionEdad,
           pvp: documento.pvp,
           autoria: documento.autoria,
           regiones: documento.regiones,

@@ -41,7 +41,7 @@ Hoy esa pregunta solo la responde un vendedor que conozca el inventario de memor
 | Dato | Fuente | Sensibilidad |
 |---|---|---|
 | Título, autor, editorial, portada, PVP, existencias, ubicación | `babel-libros` (Babel) | Pública (ya se muestra en el catálogo) |
-| Sinopsis, categorías, idioma, páginas, clasificación por edad | Google Books vía `api.letiende.co`; sitios de librerías con permiso `info` | Texto de terceros: se usa internamente; no se publica en el repositorio. Términos de uso por revisar (Fase 1) |
+| Sinopsis, categorías, idioma, páginas | Google Books vía `api.letiende.co`; sitios de librerías con permiso `info` | Texto de terceros: se usa internamente; no se publica en el repositorio. Términos de uso por revisar (Fase 1) |
 | Políticas de la librería | Documento redactado por Le Tiende | Pública |
 | Consultas de los visitantes | Chat | Pueden contener datos personales escritos por el visitante: se enmascaran antes de guardar y se borran por TTL |
 | Costo, utilidad, descuento editorial, ventas | `babel-libros`, `babel-ventas` | **Interna: nunca llega al modelo** |
