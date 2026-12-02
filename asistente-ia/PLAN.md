@@ -230,7 +230,8 @@ Partida en dos PRs (decidido el 24/11/2026): **7a** backend (`ASISTENTE_ACCESO` 
 - [x] Tarjetas pintadas con datos de Babel (nunca con texto del modelo), enlace a la ficha `/libro/:bookId`, pulgar arriba o abajo.
 - [x] Interpolación estándar de Angular; nada de `innerHTML` con texto del modelo (con prueba).
 - [x] Criterios de 4b cumplidos (tras la Fase 5) → producción con el interruptor encendido, **solo para el personal** (`ASISTENTE_ACCESO: personal`, PR #179, 24/11/2026). Melquíades salió con ese nombre el 25/11 (#181).
-- [ ] **Abrirlo al público:** revisar el aviso de la Ley 1581 con quien responde por los datos de Le Tiende, pasar `asistenteAcceso.production` a `publico` y observar el primer día (topes, valoraciones, registro).
+- [x] **Abrirlo al público (02/12/2026, T-0070b):** aviso de la Ley 1581 aprobado por quien responde por los datos de Le Tiende (texto en `AVISO_MELQUIADES`) y `asistenteAcceso.production: publico`. Antes: 27 respuestas registradas de 8 visitantes (casi todo personal), 15 pulgares arriba y 0 abajo, latencia mediana 3,0 s, US$0,003 por respuesta. Techo de gasto: US$3 al día (tope de la aplicación); la cuenta de AI Studio tiene autorrecarga de COP 15.000 cuando baja de COP 15.000.
+- [ ] Observar el primer día y la primera semana públicos (registro, tope diario, valoraciones).
 
 ### Fase 8 — Tablero y análisis · `T-0080` · capacidad: métricas de desempeño y consumo
 
