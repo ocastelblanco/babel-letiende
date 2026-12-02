@@ -263,6 +263,7 @@ Partida en dos PRs (decidido el 24/11/2026): **7a** backend (`ASISTENTE_ACCESO` 
 | Revisar el aviso de la Ley 1581 y abrir el chat al público | Oliver y quien responde por los datos | Cambio de una línea en `serverless.yml`; el aviso ya está visible en el chat |
 | v8 opcional: toda petición por país, género o región debe pasar por `buscar_libros` | Agente | Motivo: RA03 #1, una de tres repeticiones sin herramienta. Medir con la suite (62 casos × 3) antes de activar |
 | Fijar v7 como línea base | Agente, PR aparte | Después de ver cómo se porta en producción |
+| **Validar el campo «Clasificación por edad»** (0 de 2.519 libros con valor; el filtro «sin contenido adulto» hoy no excluye nada) | Oliver y agente | Se retoma el 02/12/2026. Ficha con caminos y costo de eliminarlo: [`fichas/clasificacion-por-edad.md`](fichas/clasificacion-por-edad.md) |
 | Mejorar la cobertura de autores desde Editar | Oliver | El 22 % de los libros sigue sin dato; no se completa por el nombre. Apátrida (`Q223050`) no tiene región a propósito |
 | Fase 8: panel «Melquíades» y análisis de 20 respuestas reales | Agente y Oliver | Tres fuentes sin mezclar: construcción, operación y calidad |
 | Fase 9: segunda implementación de `ProveedorLlm` (Azure) y simulacro de cambio de versión | Agente y Oliver | Oliver abre la cuenta de Azure |
