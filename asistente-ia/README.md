@@ -1,6 +1,6 @@
 # Asistente de Babel — recomendador de libros con IA
 
-> **Estado:** planeado (16/11/2026). Ninguna fase de implementación ha empezado. Este README se actualiza al cerrar cada fase; el avance real vive en [`PLAN.md`](PLAN.md) y en la [bitácora](bitacora/README.md).
+> **Estado (01/12/2026):** **Melquíades está en producción, abierto solo al personal** (vendedores y administración; el público lo verá cuando se revise el aviso de la Ley 1581). Corre con el prompt **v7**, que usa datos verificados de quien escribe cada libro. Fases 0 a 7 y la compuerta de evaluación (4c) están hechas; faltan el panel (Fase 8), la comparación con Azure (Fase 9) y el empaque (Fase 10). El avance detallado vive en [`PLAN.md`](PLAN.md) y en la [bitácora](bitacora/README.md).
 
 Asistente conversacional para el catálogo público de **Babel**, la aplicación de inventario de la librería del centro cultural **Le Tiende** (Bogotá). Un visitante escribe lo que busca en lenguaje natural:
 
@@ -9,6 +9,28 @@ Asistente conversacional para el catálogo público de **Babel**, la aplicación
 y el asistente responde con 3 a 5 libros **que de verdad están en el estante**, explica cada recomendación a partir de su sinopsis, da el precio y la ubicación física, y dice "no tengo nada así" cuando no hay nada adecuado.
 
 Más que la función en sí, el objetivo de este subproyecto es **demostrar con evidencia medible** el ciclo completo de ingeniería de prompts y agentes: fuentes de conocimiento, recuperación, llamado de herramientas, evaluación y regresión, versionado de prompts, métricas de operación, seguridad, privacidad y cambio de proveedor de modelo.
+
+---
+
+## Dónde estamos
+
+| Fase | Qué es | Estado |
+|---|---|---|
+| 0 | Documentación y ficha de caso de uso | Hecha (16/11) |
+| 1 | Sinopsis, idioma y datos del inventario (2.541 libros, 86,6 % con sinopsis útil) | Hecha (17 a 19/11) |
+| 2 y 3 | Índice de embeddings, asistente con búsqueda híbrida, herramientas y validador | Hecha (17 a 19/11) |
+| 4 | Suite de evaluación: 62 casos, ejecutor, línea base, compuerta y comparación de políticas | Hecha (19/11 a 01/12) |
+| 5 | Iteración de prompts (v5 vigente hasta el 01/12; v6 medida y no adoptada) | Hecha (20/11) |
+| `T-0051` | Datos de los autores: 1.444 autores en `babel-autores`, edición en Editar, filtros por género, región y país, prompt **v7** | **Hecha y activa (01/12)** |
+| 6 | Operación segura: registro enmascarado, topes de gasto y de tasa, reintentos, validador de fidelidad, revisión OWASP | Hecha (21 a 24/11) |
+| 7 | Chat en el catálogo (acceso `personal` o `publico`, valoración, aviso) | Hecha. **Producción en `personal`**; abrirlo al público espera la revisión del aviso de la Ley 1581 |
+| 8 | Panel «Melquíades» para administradores y análisis de 20 respuestas reales | Pendiente |
+| 9 | Cambio de modelo y comparación con Azure | Pendiente |
+| 10 | Empaque: README final con cifras, versión en inglés, guía para la librería | Pendiente |
+
+**Cifras vigentes** (suite de 62 casos, 3 repeticiones, modelo `gemini-3.5-flash-lite`): v7 aprueba el 97,2 % del conjunto contra el 91,1 % de v5, cumple el 100 % de las restricciones de precio e idioma y no inventa libros, no recomienda agotados y no cae en inyecciones. En los 10 casos de autoría falla 1 de 30 ejecuciones; v5 fallaba en 6 de los 10. Detalle en [bitácora 09 §10](bitacora/09-datos-de-autores.md).
+
+**Lo que falta, en orden de cercanía:** observar a Melquíades con el personal y con los pulgares reales; revisar el aviso de la Ley 1581 y abrirlo al público (`asistenteAcceso.production`); reforzar en el prompt (v8, opcional) que toda petición por país, género o región pase por la herramienta; fijar v7 como línea base; el panel y la mejora medida (Fase 8); Azure (Fase 9); el empaque (Fase 10).
 
 ---
 
@@ -29,7 +51,7 @@ Más que la función en sí, el objetivo de este subproyecto es **demostrar con 
 
 ---
 
-## Arquitectura (prevista)
+## Arquitectura
 
 ```mermaid
 flowchart LR
@@ -39,19 +61,20 @@ flowchart LR
   G --> P[Contexto fijo<br/>fecha de Bogotá + políticas de la librería] --> M[LLM con llamado de herramientas<br/>Gemini · Azure vía ProveedorLlm]
   M --> T1[buscar_libros<br/>filtros + similitud coseno]
   M --> T2[consultar_disponibilidad<br/>precio, existencias, estante]
-  T1 --> S3[(Índice de embeddings<br/>archivo en S3)]
-  T2 --> D[(babel-libros<br/>solo lectura, campos permitidos)]
+  T1 --> S3[(Índice de embeddings<br/>vectores + precio, idioma, autoría, regiones y países)]
+  T2 --> D[(babel-libros y babel-autores<br/>solo lectura, campos permitidos)]
   M --> VAL[Validador determinista<br/>cada bookId existe y está disponible]
   VAL --> C
   L --> R[(babel-asistente-registros<br/>sin datos personales, con TTL)]
 ```
 
-Decisiones clave (detalle en los ADR-013 a ADR-017 de [`../docs/MEMORY.md`](../docs/MEMORY.md) §3):
+Decisiones clave (detalle en los ADR-013 a ADR-019 de [`../docs/MEMORY.md`](../docs/MEMORY.md) §3):
 
 - **Sin base vectorial administrada.** Unos 3.000 libros caben en un archivo de pocos MB que la Lambda compara en memoria. Costo cercano a cero (ADR-013).
 - **El modelo nunca es la fuente de verdad del inventario.** Las herramientas devuelven solo campos públicos, y un validador descarta cualquier libro que no exista o esté agotado antes de responder. La tarjeta que ve el visitante se pinta con datos de Babel, no con texto del modelo (ADR-014).
 - **Proveedor de modelo intercambiable** detrás de una interfaz `ProveedorLlm` (ADR-015).
-- **Evaluación antes de cada cambio** de prompt o de modelo, contra una copia congelada del inventario (ADR-017).
+- **Evaluación antes de cada cambio** de prompt o de modelo, contra una copia congelada del inventario (ADR-017). La compuerta bloquea si algo empeora.
+- **Los datos de quien escribe vienen de una fuente verificada, nunca del nombre** (ADR-019): Wikidata con revisión humana, corregible desde Editar. El índice filtra por género, región y país *antes* de comparar similitud, y el servidor descarta cualquier recomendación que no cumpla el filtro que el modelo usó. Sin dato, no se afirma nada.
 
 ---
 
@@ -71,12 +94,14 @@ asistente-ia/
   metrics/
     events/                  registro de esfuerzo (JSONL, ai-effort-tracking)
     reports/                 reportes de esfuerzo y costo por hito
-  prompts/                   (Fase 2) prompts versionados + CHANGELOG + fichas
-  evals/                     (Fase 4) casos, ejecutor, resultados agregados
-  conocimiento/              (Fase 3) políticas de la librería que el asistente cita
+  prompts/                   prompts v1 a v7 + CHANGELOG (v7 vigente desde el 01/12/2026)
+  evals/                     62 casos, línea base, resúmenes agregados y comparaciones (resultados crudos y copia congelada, fuera de git)
+  conocimiento/              políticas de la librería y `regiones.json` (regiones M49)
+  datos/                     propuestas y revisión de autores (fuera de git)
+  scripts/                   ejecutor y compuerta de evals, congelado del inventario, revisión de autores, `preguntar.mjs`
 ```
 
-El código de producción vive donde manda la convención de Babel (`server/api/...`, `src/app/features/...`). Este README enlazará cada pieza a medida que exista.
+El código de producción vive donde manda la convención de Babel (`server/api/...`, `src/app/features/...`). El mapa de qué pieza demuestra qué capacidad está en [`bitacora/README.md`](bitacora/README.md).
 
 ---
 

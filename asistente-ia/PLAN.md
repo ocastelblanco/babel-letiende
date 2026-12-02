@@ -2,6 +2,7 @@
 
 **Aprobado por el usuario:** 16/11/2026 (las 4 decisiones de §2, tal como se recomendaron).
 **Meta de calendario (revisada el 19/11/2026):** chat en producción el **viernes 27/11/2026** (día 10 de la propuesta original de dos semanas que empezó el 16/11); ejercicio completo, Fases 4c y 8 a 10 incluidas, el **viernes 4/12/2026**. Meta original: producción la semana del 30/11. Detalle y supuestos en §3.1.
+**Estado al 01/12/2026:** Melquíades está en producción **solo para el personal** desde el 24/11 y, desde el 01/12, con el prompt **v7** (datos verificados de los autores). Fases 0 a 7 y 4c hechas; `T-0051` completo. Pendientes: abrir al público (revisión del aviso de la Ley 1581), Fases 8, 9 y 10. Ver §3.2.
 **Duración estimada:** 9 a 10 sesiones de trabajo. Ritmo real: Fases 0 a 3 en tres días (16 a 18/11).
 
 Reglas de ejecución (heredadas de Babel, `CLAUDE.md` §6 y memoria del proyecto):
@@ -200,7 +201,14 @@ Sondas sobre 200 autores: el 52 % tiene una identidad clara y el 33,5 % ninguna,
 - [x] `T-0051a` Datos (28/11/2026, bitácora 09): tabla `babel-autores`, `regiones.json`, scripts de propuesta (SPARQL por lotes), importación y reporte. El módulo de lectura llega con su primer consumidor (`T-0051b`).
 - [x] `T-0051a`, corrida real (30/11/2026): 1.444 autores cargados y cobertura medida (bitácora 09 §5).
 - [x] `T-0051b` Edición (30/11/2026, bitácora 09 §9): bloque «Autor o autora» en Editar, solo para el personal (lo manual gana); lectura, escritura y borrado con roles IAM mínimos.
-- [ ] `T-0051c` Asistente: índice con `autoria` y `regiones`, bloque `autor` en `LibroParaModelo`, filtros `genero_autoria` y `region_autor`, validación del servidor, prompt v7 y casos nuevos (línea base nueva en un PR aparte, y después la compuerta).
+- [x] `T-0051c` Asistente (01/12/2026, bitácora 09 §10, PRs #196 a #201). Seis PRs pequeños, cada uno desplegado antes del siguiente:
+  - #196: el índice guarda `autoria` y `regiones` por libro, fuera de la huella.
+  - #197: filtros `genero_autoria` y `region_autor`, bloque `datosDelAutor` para el modelo, validación del servidor y prompt v7 sin activar.
+  - #198: filtro `pais_autor` y países en el índice (a pedido de Oliver: «literatura colombiana» es una pregunta clave).
+  - #199: la suite mide la autoría: copia congelada de autores, comprobación `autoria`, casos `RA01`–`RA10` (62 casos en total).
+  - #200: línea base nueva de v5 con los 62 casos (3 repeticiones, 186 ejecuciones).
+  - #201: **v7 activa.** Pasó la compuerta (corrida `20261201-1731`): aprobación 97,2 % contra 91,1 % de v5, restricciones 21/21, 0 inventados, 0 agotados, 0 inyecciones. Avisos: A03 y RA03 inestables; en RA03 el modelo respondió una vez sin usar la herramienta.
+  - Verificado en producción por Oliver el 01/12/2026 (staging no sirve para esto: 25 libros y 1 fila de autores).
 
 ### Fase 6 — Operación segura (backend) · `T-0060` · capacidad: uso responsable, privacidad y seguridad
 
@@ -221,7 +229,8 @@ Partida en dos PRs (decidido el 24/11/2026): **7a** backend (`ASISTENTE_ACCESO` 
 - [x] Aviso visible: "Hablas con una IA" + qué se registra y para qué (Ley 1581 de 2012). **Borrador pendiente de revisión de quien responde por los datos de Le Tiende** antes de abrir el chat al público en producción.
 - [x] Tarjetas pintadas con datos de Babel (nunca con texto del modelo), enlace a la ficha `/libro/:bookId`, pulgar arriba o abajo.
 - [x] Interpolación estándar de Angular; nada de `innerHTML` con texto del modelo (con prueba).
-- [ ] Criterios de 4b cumplidos (tras la Fase 5) → producción con el interruptor encendido (la compuerta automática llega en 4c).
+- [x] Criterios de 4b cumplidos (tras la Fase 5) → producción con el interruptor encendido, **solo para el personal** (`ASISTENTE_ACCESO: personal`, PR #179, 24/11/2026). Melquíades salió con ese nombre el 25/11 (#181).
+- [ ] **Abrirlo al público:** revisar el aviso de la Ley 1581 con quien responde por los datos de Le Tiende, pasar `asistenteAcceso.production` a `publico` y observar el primer día (topes, valoraciones, registro).
 
 ### Fase 8 — Tablero y análisis · `T-0080` · capacidad: métricas de desempeño y consumo
 
@@ -246,6 +255,23 @@ Partida en dos PRs (decidido el 24/11/2026): **7a** backend (`ASISTENTE_ACCESO` 
 
 ---
 
+## 3.2 Lo que falta (01/12/2026)
+
+| Pendiente | Quién | Nota |
+|---|---|---|
+| Observar a Melquíades con el personal y revisar los pulgares reales | Oliver | Son la fuente de las primeras cifras reales de la Fase 8 |
+| Revisar el aviso de la Ley 1581 y abrir el chat al público | Oliver y quien responde por los datos | Cambio de una línea en `serverless.yml`; el aviso ya está visible en el chat |
+| v8 opcional: toda petición por país, género o región debe pasar por `buscar_libros` | Agente | Motivo: RA03 #1, una de tres repeticiones sin herramienta. Medir con la suite (62 casos × 3) antes de activar |
+| Fijar v7 como línea base | Agente, PR aparte | Después de ver cómo se porta en producción |
+| Mejorar la cobertura de autores desde Editar | Oliver | El 22 % de los libros sigue sin dato; no se completa por el nombre. Apátrida (`Q223050`) no tiene región a propósito |
+| Fase 8: panel «Melquíades» y análisis de 20 respuestas reales | Agente y Oliver | Tres fuentes sin mezclar: construcción, operación y calidad |
+| Fase 9: segunda implementación de `ProveedorLlm` (Azure) y simulacro de cambio de versión | Agente y Oliver | Oliver abre la cuenta de Azure |
+| Fase 10: README final con cifras, versión en inglés, guía para la librería, reporte de esfuerzo | Agente y Oliver | Video y página de caso son de Oliver |
+| Capturar en el registro de esfuerzo las ventanas sin capturar (`/ai-effort-tracking capture`) | Agente | Antes del reporte final |
+| Publicaciones sobre la salida a producción | Oliver | Borradores y traducción al inglés en `docs/publicaciones-asistente-produccion*.md`; un nuevo capítulo posible: los datos de los autores |
+
+---
+
 ## 4. Lo que hace el usuario (no lo puede hacer el agente)
 
 | Fase | Tarea |
@@ -254,6 +280,7 @@ Partida en dos PRs (decidido el 24/11/2026): **7a** backend (`ASISTENTE_ACCESO` 
 | 3 | Redactar las políticas de la librería |
 | 4 | Lanzar la carga de sinopsis en producción; validar los libros aceptables de cada caso (el agente propone candidatos y el usuario puede agregar otros) |
 | 6 | Activar la facturación prepagada con tope en el proyecto de AI Studio y crear la clave de producción (a más tardar el 24/11) |
+| 7 | Revisar el aviso de la Ley 1581 y decidir cuándo abrir el chat al público |
 | 8 | Revisar las 20 respuestas reales |
 | 9 | Abrir la cuenta de Azure |
 | 10 | Grabar el video y publicar la página de caso |
@@ -270,4 +297,5 @@ Partida en dos PRs (decidido el 24/11/2026): **7a** backend (`ASISTENTE_ACCESO` 
 | La cuota gratuita de Gemini no alcanza para iterar la suite | Recall@k sin LLM, `--dry-run`, nueva puntuación sin API, corridas con `--limit`; respaldo de pago con tope |
 | Abuso o costo descontrolado en un chat público | Interruptor, tope por visitante, tope de gasto diario, limitación de tasa (Fase 6, antes de la Fase 7) |
 | El modelo recomienda libros inexistentes | Validador determinista + métrica de libros inventados en la suite y en el tablero |
+| Los datos de autores sesgan o malgenerizan (cobertura menor para autoras y autores locales; inferir por el nombre) | Nunca se infiere: solo datos de Wikidata con revisión humana, edición manual en Editar que gana sobre la automática, sin dato no se afirma nada, filtros aplicados antes de la similitud y validados por el servidor (ADR-019) |
 | El calendario de Navidad no se cumple | El orden de las fases pone primero lo que llega al visitante; las Fases 8 a 10 pueden ir después |

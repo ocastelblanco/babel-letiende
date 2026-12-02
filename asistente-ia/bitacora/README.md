@@ -12,12 +12,10 @@ Registro de lo que se hizo, cómo y por qué, escrito para **consultarlo despué
 | 03 | [Índice de embeddings](03-indice-embeddings.md) | 2 | Completa (`T-0022` fusionada) |
 | 04 | [El asistente mínimo: endpoint, búsqueda híbrida, prompt v1 y validador](04-asistente-minimo.md) | 2 | Completa (`T-0023` fusionada y verificada en `staging`) |
 | 05 | [Llamado de herramientas: contrato verificado, validación de argumentos y bucle acotado](05-herramientas.md) | 3 | Completa (`T-0030` fusionada, prompt v5) |
-| 06 | [Suite de evaluación y línea base](06-evaluacion.md) | 4 | 4a y 4b completas (`T-0041` #165, `T-0042` #166); 4c (`T-0043`) después de producción |
+| 06 | [Suite de evaluación y línea base](06-evaluacion.md) | 4 | Completa: 4a (`T-0041` #165), 4b (`T-0042` #166) y 4c (`T-0043`: compuerta #184, políticas #185) |
 | 07 | [Iteración con evidencia: guardas del servidor, casos redefinidos y v6](07-iteracion.md) | 5 | Completa (`T-0050`, PR #168) |
 | 08 | [Operación segura: control de gasto y de tasa](08-operacion-segura.md) | 6 | Completa en backend (`T-0060`: partes 1, 2 y 3 hechas, 21, 23 y 24/11/2026); queda abierto el aviso de la Ley 1581, que es de la Fase 7 |
-| 09 | [Datos de los autores: identidad en Wikidata, género, procedencia y época](09-datos-de-autores.md) | 4c | `T-0051a` implementada (28/11/2026); falta correrla en producción |
-| 08 | Operación segura: registro, topes y privacidad | 6 | Pendiente |
-| 09 | Chat en el catálogo público y salida a producción | 7 | Pendiente |
+| 09 | [Datos de los autores: identidad en Wikidata, género, procedencia y época](09-datos-de-autores.md) | 5 | Completa (`T-0051a` a `T-0051c`, PRs #187 a #201; v7 activa desde el 01/12/2026) |
 | 10 | Tablero y análisis de 20 respuestas reales | 8 | Pendiente |
 | 11 | Cambio de modelo y Azure | 9 | Pendiente |
 | 12 | Empaque y cierre | 10 | Pendiente |
@@ -43,16 +41,16 @@ Se completa a medida que cada evidencia existe. Una capacidad solo se marca como
 | Capacidad | Evidencia | Estado |
 |---|---|---|
 | Comunicar el caso de uso antes de construir | [`../fichas/caso-de-uso.md`](../fichas/caso-de-uso.md) (16/11/2026, antes de cualquier código) | Demostrada |
-| Fuentes de conocimiento: estructura, carga y consulta | Tabla `babel-libros-conocimiento`, adaptadores por fuente y [entrada 01](01-datos-sinopsis.md); carga retroactiva y reporte de cobertura hechos y probados en `staging` | En curso |
-| Recuperación híbrida | Índice, recall@k | Pendiente |
-| Asistente con límites de respuesta | Endpoint, demo en el catálogo | Pendiente |
-| Llamado de herramientas | Herramientas y sus pruebas | Pendiente |
-| Evaluación y regresión de agentes | Suite, compuerta, tabla por versión | Pendiente |
-| Versionado y optimización de prompts | `prompts/` con CHANGELOG y fichas | Pendiente |
-| Uso responsable, privacidad y seguridad | Ficha de riesgos con controles implementados, casos de seguridad | Planeada |
-| Métricas de desempeño y consumo | Tablero, análisis con mejora aplicada | Pendiente |
-| Cambio de modelo y Azure | Tabla comparativa, procedimiento | Pendiente |
-| Capacitación | Guía de una página para la librería | Pendiente |
+| Fuentes de conocimiento: estructura, carga y consulta | `babel-libros-conocimiento` y `babel-autores`, adaptadores por fuente, Wikidata con revisión humana, cobertura medida ([01](01-datos-sinopsis.md), [09](09-datos-de-autores.md)) | Demostrada |
+| Recuperación híbrida | Índice de embeddings con filtros previos a la similitud, Recall@8 0,64 y Hit@8 1,00 ([03](03-indice-embeddings.md), [06](06-evaluacion.md)) | Demostrada |
+| Asistente con límites de respuesta | Endpoint, validador de `bookId` y de fidelidad, «no tengo nada así» medido; en producción para el personal ([04](04-asistente-minimo.md), [08](08-operacion-segura.md)) | Demostrada (falta abrirlo al público) |
+| Llamado de herramientas | `buscar_libros` y `consultar_disponibilidad` con validación de argumentos y bucle acotado ([05](05-herramientas.md)) | Demostrada |
+| Evaluación y regresión de agentes | 62 casos, compuerta, línea base, tabla por versión ([06](06-evaluacion.md), [09](09-datos-de-autores.md)) | Demostrada |
+| Versionado y optimización de prompts | `prompts/` v1 a v7 con CHANGELOG, v6 medida y no adoptada, v7 activa tras la compuerta ([07](07-iteracion.md)) | Demostrada |
+| Uso responsable, privacidad y seguridad | Registro enmascarado, topes, inyección directa e indirecta medidas, revisión OWASP, datos de autores sin inferencia ([08](08-operacion-segura.md), [`../fichas/riesgos-y-controles.md`](../fichas/riesgos-y-controles.md)) | Demostrada; falta la revisión del aviso de la Ley 1581 |
+| Métricas de desempeño y consumo | Tablero, análisis con mejora aplicada | Pendiente (Fase 8) |
+| Cambio de modelo y Azure | Tabla comparativa, procedimiento | Pendiente (Fase 9) |
+| Capacitación | Guía de una página para la librería | Pendiente (Fase 10) |
 
 ## Glosario
 
