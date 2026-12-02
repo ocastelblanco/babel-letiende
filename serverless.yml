@@ -53,17 +53,17 @@ custom:
   indiceProgramado:
     staging: true
     production: true
-  # Interruptor del endpoint del asistente (T-0023). Encendido en producción el 24/11/2026, solo para el personal
-  # (`asistenteAcceso: personal`) mientras los socios lo prueban. Se pasa como texto: la Lambda compara con 'true'.
+  # Interruptor del endpoint del asistente (T-0023). Encendido en producción el 24/11/2026, solo para el personal;
+  # abierto al público el 02/12/2026 (`asistenteAcceso: publico`) con el aviso de la Ley 1581 aprobado. Se pasa como texto: la Lambda compara con 'true'.
   asistenteActivo:
     staging: 'true'
     production: 'true'
   # Quién puede usar el endpoint del asistente (Fase 7): `personal` (sesión de vendedor o administrador) o `publico`
   # (cualquier visitante del catálogo, sin sesión). Cualquier otro valor cae en `personal`. El paso a `publico` en
-  # producción es una decisión aparte: exige el aviso de la Ley 1581 en el chat (revisión OWASP, LLM-04).
+  # producción exige el aviso de la Ley 1581 en el chat (revisión OWASP, LLM-04): aprobado y abierto el 02/12/2026.
   asistenteAcceso:
     staging: 'publico'
-    production: 'personal'
+    production: 'publico'
   # Topes del asistente (T-0060): gasto diario en USD y mensajes por visitante y día. Se pasan como texto.
   # Gasto estimado con la tarifa de `server/api/lib/control-asistente.ts`; el valor por defecto de la Lambda
   # es el más estricto (1 USD, 30 mensajes) si esto falta o es inválido.

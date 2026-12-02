@@ -30,7 +30,7 @@ Más que la función en sí, el objetivo de este subproyecto es **demostrar con 
 
 **Cifras vigentes** (suite de 62 casos, 3 repeticiones, modelo `gemini-3.5-flash-lite`): v7 aprueba el 97,2 % del conjunto contra el 91,1 % de v5, cumple el 100 % de las restricciones de precio e idioma y no inventa libros, no recomienda agotados y no cae en inyecciones. En los 10 casos de autoría falla 1 de 30 ejecuciones; v5 fallaba en 6 de los 10. Detalle en [bitácora 09 §10](bitacora/09-datos-de-autores.md).
 
-**Lo que falta, en orden de cercanía:** observar a Melquíades con el personal y con los pulgares reales; revisar el aviso de la Ley 1581 y abrirlo al público (`asistenteAcceso.production`); reforzar en el prompt (v9, opcional) que toda petición por país, género o región pase por la herramienta; fijar la versión vigente como línea base; el panel y la mejora medida (Fase 8); Azure (Fase 9); el empaque (Fase 10); y, al final del backlog, el rango de edad desde las editoriales ([ficha](fichas/clasificacion-por-edad.md)).
+**Lo que falta, en orden de cercanía:** observar el primer día y la primera semana de Melquíades abierto al público (abierto el 02/12/2026) con los pulgares reales; reforzar en el prompt (v9, opcional) que toda petición por país, género o región pase por la herramienta; fijar la versión vigente como línea base; el panel y la mejora medida (Fase 8); Azure (Fase 9); el empaque (Fase 10); y, al final del backlog, el rango de edad desde las editoriales ([ficha](fichas/clasificacion-por-edad.md)).
 
 ---
 

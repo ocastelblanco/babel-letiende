@@ -15,7 +15,7 @@ export const MAXIMO_CARACTERES_PREGUNTA = 1000;
 
 /**
  * Aviso visible de que se habla con una IA y de qué se guarda (Ley 1581 de 2012; hallazgo LLM-04 de la revisión
- * OWASP). BORRADOR para revisión de quien responde por los datos de Le Tiende: describe lo que el backend hace hoy
+ * OWASP). Texto aprobado el 02/12/2026 por quien responde por los datos de Le Tiende: describe lo que el backend hace hoy
  * (`registro-asistente.ts`: consulta enmascarada, sin IP ni respuesta, 90 días; Gemini de pago con `store: false`).
  */
 export const AVISO_MELQUIADES =
