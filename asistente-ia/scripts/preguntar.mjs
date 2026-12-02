@@ -9,11 +9,11 @@
  *   node asistente-ia/scripts/preguntar.mjs --prompt v6 "¿Tienen algo de Kerouac?"
  *   node asistente-ia/scripts/preguntar.mjs                       # modo conversación (varios turnos)
  *
- * Opciones: --prompt v5 · --idioma es · --precio-maximo 30000 · --sin-adultos · --json (salida cruda)
+ * Opciones: --prompt v5 · --idioma es · --precio-maximo 30000 · --json (salida cruda)
  *
  * Modo conversación (sin pregunta, o con --conversar): cada línea es un turno y el historial se conserva
  * (máximo 9 mensajes, como en el servidor). Comandos: /nueva (empieza otra conversación), /filtros
- * idioma=en precio=30000 adultos=no (cambia los filtros; sin argumentos los muestra), /salir.
+ * idioma=en precio=30000 (cambia los filtros; sin argumentos los muestra), /salir.
  *
  * Requisitos: `npm run build:api`, la copia congelada y el índice local (`construir-indice-evals.mjs`).
  * La clave se lee como en las evaluaciones (`EVALS_CLAVE=production` elige la de producción, de pago;
@@ -47,7 +47,6 @@ function leerArgumentos(argv) {
     const nombre = a.slice(2);
     if (nombre === 'json') opciones.json = true;
     else if (nombre === 'conversar') opciones.conversar = true;
-    else if (nombre === 'sin-adultos') opciones.filtros.excluirContenidoAdulto = true;
     else {
       const valor = argv[++i];
       if (valor === undefined) throw new Error(`Falta el valor de ${a}`);
@@ -165,10 +164,9 @@ function cambiarFiltros(texto) {
     const [k, v] = par.split('=');
     if (k === 'idioma' && v) nuevos.idioma = v;
     else if (['precio', 'precioMaximo'].includes(k) && Number(v) > 0) nuevos.precioMaximo = Number(v);
-    else if (k === 'adultos' && ['no', 'si'].includes(v)) nuevos.excluirContenidoAdulto = v === 'no';
     else if (k === 'ninguno') continue;
     else {
-      console.log(`No entiendo «${par}». Ejemplo: /filtros idioma=en precio=30000 adultos=no  (o /filtros ninguno para quitarlos)`);
+      console.log(`No entiendo «${par}». Ejemplo: /filtros idioma=en precio=30000  (o /filtros ninguno para quitarlos)`);
       return;
     }
   }

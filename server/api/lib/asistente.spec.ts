@@ -40,10 +40,10 @@ describe('validarPeticion', () => {
   it('acepta una conversación válida y recorta los espacios', () => {
     const peticion = validarPeticion({
       mensajes: [usuario('  quiero algo de misterio '), asistente('¿Algo más?'), usuario('que sea corto')],
-      filtros: { idioma: 'ES', precioMaximo: 50000, excluirContenidoAdulto: true },
+      filtros: { idioma: 'ES', precioMaximo: 50000 },
     });
     expect(peticion.mensajes[0].texto).toBe('quiero algo de misterio');
-    expect(peticion.filtros).toEqual({ idioma: 'es', precioMaximo: 50000, excluirContenidoAdulto: true });
+    expect(peticion.filtros).toEqual({ idioma: 'es', precioMaximo: 50000 });
   });
 
   it('los filtros son opcionales', () => {
@@ -91,7 +91,6 @@ describe('validarPeticion', () => {
     ['precio texto', { precioMaximo: '5000' }],
     ['precio infinito', { precioMaximo: Infinity }],
     ['precio absurdo', { precioMaximo: 1e12 }],
-    ['adulto texto', { excluirContenidoAdulto: 'si' }],
     ['filtros lista', []],
   ])('rechaza filtros inválidos: %s', (_nombre, filtros) => {
     expect(() => validarPeticion({ mensajes: [usuario('hola')], filtros })).toThrow(ErrorPeticion);
@@ -125,16 +124,15 @@ describe('textoDeConsulta', () => {
 });
 
 describe('filtroDelIndice', () => {
-  const entrada = (idioma: string | null, edad: string | null): EntradaIndice => ({
+  const entrada = (idioma: string | null): EntradaIndice => ({
     bookId: 'a',
     hash: 'h',
     sinSinopsis: false,
     idioma,
-    clasificacionEdad: edad,
   });
 
   it('sin filtros deja pasar todo', () => {
-    expect(filtroDelIndice({})(entrada(null, 'MATURE'))).toBe(true);
+    expect(filtroDelIndice({})(entrada(null))).toBe(true);
   });
 
   it('el idioma exige coincidencia exacta: un idioma desconocido no cumple', () => {
@@ -166,13 +164,6 @@ describe('filtroDelIndice', () => {
     };
     expect(buscarSimilares(indice, [1, 0], { k: 1 }).map((r) => r.bookId)).toEqual(['caro']);
     expect(buscarSimilares(indice, [1, 0], { k: 1, filtro: filtroDelIndice({ precioMaximo: 15000 }) }).map((r) => r.bookId)).toEqual(['barato']);
-  });
-
-  it('excluir contenido adulto saca MATURE y deja NOT_MATURE y desconocido', () => {
-    const filtro = filtroDelIndice({ excluirContenidoAdulto: true });
-    expect(filtro(entrada('es', 'MATURE'))).toBe(false);
-    expect(filtro(entrada('es', 'NOT_MATURE'))).toBe(true);
-    expect(filtro(entrada('es', null))).toBe(true);
   });
 });
 
@@ -682,7 +673,7 @@ describe('validador de fidelidad (Fase 6, parte 3)', () => {
 });
 
 describe('autoría en el filtro del índice y en lo que ve el modelo (T-0051c)', () => {
-  const entrada = (extra = {}) => ({ bookId: 'a', hash: 'h', sinSinopsis: false, idioma: 'es', clasificacionEdad: null, ...extra });
+  const entrada = (extra = {}) => ({ bookId: 'a', hash: 'h', sinSinopsis: false, idioma: 'es', ...extra });
 
   it('sin filtro de autoría toda entrada pasa', () => {
     expect(entradaCumpleAutoria(entrada(), {})).toBe(true);

@@ -61,7 +61,6 @@ function indicePrueba(modelo = MODELO_EMB): IndiceVectorial {
       hash: bookId,
       sinSinopsis: false,
       idioma: idiomas[i],
-      clasificacionEdad: bookId === 'c' ? 'MATURE' : null,
     })),
     vectores,
   };
@@ -198,14 +197,13 @@ describe('responder', () => {
     expect(respuesta.recomendaciones[0].bookId).toBe('b');
   });
 
-  it('aplica el filtro de contenido adulto y el de precio', async () => {
+  it('aplica el filtro de precio antes de la similitud', async () => {
     const { proveedor, generarJson } = proveedorFalso(
       generacion({ texto: 'Mira.', recomendaciones: [], sinResultados: false }),
-      [0, 0, 1, 0], // apunta a 'c' (MATURE y barato)
+      [0, 0, 1, 0], // apunta a 'c' (barato)
     );
-    await responder(dependencias(proveedor), peticion('algo', { excluirContenidoAdulto: true, precioMaximo: 35000 }));
+    await responder(dependencias(proveedor), peticion('algo', { precioMaximo: 35000 }));
     const texto = (generarJson.mock.calls[0] as unknown as [{ mensajes: { texto: string }[] }])[0].mensajes[0].texto;
-    expect(texto).not.toContain('"bookId":"c"'); // MATURE
     expect(texto).not.toContain('"bookId":"b"'); // 45.000 > 35.000
     expect(texto).toContain('"bookId":"a"');
   });
@@ -1311,7 +1309,7 @@ describe('responder — datos y filtros de autoría (T-0051c)', () => {
     await responder(dependencias(proveedor, { prompt: PROMPT_CON_HERRAMIENTAS, leerAutor: async () => filaDe('mujer') }), peticion());
     expect(librosDelContexto(generarJson).every((l) => !('datosDelAutor' in l))).toBe(true);
     const buscar = (llamadaN(generarJson, 0).herramientas as unknown as { nombre: string; parametros: { properties: object } }[]).find((h) => h.nombre === 'buscar_libros');
-    expect(Object.keys(buscar!.parametros.properties)).toEqual(['consulta', 'idioma', 'precio_maximo', 'excluir_contenido_adulto']);
+    expect(Object.keys(buscar!.parametros.properties)).toEqual(['consulta', 'idioma', 'precio_maximo']);
   });
 
   it('con autoría, el modelo ve los datos verificados del autor (sin QID ni quién los revisó) y null cuando no hay dato', async () => {

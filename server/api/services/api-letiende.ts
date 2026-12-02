@@ -39,8 +39,6 @@ export interface MetadatosLibro {
   /** Código ISO 639-1 en minúscula (`es`, `en`…), tal como lo entrega Google Books. */
   idioma: string | null;
   paginas: number | null;
-  /** `NOT_MATURE` o `MATURE` (`maturityRating` de Google Books). */
-  clasificacionEdad: string | null;
 }
 
 const METADATOS_VACIOS: MetadatosLibro = {
@@ -52,7 +50,6 @@ const METADATOS_VACIOS: MetadatosLibro = {
   categorias: [],
   idioma: null,
   paginas: null,
-  clasificacionEdad: null,
 };
 
 /** Tope de caracteres de una sinopsis — mismo valor que valida `libros.ts` al guardar. */
@@ -101,7 +98,6 @@ interface VolumeInfoGoogleBooks {
   categories?: string[];
   language?: string;
   pageCount?: number;
-  maturityRating?: string;
   imageLinks?: { thumbnail?: string; smallThumbnail?: string };
   industryIdentifiers?: Array<{ type?: string; identifier?: string }>;
 }
@@ -228,10 +224,6 @@ export async function obtenerMetadatosPorIsbn(isbn: string): Promise<MetadatosLi
     paginas:
       typeof volumeInfo.pageCount === 'number' && Number.isInteger(volumeInfo.pageCount) && volumeInfo.pageCount > 0
         ? volumeInfo.pageCount
-        : null,
-    clasificacionEdad:
-      volumeInfo.maturityRating === 'NOT_MATURE' || volumeInfo.maturityRating === 'MATURE'
-        ? volumeInfo.maturityRating
         : null,
   };
 }

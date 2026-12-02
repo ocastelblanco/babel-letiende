@@ -42,7 +42,6 @@ export interface ConocimientoGuardado {
   categorias: string[];
   idioma: string | null;
   paginas: number | null;
-  clasificacionEdad: 'NOT_MATURE' | 'MATURE' | null;
   fuenteSinopsis: string | null;
   actualizadoEn: string;
 }
@@ -192,15 +191,12 @@ export function combinarConocimiento(
     categorias: existente && existente.categorias.length > 0 ? existente.categorias : nuevo.categorias,
     idioma: existente?.idioma ?? nuevo.idioma,
     paginas: existente?.paginas ?? nuevo.paginas,
-    clasificacionEdad: existente?.clasificacionEdad ?? nuevo.clasificacionEdad,
     actualizadoEn: ahora,
   };
 }
 
 function tieneAlgo(datos: Omit<ConocimientoGuardado, 'bookId' | 'actualizadoEn'>): boolean {
-  return Boolean(
-    datos.sinopsis || datos.categorias.length > 0 || datos.idioma || datos.paginas !== null || datos.clasificacionEdad,
-  );
+  return Boolean(datos.sinopsis || datos.categorias.length > 0 || datos.idioma || datos.paginas !== null);
 }
 
 /** Procesa un libro. Nunca lanza: un fallo se cuenta como `error` y el lote sigue. */
@@ -234,7 +230,6 @@ export async function procesarLibro(bookId: string): Promise<ResultadoLibro> {
       categorias: metadatos.categorias,
       idioma: metadatos.idioma,
       paginas: metadatos.paginas,
-      clasificacionEdad: metadatos.clasificacionEdad as ConocimientoGuardado['clasificacionEdad'],
       fuenteSinopsis: metadatos.sinopsis ? metadatos.fuenteSinopsis : null,
     };
     if (!tieneAlgo(encontrado)) {

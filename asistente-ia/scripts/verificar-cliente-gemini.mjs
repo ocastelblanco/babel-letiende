@@ -33,7 +33,7 @@ const indice = {
   modelo: proveedor.modeloEmbeddings,
   dimensiones: 768,
   creadoEn: new Date().toISOString(),
-  entradas: libros.map((_, i) => ({ bookId: `l${i}`, hash: `h${i}`, sinSinopsis: false, idioma: 'es', clasificacionEdad: null })),
+  entradas: libros.map((_, i) => ({ bookId: `l${i}`, hash: `h${i}`, sinSinopsis: false, idioma: 'es' })),
   vectores: docs.vectores.map(cuantizar),
 };
 for (const [consulta, esperado] of [

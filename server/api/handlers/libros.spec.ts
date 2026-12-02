@@ -2152,7 +2152,6 @@ const conocimientoValido = {
   categorias: ['Juvenile Fiction', 'Fantasy'],
   idioma: 'es',
   paginas: 224,
-  clasificacionEdad: 'NOT_MATURE',
   fuenteSinopsis: 'sitio:www.tornamesa.co',
 };
 
@@ -2173,7 +2172,6 @@ describe('validarConocimiento', () => {
         categorias: [],
         idioma: null,
         paginas: null,
-        clasificacionEdad: null,
         fuenteSinopsis: null,
       },
     });
@@ -2209,7 +2207,6 @@ describe('validarConocimiento', () => {
     ['páginas negativas', { paginas: -1 }],
     ['páginas decimales', { paginas: 10.5 }],
     ['páginas por encima del tope', { paginas: 20_001 }],
-    ['clasificación desconocida', { clasificacionEdad: 'ADULTOS' }],
     ['fuente que no es una de las tres conocidas', { sinopsis: 'x'.repeat(50), fuenteSinopsis: 'otra-cosa' }],
   ])('rechaza cuando %s', (_motivo, valor) => {
     expect(validarConocimiento(valor)).toMatchObject({ valido: false });

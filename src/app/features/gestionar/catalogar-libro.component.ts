@@ -582,9 +582,6 @@ export class CatalogarLibroComponent implements OnInit, OnDestroy {
     if ((sobrescribir || controles.paginas.value === null) && metadatos.paginas) {
       controles.paginas.setValue(metadatos.paginas);
     }
-    if ((sobrescribir || controles.clasificacionEdad.value === '') && metadatos.clasificacionEdad) {
-      controles.clasificacionEdad.setValue(metadatos.clasificacionEdad);
-    }
   }
 
   /**

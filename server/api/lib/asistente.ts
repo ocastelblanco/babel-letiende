@@ -47,8 +47,6 @@ export interface FiltrosAsistente {
   idioma?: string;
   /** PVP máximo en COP. */
   precioMaximo?: number;
-  /** Excluye los libros que Google Books marca como `MATURE`. Es el único dato de edad que hay hoy. */
-  excluirContenidoAdulto?: boolean;
   /**
    * Filtros de autoría (T-0051c, ADR-019). Los pone el orquestador a partir de `buscar_libros`: el cliente no los
    * envía (`validarFiltros` no los lee). Un libro sin dato verificado NO los cumple: sin dato no se presume.
@@ -154,12 +152,6 @@ function validarFiltros(crudos: unknown): FiltrosAsistente {
     }
     filtros.precioMaximo = precio;
   }
-  if (crudos['excluirContenidoAdulto'] !== undefined && crudos['excluirContenidoAdulto'] !== null) {
-    if (typeof crudos['excluirContenidoAdulto'] !== 'boolean') {
-      throw new ErrorPeticion('excluirContenidoAdulto debe ser verdadero o falso.');
-    }
-    filtros.excluirContenidoAdulto = crudos['excluirContenidoAdulto'];
-  }
   return filtros;
 }
 
@@ -215,9 +207,6 @@ export function entradaCumpleAutoria(entrada: Pick<EntradaIndice, 'autoria' | 'r
 export function filtroDelIndice(filtros: FiltrosAsistente): (entrada: EntradaIndice) => boolean {
   return (entrada) => {
     if (filtros.idioma !== undefined && entrada.idioma !== filtros.idioma) {
-      return false;
-    }
-    if (filtros.excluirContenidoAdulto && entrada.clasificacionEdad === 'MATURE') {
       return false;
     }
     if (!entradaCumpleAutoria(entrada, filtros)) {

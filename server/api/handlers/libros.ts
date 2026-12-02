@@ -504,8 +504,6 @@ interface ConocimientoLibro {
   /** ISO 639-1 en minúscula (`es`, `en`). */
   idioma: string | null;
   paginas: number | null;
-  /** `NOT_MATURE` o `MATURE`. */
-  clasificacionEdad: 'NOT_MATURE' | 'MATURE' | null;
   /** `google-books`, `sitio:<dominio>` o `manual`; `null` si no hay sinopsis. */
   fuenteSinopsis: string | null;
   actualizadoEn: string;
@@ -585,14 +583,6 @@ export function validarConocimiento(valor: unknown): ResultadoValidacionConocimi
     paginas = datos['paginas'];
   }
 
-  let clasificacionEdad: 'NOT_MATURE' | 'MATURE' | null = null;
-  if (datos['clasificacionEdad'] !== undefined && datos['clasificacionEdad'] !== null) {
-    if (datos['clasificacionEdad'] !== 'NOT_MATURE' && datos['clasificacionEdad'] !== 'MATURE') {
-      return { valido: false, error: 'La clasificación por edad debe ser NOT_MATURE o MATURE.' };
-    }
-    clasificacionEdad = datos['clasificacionEdad'];
-  }
-
   let fuenteSinopsis: string | null = null;
   if (datos['fuenteSinopsis'] !== undefined && datos['fuenteSinopsis'] !== null) {
     if (
@@ -610,7 +600,7 @@ export function validarConocimiento(valor: unknown): ResultadoValidacionConocimi
     fuenteSinopsis = 'manual';
   }
 
-  return { valido: true, datos: { sinopsis, categorias, idioma, paginas, clasificacionEdad, fuenteSinopsis } };
+  return { valido: true, datos: { sinopsis, categorias, idioma, paginas, fuenteSinopsis } };
 }
 
 /**
@@ -1537,7 +1527,6 @@ export const handlerConocimiento: APIGatewayProxyHandlerV2 = async (event): Prom
       categorias: [],
       idioma: null,
       paginas: null,
-      clasificacionEdad: null,
       fuenteSinopsis: null,
       actualizadoEn: '',
     };

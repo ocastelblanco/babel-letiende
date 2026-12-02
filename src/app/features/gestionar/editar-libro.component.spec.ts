@@ -752,7 +752,6 @@ describe('EditarLibroComponent', () => {
       categorias: ['Ficción', 'Clásicos'],
       idioma: 'es',
       paginas: 471,
-      clasificacionEdad: 'NOT_MATURE' as const,
       fuenteSinopsis: 'sitio:www.tornamesa.co',
       actualizadoEn: '2026-11-17T00:00:00.000Z',
     };
@@ -777,7 +776,6 @@ describe('EditarLibroComponent', () => {
         categorias: 'Ficción, Clásicos',
         idioma: 'es',
         paginas: 471,
-        clasificacionEdad: 'NOT_MATURE',
       });
       expect(componente.fuenteSinopsis()).toBe('sitio:www.tornamesa.co');
       expect(componente.conocimientoCargado()).toBe(true);
@@ -800,7 +798,6 @@ describe('EditarLibroComponent', () => {
         categorias: ['Ficción'],
         idioma: 'es',
         paginas: 480,
-        clasificacionEdad: 'NOT_MATURE',
         fuenteSinopsis: 'sitio:www.tornamesa.co',
       });
     });

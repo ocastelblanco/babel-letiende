@@ -22,7 +22,7 @@ const metadatosVacios = {
   editorial: null,
   portadaUrl: null,
   pvp: null,
-  sinopsis: null, categorias: [] as string[], idioma: null, paginas: null, clasificacionEdad: null, fuenteSinopsis: null,
+  sinopsis: null, categorias: [] as string[], idioma: null, paginas: null, fuenteSinopsis: null,
 };
 const metadatosEncontrados = {
   titulo: 'Cien años de soledad',
@@ -34,7 +34,6 @@ const metadatosEncontrados = {
   categorias: ['Ficción', 'Clásicos'],
   idioma: 'es',
   paginas: 471,
-  clasificacionEdad: 'NOT_MATURE',
   fuenteSinopsis: 'sitio:www.tornamesa.co',
 };
 

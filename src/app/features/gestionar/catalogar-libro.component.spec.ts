@@ -74,7 +74,7 @@ const metadatosVacios = {
   editorial: null,
   portadaUrl: null,
   pvp: null,
-  sinopsis: null, categorias: [] as string[], idioma: null, paginas: null, clasificacionEdad: null, fuenteSinopsis: null,
+  sinopsis: null, categorias: [] as string[], idioma: null, paginas: null, fuenteSinopsis: null,
 };
 
 function configurarPrueba(descuentos: DescuentoEditorial[] = []) {
@@ -1476,7 +1476,6 @@ describe('CatalogarLibroComponent', () => {
       categorias: string[];
       idioma: string | null;
       paginas: number | null;
-      clasificacionEdad: 'NOT_MATURE' | 'MATURE' | null;
       fuenteSinopsis: string | null;
     };
     const metadatosViejos: Metadatos = { ...metadatosVacios, titulo: 'Título de la búsqueda vieja', autor: 'Autor viejo', pvp: 10000 };
@@ -2067,7 +2066,6 @@ describe('CatalogarLibroComponent', () => {
       categorias: ['Juvenile Fiction', 'Fantasy'],
       idioma: 'es',
       paginas: 224,
-      clasificacionEdad: 'NOT_MATURE' as const,
       fuenteSinopsis: 'sitio:www.tornamesa.co',
     };
 
@@ -2094,7 +2092,6 @@ describe('CatalogarLibroComponent', () => {
         categorias: 'Juvenile Fiction, Fantasy',
         idioma: 'es',
         paginas: 224,
-        clasificacionEdad: 'NOT_MATURE',
       });
       expect(componente.fuenteSinopsis()).toBe('sitio:www.tornamesa.co');
       expect(fixture.nativeElement.textContent).toContain('Fuente: tornamesa.co');
@@ -2147,7 +2144,6 @@ describe('CatalogarLibroComponent', () => {
         categorias: 'Fantasía,  Juvenil , Fantasía',
         idioma: 'ES',
         paginas: 200,
-        clasificacionEdad: 'NOT_MATURE',
       });
       componente.fuenteSinopsis.set('google-books');
 
@@ -2161,7 +2157,6 @@ describe('CatalogarLibroComponent', () => {
         categorias: ['Fantasía', 'Juvenil'],
         idioma: 'es',
         paginas: 200,
-        clasificacionEdad: 'NOT_MATURE',
         fuenteSinopsis: 'google-books',
       });
       peticion.flush({ titulo: 'Libro de prueba' });
@@ -2218,7 +2213,6 @@ describe('CatalogarLibroComponent', () => {
         categorias: '',
         idioma: '',
         paginas: null,
-        clasificacionEdad: '',
       });
       expect(componente.fuenteSinopsis()).toBeNull();
     });
