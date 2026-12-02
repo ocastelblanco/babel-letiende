@@ -61,7 +61,7 @@ describe('ChatMelquiadesComponent', () => {
     await montar(true);
     // El botón es el logo: su nombre accesible sale del alt de la imagen.
     const logo = q<HTMLImageElement>('button [data-testid="logo-melquiades"]');
-    expect(logo?.getAttribute('src')).toBe('/logo-melquiades.svg');
+    expect(logo?.getAttribute('src')).toBe('logo-melquiades.svg');
     expect(logo?.getAttribute('alt')).toBe('Melquíades');
     q<HTMLButtonElement>('button')?.click();
     fixture.detectChanges();
