@@ -59,4 +59,9 @@ describe('AdminInicioComponent', () => {
     const enlace = fixture.nativeElement.querySelector('a[href="/admin/carga-conocimiento"]') as HTMLAnchorElement | null;
     expect(enlace).not.toBeNull();
   });
+
+  it('enlaza la sección Melquíades a /admin/melquiades', () => {
+    const enlace = fixture.nativeElement.querySelector('a[href="/admin/melquiades"]') as HTMLAnchorElement | null;
+    expect(enlace?.textContent).toContain('Melquíades');
+  });
 });

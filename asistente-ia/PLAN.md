@@ -236,7 +236,9 @@ Partida en dos PRs (decidido el 24/11/2026): **7a** backend (`ASISTENTE_ACCESO` 
 ### Fase 8 — Tablero y análisis · `T-0080` · capacidad: métricas de desempeño y consumo
 
 - [ ] **Decidido el 24/11/2026:** la sección «Datos del asistente» se renombra «Melquíades», conserva el flujo de carga de sinopsis y suma el panel para los administradores (los stakeholders). Tres fuentes, sin mezclarlas: construcción (ledger `metrics/events`), operación (resumen diario de `babel-asistente-registros`, para no escanearla en cada visita) y calidad (resúmenes de la suite).
-- [ ] Panel: conversaciones, % de valoraciones positivas, tasa de rechazo, libros inventados por cada 100 respuestas, costo por conversación, latencia p50/p95, tokens; interruptor.
+- [x] **Panel de solo lectura (T-0080a, 02/12/2026):** `GET /api/asistente/panel?dias=7|30` (solo administrador, rol IAM de solo lectura, sin el texto de las consultas) y pantalla `/admin/melquiades`: respuestas, visitantes por día, % de valoraciones positivas, costo por respuesta, latencia p50/p95, tokens, gasto contra el tope, banderas y cifras por versión del prompt. Lee con `Scan` (suficiente para cientos de respuestas al día); si los registros pasan de unos 5.000, se agrega el resumen diario.
+- [ ] «Libros inventados por cada 100 respuestas» y tasa de rechazo: salen de la revisión manual del PR B (`T-0080b`); el panel los muestra como «sin medir».
+- [ ] Interruptor desde el panel (`PUT`, solo administrador, con confirmación y registro de quién y cuándo): PR B.
 - [ ] Cola de revisión manual: el usuario marca 20 respuestas reales (bien, mal recomendado, inventado).
 - [ ] Análisis de una página con hallazgos y **una mejora aplicada y medida**.
 

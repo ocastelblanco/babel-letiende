@@ -115,5 +115,12 @@ export const routes: Routes = [
     canActivate: [RoleGuard('administrador')],
     title: 'Cargar datos del asistente - Le Tiende',
   },
+  {
+    // Panel de operación de Melquíades (Fase 8, T-0080a) — solo lectura, solo administrador.
+    path: 'admin/melquiades',
+    loadComponent: () => import('./features/admin/panel-melquiades.component').then((m) => m.PanelMelquiadesComponent),
+    canActivate: [RoleGuard('administrador')],
+    title: 'Melquíades - Le Tiende',
+  },
   { path: '**', redirectTo: '' },
 ];

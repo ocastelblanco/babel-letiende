@@ -1,0 +1,155 @@
+<div class="min-h-screen bg-surface px-4 py-8">
+  <div class="mx-auto max-w-3xl">
+    <h1 class="mb-2 text-2xl font-bold text-primary">Melquíades</h1>
+    <p class="mb-6 text-sm text-primary/70">
+      Cifras de operación del asistente de recomendación. Cada fila es una respuesta, no una conversación completa. No
+      se muestra el texto de las preguntas de los visitantes.
+    </p>
+
+    <div class="mb-6 flex gap-2" role="group" aria-label="Rango de días">
+      @for (rango of rangos; track rango) {
+        <button
+          type="button"
+          class="rounded-xl px-4 py-2 text-sm font-semibold"
+          [class.bg-primary]="dias() === rango"
+          [class.text-white]="dias() === rango"
+          [class.bg-white]="dias() !== rango"
+          [class.text-primary]="dias() !== rango"
+          [attr.aria-pressed]="dias() === rango"
+          [disabled]="cargando()"
+          (click)="elegir(rango)"
+        >
+          Últimos {{ rango }} días
+        </button>
+      }
+    </div>
+
+    @if (error()) {
+      <p class="mb-4 text-sm text-danger" role="alert">{{ error() }}</p>
+    }
+    @if (cargando() && !panel()) {
+      <p class="text-sm text-primary/70">Cargando…</p>
+    }
+
+    @if (panel(); as p) {
+      <section class="mb-6 rounded-2xl bg-white p-6 shadow-[0_4px_16px_rgba(35,12,0,0.08)]" aria-label="Estado">
+        <p class="mb-2 text-sm font-semibold text-primary">Estado hoy</p>
+        <ul class="text-sm text-primary/80" data-testid="estado">
+          <li>Asistente en el entorno: {{ p.estado.activoEnEntorno ? 'activo' : 'apagado' }}</li>
+          <li>Acceso: {{ p.estado.acceso === 'publico' ? 'público' : 'solo personal' }}</li>
+          <li>Interruptor: {{ p.estado.interruptorEncendido ? 'encendido' : 'apagado' }}</li>
+          <li>Tope diario de gasto: {{ usd(p.estado.topeDiarioMicroUsd) }}</li>
+          <li>Mensajes por visitante y día: {{ p.estado.mensajesPorVisitanteDia }}</li>
+        </ul>
+      </section>
+
+      <section class="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3" aria-label="Totales" data-testid="totales">
+        <div class="rounded-2xl bg-white p-4 shadow-[0_4px_16px_rgba(35,12,0,0.08)]">
+          <p class="text-xs text-primary/70">Respuestas</p>
+          <p class="text-xl font-bold text-primary">{{ numero(p.totales.respuestas) }}</p>
+        </div>
+        <div class="rounded-2xl bg-white p-4 shadow-[0_4px_16px_rgba(35,12,0,0.08)]">
+          <p class="text-xs text-primary/70">Visitantes (suma por día)</p>
+          <p class="text-xl font-bold text-primary">{{ numero(p.totales.visitantesDia) }}</p>
+        </div>
+        <div class="rounded-2xl bg-white p-4 shadow-[0_4px_16px_rgba(35,12,0,0.08)]">
+          <p class="text-xs text-primary/70">Valoraciones positivas</p>
+          <p class="text-xl font-bold text-primary">{{ porcentaje(p.totales.porcentajePositivas) }}</p>
+          <p class="text-xs text-primary/70">
+            {{ p.totales.positivas }} arriba · {{ p.totales.negativas }} abajo · {{ p.totales.sinValorar }} sin valorar
+          </p>
+        </div>
+        <div class="rounded-2xl bg-white p-4 shadow-[0_4px_16px_rgba(35,12,0,0.08)]">
+          <p class="text-xs text-primary/70">Costo total</p>
+          <p class="text-xl font-bold text-primary">{{ usd(p.totales.costoMicroUsd) }}</p>
+          <p class="text-xs text-primary/70">{{ usd(p.totales.costoPorRespuestaMicroUsd) }} por respuesta</p>
+        </div>
+        <div class="rounded-2xl bg-white p-4 shadow-[0_4px_16px_rgba(35,12,0,0.08)]">
+          <p class="text-xs text-primary/70">Latencia (mediana · p95)</p>
+          <p class="text-xl font-bold text-primary">
+            {{ segundos(p.totales.latenciaP50Ms) }} · {{ segundos(p.totales.latenciaP95Ms) }}
+          </p>
+        </div>
+        <div class="rounded-2xl bg-white p-4 shadow-[0_4px_16px_rgba(35,12,0,0.08)]">
+          <p class="text-xs text-primary/70">Tokens (entrada · salida)</p>
+          <p class="text-xl font-bold text-primary">
+            {{ numero(p.totales.tokensEntrada) }} · {{ numero(p.totales.tokensSalida) }}
+          </p>
+        </div>
+      </section>
+
+      <section class="mb-6 rounded-2xl bg-white p-6 shadow-[0_4px_16px_rgba(35,12,0,0.08)]" aria-label="Alertas">
+        <p class="mb-2 text-sm font-semibold text-primary">Casos a vigilar</p>
+        <ul class="text-sm text-primary/80" data-testid="banderas">
+          <li>Sin resultados: {{ p.totales.sinResultados }}</li>
+          <li>Bloqueadas: {{ p.totales.bloqueadas }}</li>
+          <li>Sospecha de inyección: {{ p.totales.sospechaInyeccion }}</li>
+          <li>Búsqueda forzada: {{ p.totales.busquedaForzada }}</li>
+          <li>Con fallos de herramientas: {{ p.totales.fallosHerramientas }}</li>
+          <li>Tiempo agotado: {{ p.totales.tiempoAgotado }}</li>
+        </ul>
+        <p class="mt-3 text-xs text-primary/70">
+          «Libros inventados por cada 100 respuestas»: sin medir todavía. Saldrá de la revisión manual de respuestas.
+        </p>
+      </section>
+
+      <section class="mb-6 overflow-x-auto rounded-2xl bg-white p-6 shadow-[0_4px_16px_rgba(35,12,0,0.08)]" aria-label="Por día">
+        <p class="mb-2 text-sm font-semibold text-primary">Por día</p>
+        <table class="w-full text-left text-sm text-primary/80" data-testid="por-dia">
+          <thead>
+            <tr class="text-xs text-primary/70">
+              <th class="pb-2 pr-3 font-medium">Día</th>
+              <th class="pb-2 pr-3 font-medium">Respuestas</th>
+              <th class="pb-2 pr-3 font-medium">Visitantes</th>
+              <th class="pb-2 pr-3 font-medium">👍 / 👎</th>
+              <th class="pb-2 pr-3 font-medium">Gasto</th>
+              <th class="pb-2 font-medium">% del tope</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (dia of p.porDia; track dia.dia) {
+              <tr>
+                <td class="py-1 pr-3">{{ dia.dia }}</td>
+                <td class="py-1 pr-3">{{ dia.respuestas }}</td>
+                <td class="py-1 pr-3">{{ dia.visitantes }}</td>
+                <td class="py-1 pr-3">{{ dia.positivas }} / {{ dia.negativas }}</td>
+                <td class="py-1 pr-3">{{ usd(dia.gastoControlMicroUsd) }}</td>
+                <td class="py-1">{{ porcentajeDelTope(dia.gastoControlMicroUsd, p.estado.topeDiarioMicroUsd) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </section>
+
+      <section class="mb-6 overflow-x-auto rounded-2xl bg-white p-6 shadow-[0_4px_16px_rgba(35,12,0,0.08)]" aria-label="Por versión del prompt">
+        <p class="mb-2 text-sm font-semibold text-primary">Por versión del prompt</p>
+        @if (p.porVersion.length === 0) {
+          <p class="text-sm text-primary/70">Sin respuestas en este rango.</p>
+        } @else {
+          <table class="w-full text-left text-sm text-primary/80" data-testid="por-version">
+            <thead>
+              <tr class="text-xs text-primary/70">
+                <th class="pb-2 pr-3 font-medium">Versión</th>
+                <th class="pb-2 pr-3 font-medium">Respuestas</th>
+                <th class="pb-2 pr-3 font-medium">👍 / 👎</th>
+                <th class="pb-2 pr-3 font-medium">Latencia mediana</th>
+                <th class="pb-2 font-medium">Costo por respuesta</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (v of p.porVersion; track v.versionPrompt) {
+                <tr>
+                  <td class="py-1 pr-3">{{ v.versionPrompt }}</td>
+                  <td class="py-1 pr-3">{{ v.respuestas }}</td>
+                  <td class="py-1 pr-3">{{ v.positivas }} / {{ v.negativas }}</td>
+                  <td class="py-1 pr-3">{{ segundos(v.latenciaP50Ms) }}</td>
+                  <td class="py-1">{{ usd(v.costoPorRespuestaMicroUsd) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      </section>
+    }
+  </div>
+</div>
