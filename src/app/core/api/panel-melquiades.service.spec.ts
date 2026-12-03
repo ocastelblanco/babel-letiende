@@ -53,4 +53,24 @@ describe('PanelMelquiadesService', () => {
     httpMock.expectOne((r) => r.url === '/api/asistente/panel').flush({ error: 'No autorizado.' }, { status: 403, statusText: 'Forbidden' });
     expect(await promesa).toEqual({ exito: false, error: 'No autorizado.' });
   });
+
+  it('cambiarInterruptor envía PUT con el token y el valor', async () => {
+    const servicio = configurar('tok');
+    const promesa = servicio.cambiarInterruptor(false);
+    await Promise.resolve();
+    const peticion = httpMock.expectOne('/api/asistente/interruptor');
+    expect(peticion.request.method).toBe('PUT');
+    expect(peticion.request.body).toEqual({ activo: false });
+    expect(peticion.request.headers.get('Authorization')).toBe('Bearer tok');
+    peticion.flush({ activo: false });
+    expect(await promesa).toEqual({ exito: true });
+  });
+
+  it('cambiarInterruptor devuelve el mensaje del backend si falla', async () => {
+    const servicio = configurar('tok');
+    const promesa = servicio.cambiarInterruptor(true);
+    await Promise.resolve();
+    httpMock.expectOne('/api/asistente/interruptor').flush({ error: 'No autorizado.' }, { status: 403, statusText: 'Forbidden' });
+    expect(await promesa).toEqual({ exito: false, error: 'No autorizado.' });
+  });
 });

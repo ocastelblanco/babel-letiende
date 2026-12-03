@@ -33,17 +33,18 @@ const panel: PanelMelquiades = {
     tiempoAgotado: 0,
   },
   porVersion: [{ versionPrompt: 'v8', respuestas: 10, positivas: 4, negativas: 1, latenciaP50Ms: 3000, costoPorRespuestaMicroUsd: 5227 }],
-  estado: { activoEnEntorno: true, acceso: 'publico', interruptorEncendido: true, topeDiarioMicroUsd: 3_000_000, mensajesPorVisitanteDia: 30 },
+  estado: { activoEnEntorno: true, acceso: 'publico', interruptorEncendido: true, interruptorCambiadoPor: null, interruptorCambiadoEn: null, topeDiarioMicroUsd: 3_000_000, mensajesPorVisitanteDia: 30 },
 };
 
 describe('PanelMelquiadesComponent', () => {
   let fixture: ComponentFixture<PanelMelquiadesComponent>;
   const cargar = vi.fn();
+  const cambiarInterruptor = vi.fn();
 
   async function crear() {
     TestBed.configureTestingModule({
       imports: [PanelMelquiadesComponent],
-      providers: [{ provide: PanelMelquiadesService, useValue: { cargar } }],
+      providers: [{ provide: PanelMelquiadesService, useValue: { cargar, cambiarInterruptor } }],
     });
     fixture = TestBed.createComponent(PanelMelquiadesComponent);
     fixture.detectChanges();
@@ -53,14 +54,17 @@ describe('PanelMelquiadesComponent', () => {
 
   const texto = (selector: string) => (fixture.nativeElement.querySelector(selector) as HTMLElement | null)?.textContent ?? '';
 
-  beforeEach(() => cargar.mockReset());
+  beforeEach(() => {
+    cargar.mockReset();
+    cambiarInterruptor.mockReset();
+  });
 
   it('al abrir pide los últimos 7 días y pinta estado, totales y alertas', async () => {
     cargar.mockResolvedValue({ exito: true, panel });
     await crear();
     expect(cargar).toHaveBeenCalledWith(7);
     expect(texto('[data-testid="estado"]')).toContain('público');
-    expect(texto('[data-testid="estado"]')).toContain('US$3,000');
+    expect(texto('[data-testid="estado"]')).toContain('US$3,00');
     expect(texto('[data-testid="totales"]')).toContain('80 %');
     expect(texto('[data-testid="totales"]')).toContain('3,0 s');
     expect(texto('[data-testid="banderas"]')).toContain('Sospecha de inyección: 2');
@@ -87,6 +91,59 @@ describe('PanelMelquiadesComponent', () => {
   it('muestra el error cuando el panel no carga', async () => {
     cargar.mockResolvedValue({ exito: false, error: 'No autorizado.' });
     await crear();
+    expect(texto('[role="alert"]')).toContain('No autorizado.');
+  });
+
+  it('el tope se muestra como dólares enteros, no como miles', async () => {
+    cargar.mockResolvedValue({ exito: true, panel });
+    await crear();
+    expect(texto('[data-testid="estado"]')).toContain('Tope diario de gasto: US$3,00');
+    expect(texto('[data-testid="estado"]')).not.toContain('3,000');
+  });
+
+  it('apagar pide confirmación y no llama al backend hasta confirmar; al confirmar recarga el panel', async () => {
+    cargar.mockResolvedValue({ exito: true, panel });
+    cambiarInterruptor.mockResolvedValue({ exito: true });
+    await crear();
+    (fixture.nativeElement.querySelector('[data-testid="interruptor"] button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(texto('[data-testid="interruptor"]')).toContain('Dejará de responder a todos los visitantes');
+    expect(cambiarInterruptor).not.toHaveBeenCalled();
+    (fixture.nativeElement.querySelector('[data-testid="confirmar-interruptor"]') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    expect(cambiarInterruptor).toHaveBeenCalledWith(false);
+    expect(cargar).toHaveBeenCalledTimes(2);
+  });
+
+  it('cancelar la confirmación no cambia nada', async () => {
+    cargar.mockResolvedValue({ exito: true, panel });
+    await crear();
+    (fixture.nativeElement.querySelector('[data-testid="interruptor"] button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    const botones = fixture.nativeElement.querySelectorAll('[data-testid="interruptor"] button') as NodeListOf<HTMLButtonElement>;
+    botones[1].click();
+    fixture.detectChanges();
+    expect(cambiarInterruptor).not.toHaveBeenCalled();
+    expect(texto('[data-testid="interruptor"]')).toContain('Apagar Melquíades');
+  });
+
+  it('con el interruptor apagado ofrece encenderlo y muestra quién lo cambió', async () => {
+    const apagado = { ...panel, estado: { ...panel.estado, interruptorEncendido: false, interruptorCambiadoPor: 'admin@letiende.co', interruptorCambiadoEn: '2026-12-02T20:00:00.000Z' } };
+    cargar.mockResolvedValue({ exito: true, panel: apagado });
+    await crear();
+    expect(texto('[data-testid="interruptor"]')).toContain('Encender Melquíades');
+    expect(texto('[data-testid="ultimo-cambio"]')).toContain('admin@letiende.co');
+  });
+
+  it('si el cambio falla muestra el error', async () => {
+    cargar.mockResolvedValue({ exito: true, panel });
+    cambiarInterruptor.mockResolvedValue({ exito: false, error: 'No autorizado.' });
+    await crear();
+    (fixture.nativeElement.querySelector('[data-testid="interruptor"] button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    (fixture.nativeElement.querySelector('[data-testid="confirmar-interruptor"]') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    fixture.detectChanges();
     expect(texto('[role="alert"]')).toContain('No autorizado.');
   });
 });

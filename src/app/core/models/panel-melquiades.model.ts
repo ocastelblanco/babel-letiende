@@ -51,6 +51,8 @@ export interface PanelMelquiades {
     activoEnEntorno: boolean;
     acceso: 'personal' | 'publico';
     interruptorEncendido: boolean;
+    interruptorCambiadoPor: string | null;
+    interruptorCambiadoEn: string | null;
     topeDiarioMicroUsd: number;
     mensajesPorVisitanteDia: number;
   };

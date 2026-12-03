@@ -77,12 +77,14 @@ describe('GET /api/asistente/panel', () => {
   it('refleja el interruptor apagado y el gasto del día', async () => {
     obtenerPorClaveMock.mockImplementation(async (tabla: string, clave: { email?: string; clave?: string }) => {
       if (tabla === 'usuarios') return { rol: 'administrador' };
-      if (clave.clave === 'interruptor') return { activo: false };
+      if (clave.clave === 'interruptor') return { activo: false, cambiadoPor: 'admin@letiende.co', cambiadoEn: '2026-12-02T20:00:00.000Z' };
       if (clave.clave?.startsWith('gasto#')) return { microUsd: 1234 };
       return undefined;
     });
     const cuerpo = JSON.parse(respuesta(await handler(evento(), {} as never, () => undefined)).body);
     expect(cuerpo.estado.interruptorEncendido).toBe(false);
+    expect(cuerpo.estado.interruptorCambiadoPor).toBe('admin@letiende.co');
+    expect(cuerpo.estado.interruptorCambiadoEn).toBe('2026-12-02T20:00:00.000Z');
     expect(cuerpo.porDia[cuerpo.porDia.length - 1].gastoControlMicroUsd).toBe(1234);
   });
 
