@@ -108,12 +108,25 @@ export const routes: Routes = [
     title: 'Validar libros - Le Tiende',
   },
   {
-    // Carga retroactiva de sinopsis y datos del asistente (T-0013, ADR-018) — solo administrador.
-    path: 'admin/carga-conocimiento',
-    loadComponent: () =>
-      import('./features/admin/carga-conocimiento.component').then((m) => m.CargaConocimientoComponent),
+    // Melquíades: panel de operación (Fase 8, T-0080a) y carga de datos de los libros (T-0013, ADR-018) en una sola
+    // sección con pestañas — solo administrador.
+    path: 'admin/melquiades',
+    loadComponent: () => import('./features/admin/melquiades-inicio.component').then((m) => m.MelquiadesInicioComponent),
     canActivate: [RoleGuard('administrador')],
-    title: 'Cargar datos del asistente - Le Tiende',
+    title: 'Melquíades - Le Tiende',
+    children: [
+      {
+        path: '',
+        loadComponent: () => import('./features/admin/panel-melquiades.component').then((m) => m.PanelMelquiadesComponent),
+      },
+      {
+        path: 'datos',
+        loadComponent: () =>
+          import('./features/admin/carga-conocimiento.component').then((m) => m.CargaConocimientoComponent),
+      },
+    ],
   },
+  // Dirección anterior de la carga de datos.
+  { path: 'admin/carga-conocimiento', redirectTo: 'admin/melquiades/datos' },
   { path: '**', redirectTo: '' },
 ];

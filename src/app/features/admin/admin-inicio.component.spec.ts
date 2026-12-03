@@ -55,8 +55,13 @@ describe('AdminInicioComponent', () => {
     expect(enlace).not.toBeNull();
   });
 
-  it('enlaza la sección Datos del asistente a /admin/carga-conocimiento', () => {
-    const enlace = fixture.nativeElement.querySelector('a[href="/admin/carga-conocimiento"]') as HTMLAnchorElement | null;
-    expect(enlace).not.toBeNull();
+  it('ya no hay una tarjeta aparte «Datos del asistente»: vive dentro de Melquíades', () => {
+    expect(fixture.nativeElement.querySelector('a[href="/admin/carga-conocimiento"]')).toBeNull();
+    expect(fixture.nativeElement.textContent).not.toContain('Datos del asistente');
+  });
+
+  it('enlaza la sección Melquíades a /admin/melquiades', () => {
+    const enlace = fixture.nativeElement.querySelector('a[href="/admin/melquiades"]') as HTMLAnchorElement | null;
+    expect(enlace?.textContent).toContain('Melquíades');
   });
 });
