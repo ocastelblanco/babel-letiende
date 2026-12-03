@@ -40,7 +40,17 @@ export interface ResumenVersionPanel {
   costoPorRespuestaMicroUsd: number | null;
 }
 
+export interface ResumenRevisionPanel {
+  revisadas: number;
+  bien: number;
+  mal: number;
+  inventado: number;
+  inventadosPor100: number | null;
+  rechazoPor100: number | null;
+}
+
 export interface PanelMelquiades {
+  revision: ResumenRevisionPanel;
   dias: number;
   desde: string;
   hasta: string;

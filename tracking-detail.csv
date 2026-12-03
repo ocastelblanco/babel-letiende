@@ -320,3 +320,4 @@ Backend,02/12/2026 15:13,02/12/2026 15:14,0:01:00,AI,Sonnet 5.5,"Diagnostico del
 Frontend,02/12/2026 15:38,02/12/2026 15:39,0:01:00,AI,Sonnet 5.5,"Corrige la ruta del logo de Melquiades y de la portada generica: relativas al baseHref /libros/ (404 en produccion)",Claude Code,cli,low
 Specs definition,02/12/2026 18:24,02/12/2026 18:25,0:01:00,AI,Sonnet 5.5,"Plan de la Fase 8: panel Melquiades en dos PR (lectura y luego interruptor y cola de revision)",Claude Code,cli,low
 Backend,02/12/2026 19:13,02/12/2026 19:17,0:04:00,AI,Sonnet 5.5,"Panel Melquiades de solo lectura: endpoint GET /api/asistente/panel, rol IAM de lectura, pantalla /admin/melquiades y pruebas",Claude Code,cli,medium
+Backend,03/12/2026 10:01,03/12/2026 10:04,0:03:00,AI,Sonnet 5.5,"Cola de revision manual de Melquiades: tabla de veredictos, endpoints GET/PUT /api/asistente/revision con rol IAM propio, pestana Revision y cifras en el panel",Claude Code,cli,medium

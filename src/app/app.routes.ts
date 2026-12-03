@@ -120,6 +120,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/admin/panel-melquiades.component').then((m) => m.PanelMelquiadesComponent),
       },
       {
+        path: 'revision',
+        loadComponent: () =>
+          import('./features/admin/revision-melquiades.component').then((m) => m.RevisionMelquiadesComponent),
+      },
+      {
         path: 'datos',
         loadComponent: () =>
           import('./features/admin/carga-conocimiento.component').then((m) => m.CargaConocimientoComponent),

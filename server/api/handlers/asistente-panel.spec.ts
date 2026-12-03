@@ -30,6 +30,7 @@ beforeEach(() => {
   process.env['TABLA_USUARIOS'] = 'usuarios';
   process.env['TABLA_CONTROL'] = 'control';
   process.env['TABLA_REGISTROS'] = 'registros';
+  process.env['TABLA_REVISIONES'] = 'revisiones';
   process.env['ASISTENTE_ACTIVO'] = 'true';
   process.env['ASISTENTE_ACCESO'] = 'publico';
   process.env['ASISTENTE_TOPE_DIARIO_USD'] = '3';
@@ -93,5 +94,22 @@ describe('GET /api/asistente/panel', () => {
     const r = respuesta(await handler(evento(), {} as never, () => undefined));
     expect(r.statusCode).toBe(500);
     expect(r.body).not.toContain('secreto');
+  });
+
+  it('incluye el resumen de la revisión manual del rango, leyendo solo día y veredicto', async () => {
+    const hoy = new Date().toISOString().slice(0, 10);
+    escanearProyeccionMock.mockImplementation(async (tabla: string) =>
+      tabla === 'revisiones'
+        ? [
+            { registroId: 'a', dia: hoy, veredicto: 'bien' },
+            { registroId: 'b', dia: hoy, veredicto: 'inventado' },
+          ]
+        : [],
+    );
+    const cuerpo = JSON.parse(respuesta(await handler(evento(), {} as never, () => undefined)).body);
+    expect(cuerpo.revision.revisadas).toBeGreaterThanOrEqual(0);
+    const llamadaRevisiones = escanearProyeccionMock.mock.calls.find((c) => c[0] === 'revisiones');
+    expect(llamadaRevisiones?.[1]).toEqual(['registroId', 'dia', 'veredicto']);
+    expect(cuerpo.revision).toHaveProperty('inventadosPor100');
   });
 });

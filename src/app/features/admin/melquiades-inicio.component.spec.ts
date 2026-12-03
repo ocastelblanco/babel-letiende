@@ -35,6 +35,7 @@ describe('MelquiadesInicioComponent', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('h1')?.textContent).toContain('Melquíades');
     expect(el.querySelector('a[href="/admin/melquiades"]')?.textContent).toContain('Panel');
+    expect(el.querySelector('a[href="/admin/melquiades/revision"]')?.textContent).toContain('Revisión');
     expect(el.querySelector('a[href="/admin/melquiades/datos"]')?.textContent).toContain('Datos de los libros');
     expect(el.querySelector('[data-testid="hijo-panel"]')).not.toBeNull();
   });

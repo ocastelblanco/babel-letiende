@@ -33,6 +33,7 @@ const panel: PanelMelquiades = {
     tiempoAgotado: 0,
   },
   porVersion: [{ versionPrompt: 'v8', respuestas: 10, positivas: 4, negativas: 1, latenciaP50Ms: 3000, costoPorRespuestaMicroUsd: 5227 }],
+  revision: { revisadas: 8, bien: 5, mal: 2, inventado: 1, inventadosPor100: 12.5, rechazoPor100: 37.5 },
   estado: { activoEnEntorno: true, acceso: 'publico', interruptorEncendido: true, interruptorCambiadoPor: null, interruptorCambiadoEn: null, topeDiarioMicroUsd: 3_000_000, mensajesPorVisitanteDia: 30 },
 };
 
@@ -145,5 +146,18 @@ describe('PanelMelquiadesComponent', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     expect(texto('[role="alert"]')).toContain('No autorizado.');
+  });
+
+  it('muestra las cifras de la revisión manual, y avisa si aún no hay', async () => {
+    cargar.mockResolvedValue({ exito: true, panel });
+    await crear();
+    expect(texto('[data-testid="revision"]')).toContain('8 respuestas revisadas');
+    expect(texto('[data-testid="revision"]')).toContain('12,5 %');
+    expect(texto('[data-testid="revision"]')).toContain('37,5 %');
+    cargar.mockResolvedValue({ exito: true, panel: { ...panel, revision: { revisadas: 0, bien: 0, mal: 0, inventado: 0, inventadosPor100: null, rechazoPor100: null } } });
+    (fixture.nativeElement.querySelectorAll('button')[1] as HTMLButtonElement).click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(texto('[data-testid="revision"]')).toContain('todavía no hay respuestas revisadas');
   });
 });
