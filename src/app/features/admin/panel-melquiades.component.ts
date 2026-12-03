@@ -19,6 +19,9 @@ export class PanelMelquiadesComponent implements OnInit {
   protected readonly panel = signal<PanelMelquiades | null>(null);
   protected readonly cargando = signal(false);
   protected readonly error = signal<string | null>(null);
+  /** Cambio de interruptor pendiente de confirmar (`true` = encender, `false` = apagar); `null` = nada pendiente. */
+  protected readonly confirmando = signal<boolean | null>(null);
+  protected readonly cambiando = signal(false);
 
   ngOnInit(): void {
     void this.cargar();
@@ -41,8 +44,37 @@ export class PanelMelquiadesComponent implements OnInit {
     this.cargando.set(false);
   }
 
+  protected pedirConfirmacion(activo: boolean): void {
+    this.confirmando.set(activo);
+  }
+
+  protected cancelarConfirmacion(): void {
+    this.confirmando.set(null);
+  }
+
+  protected async confirmarCambio(): Promise<void> {
+    const activo = this.confirmando();
+    if (activo === null) {
+      return;
+    }
+    this.cambiando.set(true);
+    this.error.set(null);
+    const resultado = await this.servicio.cambiarInterruptor(activo);
+    this.confirmando.set(null);
+    if (resultado.exito) {
+      await this.cargar();
+    } else {
+      this.error.set(resultado.error);
+    }
+    this.cambiando.set(false);
+  }
+
+  protected fechaBogota(iso: string): string {
+    return new Date(iso).toLocaleString('es-CO', { timeZone: 'America/Bogota', dateStyle: 'short', timeStyle: 'short' });
+  }
+
   protected usd(microUsd: number | null): string {
-    return microUsd === null ? '—' : `US$${(microUsd / 1_000_000).toLocaleString('es-CO', { minimumFractionDigits: 3, maximumFractionDigits: 3 })}`;
+    return microUsd === null ? '—' : `US$${(microUsd / 1_000_000).toLocaleString('es-CO', { minimumFractionDigits: 2, maximumFractionDigits: 4 })}`;
   }
 
   protected segundos(ms: number | null): string {

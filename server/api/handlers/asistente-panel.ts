@@ -24,6 +24,9 @@ interface RespuestaPanel extends Panel {
     activoEnEntorno: boolean;
     acceso: 'personal' | 'publico';
     interruptorEncendido: boolean;
+    /** Último cambio del interruptor desde el panel; `null` si nunca se ha cambiado ahí. */
+    interruptorCambiadoPor: string | null;
+    interruptorCambiadoEn: string | null;
     topeDiarioMicroUsd: number;
     mensajesPorVisitanteDia: number;
   };
@@ -69,7 +72,7 @@ export const handler: APIGatewayProxyHandlerV2 = async (event): Promise<APIGatew
           return [dia, typeof item?.microUsd === 'number' ? item.microUsd : null] as const;
         }),
       ),
-      obtenerPorClave<{ activo?: boolean }>(tablaControl, { clave: 'interruptor' }),
+      obtenerPorClave<{ activo?: boolean; cambiadoPor?: string; cambiadoEn?: string }>(tablaControl, { clave: 'interruptor' }),
     ]);
 
     const limites = limitesDelEntorno();
@@ -79,6 +82,8 @@ export const handler: APIGatewayProxyHandlerV2 = async (event): Promise<APIGatew
         activoEnEntorno: process.env['ASISTENTE_ACTIVO'] === 'true',
         acceso: process.env['ASISTENTE_ACCESO'] === 'publico' ? 'publico' : 'personal',
         interruptorEncendido: interruptor?.activo !== false,
+        interruptorCambiadoPor: interruptor?.cambiadoPor ?? null,
+        interruptorCambiadoEn: interruptor?.cambiadoEn ?? null,
         topeDiarioMicroUsd: limites.topeDiarioMicroUsd,
         mensajesPorVisitanteDia: limites.mensajesPorVisitanteDia,
       },
