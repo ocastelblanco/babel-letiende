@@ -27,6 +27,15 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
             >Panel</a
           >
           <a
+            routerLink="/admin/melquiades/revision"
+            routerLinkActive="bg-primary text-neutral"
+            #revision="routerLinkActive"
+            [class.text-primary]="!revision.isActive"
+            ariaCurrentWhenActive="page"
+            class="flex h-10 flex-1 items-center justify-center rounded-xl text-sm font-semibold transition-opacity hover:opacity-90"
+            >Revisión</a
+          >
+          <a
             routerLink="/admin/melquiades/datos"
             routerLinkActive="bg-primary text-neutral"
             #datos="routerLinkActive"

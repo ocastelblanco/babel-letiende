@@ -134,9 +134,16 @@
           <li>Con fallos de herramientas: {{ p.totales.fallosHerramientas }}</li>
           <li>Tiempo agotado: {{ p.totales.tiempoAgotado }}</li>
         </ul>
-        <p class="mt-3 text-xs text-primary/70">
-          «Libros inventados por cada 100 respuestas»: sin medir todavía. Saldrá de la revisión manual de respuestas.
+        <p class="mt-3 text-sm text-primary" data-testid="revision">
+          @if (p.revision.revisadas === 0) {
+            Revisión manual: todavía no hay respuestas revisadas en este rango.
+          } @else {
+            Revisión manual ({{ p.revision.revisadas }} respuestas revisadas): libros inventados:
+            {{ porcentaje(p.revision.inventadosPor100) }} de las revisadas; rechazo (mal recomendadas o inventadas):
+            {{ porcentaje(p.revision.rechazoPor100) }}.
+          }
         </p>
+        <p class="mt-1 text-xs text-primary/70">Son cifras de una muestra revisada a mano, no de todas las respuestas.</p>
       </section>
 
       <section class="mb-6 overflow-x-auto rounded-2xl bg-white p-6 shadow-[0_4px_16px_rgba(35,12,0,0.08)]" aria-label="Por día">

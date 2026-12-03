@@ -8,6 +8,7 @@ import {
   type Panel,
   type RegistroParaPanel,
 } from '../lib/panel-asistente';
+import { ATRIBUTOS_REVISION, resumirRevisiones, type ResumenRevision, type RevisionResumida } from '../lib/revision-asistente';
 import { TokenInvalidoError, verificarTokenDesdeHeader } from '../lib/verificar-token';
 import { escanearProyeccion, obtenerPorClave } from '../services/dynamodb';
 
@@ -19,6 +20,8 @@ import { escanearProyeccion, obtenerPorClave } from '../services/dynamodb';
  */
 
 interface RespuestaPanel extends Panel {
+  /** Resultado de la revisión manual de respuestas dentro del rango (T-0080c). */
+  revision: ResumenRevision;
   /** Estado de operación hoy. */
   estado: {
     activoEnEntorno: boolean;
@@ -64,8 +67,9 @@ export const handler: APIGatewayProxyHandlerV2 = async (event): Promise<APIGatew
     const dias = leerRango(event.queryStringParameters?.['dias']);
     const tablaControl = variable('TABLA_CONTROL');
 
-    const [registros, gastos, interruptor] = await Promise.all([
+    const [registros, revisiones, gastos, interruptor] = await Promise.all([
       escanearProyeccion<RegistroParaPanel>(variable('TABLA_REGISTROS'), [...ATRIBUTOS_PANEL]),
+      escanearProyeccion<RevisionResumida>(variable('TABLA_REVISIONES'), [...ATRIBUTOS_REVISION]),
       Promise.all(
         diasDelRango(ahoraMs, dias).map(async (dia) => {
           const item = await obtenerPorClave<{ microUsd?: number }>(tablaControl, { clave: `gasto#${dia}` });
@@ -78,6 +82,7 @@ export const handler: APIGatewayProxyHandlerV2 = async (event): Promise<APIGatew
     const limites = limitesDelEntorno();
     const cuerpo: RespuestaPanel = {
       ...calcularPanel(registros, Object.fromEntries(gastos), ahoraMs, dias),
+      revision: resumirRevisiones(revisiones, diasDelRango(ahoraMs, dias)),
       estado: {
         activoEnEntorno: process.env['ASISTENTE_ACTIVO'] === 'true',
         acceso: process.env['ASISTENTE_ACCESO'] === 'publico' ? 'publico' : 'personal',

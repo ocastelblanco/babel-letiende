@@ -1,0 +1,85 @@
+<div>
+  <p class="mb-6 text-sm text-primary/70">
+    Mira la pregunta y los libros que Melquíades propuso, y di si la recomendación estuvo bien. Primero salen las
+    respuestas que la gente valoró con pulgar abajo y las que tuvieron señales de riesgo. La pregunta solo se muestra
+    aquí; tu veredicto no la guarda.
+  </p>
+
+  @if (error()) {
+    <p class="mb-4 text-sm text-danger" role="alert">{{ error() }}</p>
+  }
+  @if (cargando() && !cola()) {
+    <p class="text-sm text-primary/70">Cargando…</p>
+  }
+
+  @if (cola(); as c) {
+    <p class="mb-4 text-sm text-primary" data-testid="avance">
+      Revisadas: {{ c.revisadas }} · Por revisar: {{ c.pendientes }}
+    </p>
+
+    @if (c.registro; as r) {
+      <section class="mb-6 rounded-2xl bg-white p-6 shadow-[0_4px_16px_rgba(35,12,0,0.08)]" aria-label="Respuesta por revisar">
+        <p class="mb-1 text-xs text-primary/70">Pregunta ({{ r.dia }}, mensaje {{ r.turnos }} de la conversación)</p>
+        <p class="mb-4 text-sm font-semibold text-primary" data-testid="consulta">{{ r.consulta }}</p>
+
+        <p class="mb-1 text-xs text-primary/70">Libros que propuso</p>
+        @if (r.libros.length === 0) {
+          <p class="mb-4 text-sm text-primary/80" data-testid="sin-libros">No propuso ningún libro.</p>
+        } @else {
+          <ul class="mb-4 text-sm text-primary" data-testid="libros">
+            @for (libro of r.libros; track libro.bookId) {
+              <li>{{ libro.titulo ?? 'Libro que ya no está en el catálogo' }}@if (libro.autor) { · {{ libro.autor }}}</li>
+            }
+          </ul>
+        }
+
+        <ul class="mb-4 text-xs text-primary/70" data-testid="senales">
+          @if (r.valoracion === 'negativa') {
+            <li>La persona la valoró con pulgar abajo.</li>
+          }
+          @if (r.valoracion === 'positiva') {
+            <li>La persona la valoró con pulgar arriba.</li>
+          }
+          @if (r.banderas.descartados > 0) {
+            <li>El validador descartó {{ r.banderas.descartados }} libro(s).</li>
+          }
+          @if (r.banderas.datosNoVerificados > 0) {
+            <li>Tuvo {{ r.banderas.datosNoVerificados }} dato(s) sin verificar.</li>
+          }
+          @if (r.banderas.sospechaInyeccion) {
+            <li>Sospecha de inyección de instrucciones.</li>
+          }
+          @if (r.banderas.sinResultados) {
+            <li>Respondió «sin resultados».</li>
+          }
+        </ul>
+
+        <label class="mb-1 block text-xs text-primary/70" for="nota-revision">Nota (opcional, no pongas datos personales)</label>
+        <textarea
+          id="nota-revision"
+          class="mb-4 w-full rounded-xl border border-primary/20 p-2 text-sm text-primary"
+          rows="2"
+          maxlength="300"
+          [value]="nota()"
+          (input)="alEscribirNota($event)"
+        ></textarea>
+
+        <div class="flex flex-wrap gap-2">
+          @for (opcion of opciones; track opcion.valor) {
+            <button
+              type="button"
+              class="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+              [attr.data-testid]="'veredicto-' + opcion.valor"
+              [disabled]="guardando()"
+              (click)="dar(opcion.valor)"
+            >
+              {{ opcion.texto }}
+            </button>
+          }
+        </div>
+      </section>
+    } @else {
+      <p class="text-sm text-primary/80" data-testid="sin-pendientes">No hay respuestas por revisar. Vuelve cuando haya más conversaciones.</p>
+    }
+  }
+</div>
