@@ -332,3 +332,4 @@ Cloud infraestructure,07/12/2026 16:35,07/12/2026 16:38,0:03:00,AI,Sonnet 5.5,"H
 Cloud infraestructure,07/12/2026 17:29,07/12/2026 17:30,0:01:00,AI,Sonnet 5.5,"Hallazgo OWASP CICD-03: permisos minimos del GITHUB_TOKEN en operaciones-staging",Claude Code,cli,low
 Workspace settting,07/12/2026 17:59,07/12/2026 18:00,0:01:00,AI,Sonnet 5.5,"Hallazgos OWASP BASE-03 y BASE-30: gitignore de credenciales y SECURITY.md con plazos",Claude Code,cli,low
 Workspace settting,07/12/2026 18:15,07/12/2026 18:16,0:01:00,AI,Sonnet 5.5,"Ajuste de dos filas de tiempo a 1 minuto minimo medible",Claude Code,cli,low
+Specs definition,07/12/2026 18:35,07/12/2026 18:36,0:01:00,AI,Sonnet 5.5,"Hallazgo OWASP BASE-24: inventario de datos personales para la Ley 1581",Claude Code,cli,medium
