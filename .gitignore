@@ -12,8 +12,14 @@
 /node_modules/
 /yarn.lock
 
-# Environment files
+# Environment files y credenciales (OWASP BASE-03): nunca se versionan
 /.env
+.env.*
+!.env.example
+*.pem
+*.key
+firebase-service-account*.json
+service-account*.json
 
 # Angular CLI and build artefacts
 /.angular-cli.json
