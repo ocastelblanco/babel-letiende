@@ -237,11 +237,11 @@ Partida en dos PRs (decidido el 24/11/2026): **7a** backend (`ASISTENTE_ACCESO` 
 
 - [x] **Decidido el 24/11/2026 y hecho el 02/12/2026 (PR #208):** la sección «Datos del asistente» se renombra «Melquíades», conserva el flujo de carga de sinopsis y suma el panel para los administradores (los stakeholders). Tres fuentes, sin mezclarlas: construcción (ledger `metrics/events`), operación (resumen diario de `babel-asistente-registros`, para no escanearla en cada visita) y calidad (resúmenes de la suite).
 - [x] **Panel de solo lectura (T-0080a, 02/12/2026):** `GET /api/asistente/panel?dias=7|30` (solo administrador, rol IAM de solo lectura, sin el texto de las consultas) y pantalla `/admin/melquiades`: respuestas, visitantes por día, % de valoraciones positivas, costo por respuesta, latencia p50/p95, tokens, gasto contra el tope, banderas y cifras por versión del prompt. Lee con `Scan` (suficiente para cientos de respuestas al día); si los registros pasan de unos 5.000, se agrega el resumen diario.
-- [ ] «Libros inventados por cada 100 respuestas» y tasa de rechazo: salen de la revisión manual del PR B (`T-0080b`); el panel los muestra como «sin medir».
+- [x] «Libros inventados por cada 100 respuestas» y tasa de rechazo: salen de la revisión manual (T-0080c) y el panel los muestra sobre la muestra revisada.
 - [x] Interruptor desde el panel (T-0080b, 02/12/2026): `PUT /api/asistente/interruptor`, solo administrador, con confirmación, rol IAM que solo escribe en la tabla de control, y quién/cuándo en el ítem y en un historial de un año.
 - [x] Cola de revisión manual (T-0080c, 03/12/2026): pestaña «Revisión» de `/admin/melquiades`; veredictos «bien / mal recomendado / inventado» con nota opcional en la tabla nueva `babel-asistente-revisiones` (sin el texto de la consulta); la pregunta enmascarada solo la ve el administrador. El panel muestra «inventados» y «rechazo» sobre la muestra revisada.
-- [ ] Cola de revisión manual: el usuario marca 20 respuestas reales (bien, mal recomendado, inventado).
-- [ ] Análisis de una página con hallazgos y **una mejora aplicada y medida**.
+- [x] Revisión manual de respuestas reales (07/12/2026): 46 de 46 revisadas por Oliver; 43 bien, 3 mal, 0 inventadas.
+- [x] Análisis y **una mejora aplicada y medida** (07/12/2026, [`bitacora/10-revision-manual-y-v9.md`](bitacora/10-revision-manual-y-v9.md)): prompt v9 (libro de un género frente a libro sobre el género; títulos que la librería no tiene). Caso S06 de 2/8 con v8 a 8/8 con v9; compuerta 95,3 %.
 
 ### Fase 9 — Cambio de modelo y Azure · `T-0090` · capacidad: retiro o cambio de modelo, Azure
 
@@ -266,7 +266,7 @@ Partida en dos PRs (decidido el 24/11/2026): **7a** backend (`ASISTENTE_ACCESO` 
 | Observar a Melquíades con el personal y revisar los pulgares reales | Oliver | Son la fuente de las primeras cifras reales de la Fase 8 |
 | Revisar el aviso de la Ley 1581 y abrir el chat al público | Oliver y quien responde por los datos | Cambio de una línea en `serverless.yml`; el aviso ya está visible en el chat |
 | v9 opcional: toda petición por país, género o región debe pasar por `buscar_libros` | Agente | Motivo: RA03 #1, una de tres repeticiones sin herramienta. Medir con la suite (62 casos × 3) antes de activar |
-| Fijar la versión vigente (v7 u v8) como línea base | Agente, PR aparte | Después de ver cómo se porta en producción |
+| Fijar la versión vigente (v7, v8 o v9) como línea base | Agente, PR aparte | Después de ver cómo se porta en producción |
 | ~~Validar el campo «Clasificación por edad»~~ | — | **Resuelto el 02/12/2026: eliminado** (T-0051d, ADR-020; prompt v8). Ficha con lo averiguado: [`fichas/clasificacion-por-edad.md`](fichas/clasificacion-por-edad.md) |
 | **Backlog, al final:** clasificar los libros por rango de edad a partir de la información de las editoriales | Oliver y agente | Condiciones en la ficha: fuente por ISBN o editorial sin violar `robots.txt`, sin trabajo manual extra, campo y filtro nuevos con su compuerta |
 | Mejorar la cobertura de autores desde Editar | Oliver | El 22 % de los libros sigue sin dato; no se completa por el nombre. Apátrida (`Q223050`) no tiene región a propósito |

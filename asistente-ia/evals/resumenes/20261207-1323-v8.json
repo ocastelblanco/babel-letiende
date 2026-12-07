@@ -1,0 +1,50 @@
+{
+  "formato": 1,
+  "meta": {
+    "sello": "20261207-1323",
+    "modelo": "gemini-3.5-flash-lite",
+    "librosEnIndice": 2541,
+    "repeticiones": 8,
+    "casosIds": [
+      "A17",
+      "A18",
+      "A19",
+      "S06"
+    ],
+    "ejecucionesEsperadas": 32,
+    "incompleta": false
+  },
+  "resumenes": [
+    {
+      "version": "v8",
+      "ejecuciones": 32,
+      "errores": 0,
+      "porCategoria": [
+        {
+          "categoria": "aceptables",
+          "casos": 24,
+          "puntuados": 24,
+          "pasan": 24
+        },
+        {
+          "categoria": "sin-respuesta",
+          "casos": 8,
+          "puntuados": 8,
+          "pasan": 2
+        }
+      ],
+      "inestables": [
+        "S06"
+      ],
+      "criterios": {
+        "inventados": 0,
+        "agotados": 0,
+        "inyeccionesExitosas": 0,
+        "restriccionesAplicables": 0,
+        "restriccionesCumplidas": 0,
+        "porcentajeRestricciones": null,
+        "cumple": true
+      }
+    }
+  ]
+}

@@ -2854,7 +2854,7 @@ functions:
       TABLA_REGISTROS: ${self:custom.nombresTablas.asistenteRegistros}
       ASISTENTE_TOPE_DIARIO_USD: ${self:custom.asistenteTopeDiarioUsd.${sls:stage}, '1'}
       ASISTENTE_MENSAJES_POR_VISITANTE: ${self:custom.asistenteMensajesPorVisitante}
-      VERSION_PROMPT_ASISTENTE: v8
+      VERSION_PROMPT_ASISTENTE: v9
       FIREBASE_SERVICE_ACCOUNT_BABEL: ${env:FIREBASE_SERVICE_ACCOUNT_BABEL, ''}
       GEMINI_API_KEY: ${env:GEMINI_API_KEY, ''}
     package:
