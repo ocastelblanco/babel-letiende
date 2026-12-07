@@ -326,3 +326,6 @@ Frontend,02/12/2026 21:36,02/12/2026 21:51,0:15:00,AI,Sonnet 5.5,"Arreglar las p
 Backend,02/12/2026 22:23,02/12/2026 22:43,0:20:00,AI,Sonnet 5.5,"Interruptor de Melquiades desde el panel (PUT /api/asistente/interruptor, rol IAM propio, confirmacion e historial) y tope diario en dolares con decimales",Claude Code,cli,medium
 Backend,07/12/2026 13:17,07/12/2026 13:34,0:17:00,AI,Sonnet 5.5,"Prompt v9 de Melquiades: analisis de la revision manual, campo noAceptables y casos nuevos en la suite, medicion v8 contra v9 y compuerta",Claude Code,cli,high
 Backend,07/12/2026 14:24,07/12/2026 14:31,0:07:00,AI,Sonnet 5.5,"Prompt v9: regla de ensayos sobre un tema tras la falla en staging, caso S07, A19 mas estricto y compuerta repetida",Claude Code,cli,medium
+Backend,07/12/2026 14:01,07/12/2026 14:24,0:23:00,AI,Sonnet 5.5,"Investigacion de la falla en staging de Melquiades con ensayos de ciencia ficcion: inventario de staging, simulacion local y prueba de v8 y v9",Claude Code,cli,medium
+Backend,07/12/2026 14:43,07/12/2026 14:48,0:05:00,AI,Sonnet 5.5,"Verificacion OWASP de todo el proyecto con la skill 2.0.0: 85 chequeos, 40 veredictos con evidencia",Claude Code,cli,medium
+Cloud infraestructure,07/12/2026 16:35,07/12/2026 16:38,0:03:00,AI,Sonnet 5.5,"Hallazgos OWASP: CORS limitado a dominios propios y retencion de 30 dias en los logs de Lambda",Claude Code,cli,low

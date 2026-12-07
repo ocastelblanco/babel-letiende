@@ -9,8 +9,21 @@ provider:
   stage: ${opt:stage, 'dev'}
   memorySize: 256
   timeout: 10
+  # El frontend (SSR y SPA) y la API comparten dominio, así que el navegador
+  # no necesita CORS en producción ni en staging. Solo se permite el dominio
+  # propio y el servidor de desarrollo local (OWASP BASE-15: nunca `cors: true`,
+  # que abre la API a cualquier origen).
   httpApi:
-    cors: true
+    cors:
+      allowedOrigins:
+        - https://babel.letiende.co
+        - http://localhost:4200
+      allowedMethods: [GET, POST, PUT, DELETE, OPTIONS]
+      allowedHeaders: [Authorization, Content-Type]
+      maxAge: 600
+  # Los grupos de logs de Lambda nacían sin retención (92 grupos a dic. 2026,
+  # creciendo sin límite): 30 días bastan para depurar (OWASP IAC-05).
+  logRetentionInDays: 30
   deploymentBucket:
     # Sin este tope, cada despliegue deja su artefacto en S3 para siempre:
     # a agosto de 2026 había 256 objetos / 6.6 GB acumulados de Babel. Se
