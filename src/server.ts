@@ -12,6 +12,28 @@ const browserDistFolder = join(import.meta.dirname, '../browser');
 const app = express();
 const angularApp = new AngularNodeAppEngine();
 
+// No anunciar el framework (OWASP NODE-01).
+app.disable('x-powered-by');
+
+/**
+ * Cabeceras de seguridad en todas las respuestas del SSR (OWASP NODE-01),
+ * sin agregar dependencias. Se descartan a propósito dos cabeceras:
+ * - `Cross-Origin-Opener-Policy: same-origin`: rompe `signInWithPopup` de
+ *   Firebase (el popup de Google pierde la referencia a la ventana).
+ * - `Content-Security-Policy`: pendiente; exige inventariar los orígenes de
+ *   Firebase, Google (avatares) y las portadas de terceros, y probarla antes
+ *   en modo solo-reporte.
+ * `Permissions-Policy` deja la cámara disponible para el escáner de ISBN.
+ */
+app.use((_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(self), microphone=(), geolocation=()');
+  res.setHeader('Strict-Transport-Security', 'max-age=15552000');
+  next();
+});
+
 /**
  * Example Express Rest API endpoints can be defined here.
  * Uncomment and define endpoints as necessary.
