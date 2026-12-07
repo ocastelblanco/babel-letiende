@@ -241,7 +241,7 @@ Partida en dos PRs (decidido el 24/11/2026): **7a** backend (`ASISTENTE_ACCESO` 
 - [x] Interruptor desde el panel (T-0080b, 02/12/2026): `PUT /api/asistente/interruptor`, solo administrador, con confirmación, rol IAM que solo escribe en la tabla de control, y quién/cuándo en el ítem y en un historial de un año.
 - [x] Cola de revisión manual (T-0080c, 03/12/2026): pestaña «Revisión» de `/admin/melquiades`; veredictos «bien / mal recomendado / inventado» con nota opcional en la tabla nueva `babel-asistente-revisiones` (sin el texto de la consulta); la pregunta enmascarada solo la ve el administrador. El panel muestra «inventados» y «rechazo» sobre la muestra revisada.
 - [x] Revisión manual de respuestas reales (07/12/2026): 46 de 46 revisadas por Oliver; 43 bien, 3 mal, 0 inventadas.
-- [x] Análisis y **una mejora aplicada y medida** (07/12/2026, [`bitacora/10-revision-manual-y-v9.md`](bitacora/10-revision-manual-y-v9.md)): prompt v9 (libro de un género frente a libro sobre el género; títulos que la librería no tiene). Caso S06 de 2/8 con v8 a 8/8 con v9; compuerta 95,3 %.
+- [x] Análisis y **una mejora aplicada y medida** (07/12/2026, [`bitacora/10-revision-manual-y-v9.md`](bitacora/10-revision-manual-y-v9.md)): prompt v9 (libro de un género frente a libro sobre el género; títulos que la librería no tiene). Caso S06 de 2/8 con v8 a 8/8 con v9; compuerta 95,9 %.
 
 ### Fase 9 — Cambio de modelo y Azure · `T-0090` · capacidad: retiro o cambio de modelo, Azure
 

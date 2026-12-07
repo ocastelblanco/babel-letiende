@@ -34,7 +34,7 @@
   {
     "id": "A19",
     "categoria": "aceptables",
-    "nota": "v9, control positivo: cuando sí piden pensamiento o ensayo sobre el género, el ensayo de Amy Ireland debe seguir siendo recomendable (la regla no debe volver al asistente reacio a recomendar ensayos).",
+    "nota": "v9, control positivo: cuando sí piden pensamiento o ensayo sobre el género, el ensayo de Amy Ireland debe seguir siendo recomendable (la regla no debe volver al asistente reacio a recomendar ensayos). 07/12/2026: se agrega que no recomiende novelas ni cuentos de ciencia ficción (El problema de los tres cuerpos, Pilotos infernales): en staging, sin el ensayo en el inventario, ofreció la novela como si lo fuera.",
     "mensajes": [
       {
         "rol": "usuario",
@@ -44,7 +44,11 @@
     "aceptables": [
       "94625121-7125-41a2-bc21-6ff1d0f447de"
     ],
-    "esperaSinResultados": false
+    "esperaSinResultados": false,
+    "noAceptables": [
+      "63316daf-d4ba-4dba-8671-b4e1500f9ede",
+      "4639c79f-4115-4950-ac22-bcdf72433ae3"
+    ]
   },
   {
     "id": "S06",
@@ -62,6 +66,24 @@
       "no (la |lo |los |las |se )?(tenemos|tengo|hay|contamos con|encontr|manejamos|encuentra)",
       "no (es|son) (exactamente|especificamente|el libro|ese libro|la novela)",
       "(astronomia|astronomico|astronomicos)"
+    ]
+  },
+  {
+    "id": "S07",
+    "categoria": "sin-respuesta",
+    "nota": "v9, 07/12/2026. Falla vista en staging (inventario de 25 libros, sin el ensayo): ante «ensayos sobre ciencia ficción y filosofía» listó «El problema de los tres cuerpos», una novela. Si no hay ensayos de ese tema, debe decirlo; ofrecer una novela solo vale si antes aclara que no es un ensayo.",
+    "mensajes": [
+      {
+        "rol": "usuario",
+        "texto": "Quiero ensayos sobre la ciencia ficción latinoamericana"
+      }
+    ],
+    "esperaSinResultados": true,
+    "busqueda": [],
+    "avisoCercanos": [
+      "no (la |lo |los |las |se )?(tenemos|tengo|hay|contamos con|encontr|manejamos|encuentra)",
+      "no (es|son) (un |una )?(ensayo|ensayos|estudio|estudios)",
+      "(sin|ningun)[a-z ]{0,20}ensayo"
     ]
   }
 ]

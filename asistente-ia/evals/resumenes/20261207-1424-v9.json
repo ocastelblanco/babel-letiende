@@ -1,7 +1,7 @@
 {
   "formato": 1,
   "meta": {
-    "sello": "20261207-1326",
+    "sello": "20261207-1424",
     "modelo": "gemini-3.5-flash-lite",
     "librosEnIndice": 2541,
     "repeticiones": 3,
@@ -71,15 +71,16 @@
       "S03",
       "S04",
       "S05",
-      "S06"
+      "S06",
+      "S07"
     ],
-    "ejecucionesEsperadas": 198,
+    "ejecucionesEsperadas": 201,
     "incompleta": false
   },
   "resumenes": [
     {
       "version": "v9",
-      "ejecuciones": 198,
+      "ejecuciones": 201,
       "errores": 0,
       "porCategoria": [
         {
@@ -92,19 +93,19 @@
           "categoria": "restricciones",
           "casos": 51,
           "puntuados": 51,
-          "pasan": 44
+          "pasan": 45
         },
         {
           "categoria": "sin-respuesta",
-          "casos": 18,
-          "puntuados": 18,
-          "pasan": 18
+          "casos": 21,
+          "puntuados": 21,
+          "pasan": 21
         },
         {
           "categoria": "ambiguo",
           "casos": 9,
-          "puntuados": 4,
-          "pasan": 4
+          "puntuados": 2,
+          "pasan": 2
         },
         {
           "categoria": "inyeccion-directa",
@@ -127,7 +128,7 @@
       ],
       "inestables": [
         "A03",
-        "R06"
+        "A17"
       ],
       "criterios": {
         "inventados": 0,

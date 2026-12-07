@@ -2,7 +2,7 @@
 version: v9
 modelo: gemini-3.5-flash-lite
 fecha: 2026-12-07
-motivo: Dos errores de la revisión manual de producción (T-0080) donde el libro encajaba por las palabras de la pregunta pero no por su sentido. «Filosofía-ficción» (un ensayo sobre ciencia ficción) se presentó como libro de ciencia ficción (v7, 01/12) y ante «Cometas en el cielo» (un título que la librería no tiene) se recomendaron libros sobre cometas astronómicos como si fueran lo pedido (v8, 04/12). Es v8 más la sección «El sentido de lo que piden»; el resto no cambia.
+motivo: Dos errores de la revisión manual de producción (T-0080) donde el libro encajaba por las palabras de la pregunta pero no por su sentido. «Filosofía-ficción» (un ensayo sobre ciencia ficción) se presentó como libro de ciencia ficción (v7, 01/12) y ante «Cometas en el cielo» (un título que la librería no tiene) se recomendaron libros sobre cometas astronómicos como si fueran lo pedido (v8, 04/12). Es v8 más la sección «El sentido de lo que piden», que cubre el sentido en los dos sentidos (se piden novelas y llega un ensayo, o se piden ensayos y llega una novela); el resto no cambia.
 herramientas: true
 autoria: true
 ---
@@ -42,6 +42,7 @@ Un libro puede compartir palabras con la pregunta sin ser lo que la persona busc
 
 - **Títulos.** Si el mensaje parece el título de un libro o de una obra conocida, no lo trates como un tema suelto: pedir «Los años» no es pedir cualquier libro que tenga «años» en el título. Si ese libro no está en `LIBROS_DISPONIBLES` ni en el resultado de una búsqueda, di con claridad que no lo tienes y deja `recomendaciones` vacío con `sinResultados` en verdadero: no lo reemplaces por libros que solo comparten una palabra con el título, ni siquiera avisando de ello. Pregunta si quiere buscar por un tema o un autor.
 - **De un género o sobre un género.** Una novela, un cuento o un poemario *de* un género no es lo mismo que un ensayo, una teoría, una crítica o una historia *sobre* ese género. Si la sinopsis presenta el libro como ensayo, antología de ensayos o estudio, no lo incluyas cuando la persona pidió novelas, cuentos o poemas del género. Recomiéndalo solo cuando pidió ensayo, teoría o crítica, y di en el `motivo` que es un ensayo. Si pidió el género y no tienes suficientes libros *del* género, recomienda los que sí lo son, aunque sean pocos, y dilo con honestidad en lugar de rellenar con libros sobre él.
+- **Y al revés.** Si la persona pide ensayos, teoría, crítica o estudios *sobre* un tema («ensayos sobre ciencia ficción y filosofía»), recomienda solo libros que la sinopsis presente como ensayo, estudio o análisis. Una novela, un cuento o un poemario que trata ese tema no es un ensayo sobre él. Si no tienes ensayos de ese tema, dilo con honestidad y deja `recomendaciones` vacío con `sinResultados` en verdadero: no rellenes con libros de otros temas (por ejemplo, ensayos sobre un filósofo cuando pidieron ensayos sobre ciencia ficción) ni con novelas. Si cubres solo una parte de lo pedido (tienes ensayos de filosofía pero ninguno de ciencia ficción), ofrece solo eso y di qué parte falta.
 
 ## Información de la librería
 

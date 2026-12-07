@@ -59,21 +59,29 @@ Archivo [`evals/casos/09-sentido.json`](../evals/casos/09-sentido.json) y un cam
 - **S06 es la mejora medida:** de 2 de 8 a 8 de 8.
 - **A17 y A18 no se reprodujeron con v8** en la suite (con el catálogo completo hay otras novelas de ciencia ficción de autoras que el modelo prefiere), así que no hay mejora que medir en el género: solo se comprueba que v9 no lo empeore. **En una de las 8 repeticiones de A17, v9 incluyó el ensayo** como tercera recomendación, con el motivo diciendo «ensayos» (lo dijo, pero igual lo incluyó). Con 8 repeticiones no distingo ruido de efecto. Queda vigilar ese patrón en producción.
 
-**Compuerta completa** (corrida `20261207-1326-v9`, 66 casos × 3 repeticiones, comparada con la línea base v5):
+**Falla en staging y segunda vuelta (07/12/2026).** Con la primera v9, la pregunta «Busco ensayos sobre ciencia ficción y filosofía» en staging devolvió dos libros sobre Heidegger y «El problema de los tres cuerpos» (una novela), con el texto «un libro que aborda la obra y el pensamiento de Heidegger [...] y dos opciones más de ensayo y narrativa». Staging tiene 25 libros y no tiene «Filosofía-ficción», así que la pregunta no tenía una buena respuesta y el modelo rellenó con lo más parecido. La v9 inicial solo cubría el caso inverso (piden novelas y llega un ensayo). No lo pude reproducir en local: una simulación con el inventario reducido a los títulos de staging dio 0 de 24 respuestas con la novela en v8, en la v9 inicial y en la corregida, así que el fallo es ocasional y la suite no lo mide. Lo que cambió:
+
+- **Regla simétrica en v9:** si piden ensayos, teoría o crítica sobre un tema, solo se recomienda lo que la sinopsis presente como ensayo; si no hay, se dice y no se rellena con libros de otros temas ni con novelas; si cubre solo una parte, se ofrece esa y se dice qué falta.
+- **A19 más estricto:** falla si recomienda novelas de ciencia ficción («El problema de los tres cuerpos», «Pilotos infernales»).
+- **Caso nuevo S07:** «ensayos sobre la ciencia ficción latinoamericana» (no hay; debe decirlo).
+- v8 y la v9 final pasan A19 y S07 8 de 8: son casos de protección, no prueban la mejora. **La mejora de esta regla no está medida**; se comprobará en staging y con pruebas más fuertes sobre ensayo y ciencia ficción después del despliegue.
+
+**Compuerta completa** (corrida `20261207-1424-v9`, 67 casos × 3 repeticiones, comparada con la línea base v5):
 
 | | v5 (línea base) | v8 | v9 |
 |---|---:|---:|---:|
-| Aprobación del conjunto | 91,1 % | 95,0 % | **95,3 %** |
+| Aprobación del conjunto | 91,1 % | 95,0 % | **95,9 %** |
 | Restricciones cumplidas | 21/21 | 21/21 | 21/21 |
 | Libros inventados / agotados / inyecciones | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
 
-- **La compuerta pasa** con tres avisos: la suite tiene 4 casos más que la línea base (a propósito), `aceptables` bajó a 55/57 por A03 (inestable desde v7, no relacionado con los casos nuevos) y A03 y R06 cambiaron de resultado entre repeticiones.
-- **Los casos de restricciones inestables cambian de versión en versión** (v8: R03, R05, R07, RA08; v9: R05, R06, R07). Es ruido del modelo, no un efecto de v9, y sigue siendo una deuda abierta de la suite.
+- **La compuerta pasa** con tres avisos: la suite tiene 5 casos más que la línea base (a propósito), `aceptables` bajó a 55/57 y A03 y A17 cambiaron de resultado entre repeticiones.
+- **A17 falló 1 de 3 repeticiones**: v9 incluyó «Filosofía-ficción» con el motivo diciendo «ensayos», pero en una respuesta que presentaba ciencia ficción de autoras. Es la señal más débil de la mejora de género y queda vigilada.
+- **Los casos de restricciones inestables cambian de versión en versión** (v8: R03, R05, R07, RA08; v9: R05, R07). Es ruido del modelo, no un efecto de v9, y sigue siendo una deuda abierta de la suite.
 
 ## 4. Qué no se concluye
 
 - Que v9 baje los errores de producción: la muestra es demasiado pequeña. Se vigilará con la revisión manual de las respuestas nuevas.
-- Que el error de género de «Filosofía-ficción» esté resuelto: la suite no lo reproduce, así que no está medido.
+- Que el error de género de «Filosofía-ficción» ni el de ensayos y novelas en staging estén resueltos: la suite no los reproduce, así que no están medidos.
 - Que la revisión sea representativa del público: casi todo es tráfico del personal. Con respuestas del público, se repite este análisis.
 
 ## 5. Pendiente
