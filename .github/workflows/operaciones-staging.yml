@@ -96,6 +96,11 @@ name: Operaciones sobre staging
 # de pago distintas), verifica GET /api/ventas sin filtro y filtrando por
 # formaDePago/editorial, y limpia libros y ventas de prueba al terminar.
 
+# Mínimo privilegio para el GITHUB_TOKEN (OWASP CICD-03): el job solo hace
+# checkout; el acceso a AWS y a Firebase va por secrets, no por este token.
+permissions:
+  contents: read
+
 on:
   workflow_dispatch:
     inputs:
