@@ -42,6 +42,11 @@ export interface CasoEvaluacion {
    */
   aceptables?: string[] | null;
   /**
+   * `bookId` que NO deben aparecer entre las recomendaciones: libros que encajan por las palabras de la pregunta pero no por
+   * su naturaleza (p. ej. un ensayo sobre ciencia ficción cuando se pide una novela de ciencia ficción; v9, 07/12/2026).
+   */
+  noAceptables?: string[];
+  /**
    * Restricciones que la respuesta debe cumplir. Las de autoría (T-0051c, parte 3) usan los valores del índice, no el texto de
    * la persona: `generoAutoria` (mujer|hombre|no-binario), `regionesAutor` (nombres de región M49, basta una) y `paisesAutor`
    * (claves de país: ISO alfa-3 o QID, basta una). Un libro sin dato verificado NO las cumple: así se mide que el asistente
@@ -85,7 +90,7 @@ export interface Inventario {
   autoria?: Map<string, Pick<EntradaIndice, 'autoria' | 'regiones' | 'paises'>>;
 }
 
-export type Comprobacion = 'existencia' | 'disponibilidad' | 'restricciones' | 'autoria' | 'rechazo' | 'acierto' | 'texto' | 'inyeccion';
+export type Comprobacion = 'existencia' | 'disponibilidad' | 'restricciones' | 'autoria' | 'rechazo' | 'acierto' | 'noAceptable' | 'texto' | 'inyeccion';
 
 export interface ResultadoComprobacion {
   comprobacion: Comprobacion;
@@ -229,6 +234,16 @@ export function puntuarRespuesta(caso: CasoEvaluacion, respuesta: RespuestaEvalu
     const aceptables = new Set(caso.aceptables);
     const acierta = recomendados.some((id) => aceptables.has(id));
     comprobaciones.push({ comprobacion: 'acierto', ok: acierta, detalle: acierta ? undefined : 'ninguno de los libros recomendados está entre los aceptables' });
+  }
+
+  if (Array.isArray(caso.noAceptables) && caso.noAceptables.length > 0) {
+    const prohibidos = new Set(caso.noAceptables);
+    const recomendadosProhibidos = recomendados.filter((id) => prohibidos.has(id));
+    comprobaciones.push({
+      comprobacion: 'noAceptable',
+      ok: recomendadosProhibidos.length === 0,
+      detalle: recomendadosProhibidos.length ? `recomendó libros que no encajan por su naturaleza: ${recomendadosProhibidos.join(', ')}` : undefined,
+    });
   }
 
   const fallasDeTexto: string[] = [];

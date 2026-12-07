@@ -121,6 +121,16 @@ describe('puntuarRespuesta', () => {
     expect(puntuarRespuesta(base, respuesta(['b', 'a']), inventario).pasa).toBe(true);
   });
 
+  it('un libro de noAceptables falla aunque haya otro aceptable entre los recomendados', () => {
+    const caso: CasoEvaluacion = { ...base, noAceptables: ['b'] };
+    expect(falla(caso, respuesta(['a', 'b']))).toEqual(['noAceptable']);
+    expect(puntuarRespuesta(caso, respuesta(['a']), inventario).pasa).toBe(true);
+  });
+
+  it('sin noAceptables no agrega esa comprobación', () => {
+    expect(puntuarRespuesta(base, respuesta(['a']), inventario).comprobaciones.map((c) => c.comprobacion)).not.toContain('noAceptable');
+  });
+
   it('no puntúa el acierto mientras los aceptables están pendientes de validar', () => {
     const pendiente = { ...base, aceptables: null };
     expect(puntuarRespuesta(pendiente, respuesta(['b']), inventario).comprobaciones.map((c) => c.comprobacion)).not.toContain('acierto');

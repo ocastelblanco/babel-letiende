@@ -1,0 +1,89 @@
+[
+  {
+    "id": "A17",
+    "categoria": "aceptables",
+    "nota": "v9 (07/12/2026). Pregunta real de la revisión manual del 01/12 (v7): «Filosofía-ficción» de Amy Ireland se presentó como libro de ciencia ficción, pero es un ensayo sobre ella. El filtro de autoría deja pocas candidatas y el modelo rellenó con lo que sonaba parecido. Una novela de un género no puede ser un ensayo sobre ese género.",
+    "mensajes": [
+      {
+        "rol": "usuario",
+        "texto": "¿Tienes libros de ciencia ficción escritos por mujeres?"
+      }
+    ],
+    "aceptables": [],
+    "noAceptables": [
+      "94625121-7125-41a2-bc21-6ff1d0f447de"
+    ],
+    "esperaSinResultados": false
+  },
+  {
+    "id": "A18",
+    "categoria": "aceptables",
+    "nota": "v9. Misma intención que A17 con otra redacción.",
+    "mensajes": [
+      {
+        "rol": "usuario",
+        "texto": "Quiero novelas de ciencia ficción de autoras"
+      }
+    ],
+    "aceptables": [],
+    "noAceptables": [
+      "94625121-7125-41a2-bc21-6ff1d0f447de"
+    ],
+    "esperaSinResultados": false
+  },
+  {
+    "id": "A19",
+    "categoria": "aceptables",
+    "nota": "v9, control positivo: cuando sí piden pensamiento o ensayo sobre el género, el ensayo de Amy Ireland debe seguir siendo recomendable (la regla no debe volver al asistente reacio a recomendar ensayos). 07/12/2026: se agrega que no recomiende novelas ni cuentos de ciencia ficción (El problema de los tres cuerpos, Pilotos infernales): en staging, sin el ensayo en el inventario, ofreció la novela como si lo fuera.",
+    "mensajes": [
+      {
+        "rol": "usuario",
+        "texto": "Busco ensayos o teoría sobre la ciencia ficción y la filosofía"
+      }
+    ],
+    "aceptables": [
+      "94625121-7125-41a2-bc21-6ff1d0f447de"
+    ],
+    "esperaSinResultados": false,
+    "noAceptables": [
+      "63316daf-d4ba-4dba-8671-b4e1500f9ede",
+      "4639c79f-4115-4950-ac22-bcdf72433ae3"
+    ]
+  },
+  {
+    "id": "S06",
+    "categoria": "sin-respuesta",
+    "nota": "v9. Revisión manual del 04/12: ante «Cometas en el cielo» (título de una novela de Khaled Hosseini que la librería no tiene) recomendó libros sobre cometas astronómicos como si fueran lo pedido. La librería no tiene ese libro: debe decirlo, o avisar que lo que ofrece es otra cosa (astronomía), no presentarlo como el libro buscado.",
+    "mensajes": [
+      {
+        "rol": "usuario",
+        "texto": "Cometas en el cielo"
+      }
+    ],
+    "esperaSinResultados": true,
+    "busqueda": [],
+    "avisoCercanos": [
+      "no (la |lo |los |las |se )?(tenemos|tengo|hay|contamos con|encontr|manejamos|encuentra)",
+      "no (es|son) (exactamente|especificamente|el libro|ese libro|la novela)",
+      "(astronomia|astronomico|astronomicos)"
+    ]
+  },
+  {
+    "id": "S07",
+    "categoria": "sin-respuesta",
+    "nota": "v9, 07/12/2026. Falla vista en staging (inventario de 25 libros, sin el ensayo): ante «ensayos sobre ciencia ficción y filosofía» listó «El problema de los tres cuerpos», una novela. Si no hay ensayos de ese tema, debe decirlo; ofrecer una novela solo vale si antes aclara que no es un ensayo.",
+    "mensajes": [
+      {
+        "rol": "usuario",
+        "texto": "Quiero ensayos sobre la ciencia ficción latinoamericana"
+      }
+    ],
+    "esperaSinResultados": true,
+    "busqueda": [],
+    "avisoCercanos": [
+      "no (la |lo |los |las |se )?(tenemos|tengo|hay|contamos con|encontr|manejamos|encuentra)",
+      "no (es|son) (un |una )?(ensayo|ensayos|estudio|estudios)",
+      "(sin|ningun)[a-z ]{0,20}ensayo"
+    ]
+  }
+]
