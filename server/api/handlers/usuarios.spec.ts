@@ -54,6 +54,20 @@ describe('validarDatosNuevoUsuario', () => {
     expect(validarDatosNuevoUsuario({ ...datosNuevoValidos, email: 'no-es-un-email' }).valido).toBe(false);
   });
 
+  it.each(['a/b@x.com', 'a?b@x.com', 'a#b@x.com', 'a%40b@x.com', 'a\\b@x.com', 'a@x/y.com'])(
+    'rechaza el email %s: no se podría direccionar en la ruta /api/usuarios/{email}',
+    (email) => {
+      expect(validarDatosNuevoUsuario({ ...datosNuevoValidos, email }).valido).toBe(false);
+    },
+  );
+
+  it.each(['a+b@gmail.com', 'nombre.apellido@dominio.co', "o'brien@x.com", 'a_b-c@sub.dominio.com.co'])(
+    'sigue aceptando el email %s',
+    (email) => {
+      expect(validarDatosNuevoUsuario({ ...datosNuevoValidos, email }).valido).toBe(true);
+    },
+  );
+
   it('rechaza sin nombre', () => {
     expect(validarDatosNuevoUsuario({ ...datosNuevoValidos, nombre: '   ' }).valido).toBe(false);
   });
