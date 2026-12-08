@@ -334,3 +334,4 @@ Workspace settting,07/12/2026 17:59,07/12/2026 18:00,0:01:00,AI,Sonnet 5.5,"Hall
 Workspace settting,07/12/2026 18:15,07/12/2026 18:16,0:01:00,AI,Sonnet 5.5,"Ajuste de dos filas de tiempo a 1 minuto minimo medible",Claude Code,cli,low
 Specs definition,07/12/2026 18:35,07/12/2026 18:36,0:01:00,AI,Sonnet 5.5,"Hallazgo OWASP BASE-24: inventario de datos personales para la Ley 1581",Claude Code,cli,medium
 Backend,07/12/2026 18:56,07/12/2026 18:57,0:01:00,AI,Sonnet 5.5,"Hallazgo OWASP NODE-01: cabeceras de seguridad en el SSR de Angular",Claude Code,cli,low
+Cloud infraestructure,07/12/2026 21:50,07/12/2026 22:52,1:03:00,AI,Sonnet 5.5,"Hallazgo OWASP CICD-05: credenciales de AWS por OIDC en los workflows de Babel",Claude Code,cli,medium

@@ -14,9 +14,21 @@ jobs:
     name: Build + test (PR)
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
+    # El rol de AWS solo confía en los entornos staging y production, así que
+    # este job (que corre `serverless package`) usa el de staging.
+    environment: staging
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - name: Checkout del código
         uses: actions/checkout@v7
+
+      - name: Credenciales de AWS por OIDC (sin llaves estáticas)
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: arn:aws:iam::696912647258:role/babel-github-actions-deploy
+          aws-region: us-east-1
 
       - name: Configurar Node.js ${{ env.NODE_VERSION }}
         uses: actions/setup-node@v7
@@ -48,8 +60,6 @@ jobs:
           # de la propia CLI, no del dominio de Babel). Configurada como
           # GitHub Secret por el usuario el 2026-07-17.
           SERVERLESS_LICENSE_KEY: ${{ secrets.SERVERLESS_LICENSE_KEY }}
-          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
 
   desplegar-staging:
     name: Deploy a staging
@@ -69,9 +79,16 @@ jobs:
     permissions:
       contents: read
       pull-requests: write
+      id-token: write
     steps:
       - name: Checkout del código
         uses: actions/checkout@v7
+
+      - name: Credenciales de AWS por OIDC (sin llaves estáticas)
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: arn:aws:iam::696912647258:role/babel-github-actions-deploy
+          aws-region: us-east-1
 
       - name: Configurar Node.js ${{ env.NODE_VERSION }}
         uses: actions/setup-node@v7
@@ -92,8 +109,6 @@ jobs:
         run: npx serverless deploy --stage staging
         env:
           SERVERLESS_LICENSE_KEY: ${{ secrets.SERVERLESS_LICENSE_KEY }}
-          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           # Secretos de negocio que serverless.yml inyecta como variables de
           # entorno de la Lambda "api" (con valor por defecto '' si el secret
           # aún no existe en GitHub, así que su ausencia no rompe el deploy).
@@ -124,6 +139,9 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     environment: production
+    permissions:
+      contents: read
+      id-token: write
     concurrency:
       # Mismo motivo que el grupo `desplegar-staging`: si varios PRs se
       # fusionan a `main` en sucesión rápida, cada merge dispara su propio
@@ -141,6 +159,12 @@ jobs:
     steps:
       - name: Checkout del código
         uses: actions/checkout@v7
+
+      - name: Credenciales de AWS por OIDC (sin llaves estáticas)
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: arn:aws:iam::696912647258:role/babel-github-actions-deploy
+          aws-region: us-east-1
 
       - name: Configurar Node.js ${{ env.NODE_VERSION }}
         uses: actions/setup-node@v7
@@ -161,8 +185,6 @@ jobs:
         run: npx serverless deploy --stage production
         env:
           SERVERLESS_LICENSE_KEY: ${{ secrets.SERVERLESS_LICENSE_KEY }}
-          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           FIREBASE_SERVICE_ACCOUNT_BABEL: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_BABEL }}
           GOOGLE_CUSTOM_SEARCH_API_KEY: ${{ secrets.GOOGLE_CUSTOM_SEARCH_API_KEY }}
           GOOGLE_CUSTOM_SEARCH_CX: ${{ secrets.GOOGLE_CUSTOM_SEARCH_CX }}
