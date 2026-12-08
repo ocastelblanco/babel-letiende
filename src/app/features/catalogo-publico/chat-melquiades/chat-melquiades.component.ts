@@ -15,13 +15,26 @@ export const MAXIMO_CARACTERES_PREGUNTA = 1000;
 
 /**
  * Aviso visible de que se habla con una IA y de qué se guarda (Ley 1581 de 2012; hallazgo LLM-04 de la revisión
- * OWASP). Texto aprobado el 02/12/2026 por quien responde por los datos de Le Tiende: describe lo que el backend hace hoy
- * (`registro-asistente.ts`: consulta enmascarada, sin IP ni respuesta, 90 días; Gemini de pago con `store: false`).
+ * OWASP). Texto reescrito el 08/12/2026 por decisión de Oliver al decidir guardar la IP en los registros de acceso de
+ * API Gateway (`serverless.yml`, 90 días) para poder bloquear abusos: describe lo que el backend hace hoy
+ * (`registro-asistente.ts`: consulta enmascarada y sin respuesta, 90 días; Gemini de pago con `store: false`).
+ * Se declara por tramos para poder resaltar en negrita sin renderizar HTML.
  */
-export const AVISO_MELQUIADES =
-  'Hablas con Melquíades, una inteligencia artificial: puede equivocarse, así que confirma el precio y las existencias con la librería de Le Tiende. ' +
-  'Tu pregunta se procesa con Gemini, de Google, y la guardamos 90 días para mejorar el servicio, sin tu nombre ni tu IP y con correos, ' +
-  'teléfonos y documentos ocultos. No escribas datos personales.';
+export const AVISO_SEGMENTOS: readonly { texto: string; negrita: boolean }[] = [
+  { texto: 'Hablas con ', negrita: false },
+  { texto: 'Melquíades', negrita: true },
+  { texto: ', una inteligencia artificial: puede equivocarse, así que confirma el precio y las existencias con la librería de ', negrita: false },
+  { texto: 'Le Tiende', negrita: true },
+  {
+    texto:
+      '. Tu pregunta se procesa con Google Gemini y, junto con tu IP, la guardamos 90 días para mejorar el servicio, ' +
+      'sin tu nombre y con correos, teléfonos y documentos ocultos. ',
+    negrita: false,
+  },
+  { texto: 'No escribas datos personales.', negrita: true },
+];
+
+export const AVISO_MELQUIADES = AVISO_SEGMENTOS.map((segmento) => segmento.texto).join('');
 
 export interface MensajeChat {
   id: number;
@@ -50,7 +63,7 @@ export class ChatMelquiadesComponent implements OnInit {
   private readonly esNavegador = isPlatformBrowser(inject(PLATFORM_ID));
   private siguienteId = 1;
 
-  protected readonly aviso = AVISO_MELQUIADES;
+  protected readonly aviso = AVISO_SEGMENTOS;
   protected readonly maximoCaracteres = MAXIMO_CARACTERES_PREGUNTA;
   protected readonly disponible = signal(false);
   protected readonly abierto = signal(false);

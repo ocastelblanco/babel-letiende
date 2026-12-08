@@ -16,7 +16,7 @@ Inventario de los datos personales que trata Babel, para cumplir con la Ley 1581
 | Consulta del visitante a Melquíades | Público | `babel-asistente-registros`, enmascarada (correos, teléfonos y documentos se reemplazan) y recortada a 500 caracteres | Medir calidad y costo | 90 días, caduca sola (TTL) |
 | Hash del visitante | Público | `babel-asistente-registros` y contadores de `babel-asistente-control` | Limitar abuso y permitir valorar una respuesta | 90 días el registro; los contadores y la sal caducan a los 3 días |
 
-No se guarda la IP en claro ni el texto de la respuesta del asistente. El hash del visitante usa una sal que cambia cada día, así que no sirve para seguirlo de un día a otro. Babel no guarda datos de los compradores.
+La tabla del asistente no guarda la IP en claro ni el texto de la respuesta. Los registros de acceso de API Gateway (`/aws/http-api/babel-letiende-<stage>`, **90 días**) sí guardan, por petición, el momento, la **IP**, la ruta con su plantilla (nunca el correo de la URL real), el código de estado y la latencia; no guardan cabeceras ni cuerpo. Se conserva la IP solo para investigar abusos y, si hace falta, bloquear el origen. Como las IP colombianas son dinámicas y compartidas, un bloqueo de una IP de Colombia debe ser **temporal** (horas o pocos días) y apoyarse en el volumen de peticiones: una IP bloqueada para siempre acabaría castigando a otras personas. En cambio, un bloqueo **permanente** sí es razonable cuando el origen está fuera de Colombia y de los países donde la librería tiene público (por ejemplo, tráfico de China o Corea del Norte): ahí no hay lectores legítimos que perjudicar, y conviene bloquear por país, no IP por IP. El hash del visitante usa una sal que cambia cada día, así que no sirve para seguirlo de un día a otro. Babel no guarda datos de los compradores.
 
 El catálogo público no trata datos personales.
 
@@ -31,12 +31,12 @@ El catálogo público no trata datos personales.
 
 ## 3. Aviso a los visitantes
 
-El chat de Melquíades muestra un aviso (`AVISO_MELQUIADES` en `chat-melquiades.component.ts`) que informa el proveedor (Gemini), la retención de 90 días y que no se guarda nombre ni IP. Lo aprobó Le Tiende el 02/12/2026. Si cambia el tratamiento, hay que actualizar el aviso.
+El chat de Melquíades muestra un aviso (`AVISO_MELQUIADES` en `chat-melquiades.component.ts`) que informa el proveedor (Gemini), que se guarda la IP y la consulta enmascarada 90 días, y que no se guarda el nombre. Texto reescrito el 08/12/2026 (antes decía que no se guardaba la IP) y aprobado por Le Tiende ese mismo día. Si cambia el tratamiento, hay que actualizar el aviso.
 
 ## 4. Cómo atender a una persona
 
 - **Personal que sale de Le Tiende:** el administrador elimina su fila en `babel-usuarios` (pierde acceso a Babel) y deshabilita su cuenta en Firebase si debe perder el acceso a toda la organización. Los correos que quedan en libros y ventas son historial y se conservan.
-- **Visitante que pide borrar su consulta:** no se puede buscar por persona, porque no se guarda IP ni correo. El registro caduca solo a los 90 días. Si da el texto exacto de su consulta y la fecha, un administrador puede localizar y borrar ese registro.
+- **Visitante que pide borrar su consulta:** la tabla del asistente no guarda IP ni correo, así que no se busca por persona. La IP de los registros de acceso tampoco sirve para identificar a alguien: en Colombia casi todas son dinámicas y compartidas (ETB, Claro, Tigo, redes celulares), así que la IP de hoy puede ser de otra persona mañana o de varias a la vez. Por eso no se usa para ubicar a una persona ni para atender solicitudes individuales. Todo caduca solo a los 90 días. Si da el texto exacto de su consulta y la fecha, un administrador puede localizar y borrar ese registro.
 - **Fuga o acceso indebido:** se rotan las credenciales afectadas (`FIREBASE_SERVICE_ACCOUNT_BABEL`, llaves de AWS) y se avisa a Le Tiende.
 
 ## 5. Pendientes que decide Le Tiende
