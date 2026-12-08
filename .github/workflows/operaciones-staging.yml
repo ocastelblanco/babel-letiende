@@ -97,9 +97,10 @@ name: Operaciones sobre staging
 # formaDePago/editorial, y limpia libros y ventas de prueba al terminar.
 
 # Mínimo privilegio para el GITHUB_TOKEN (OWASP CICD-03): el job solo hace
-# checkout; el acceso a AWS y a Firebase va por secrets, no por este token.
+# checkout; el acceso a AWS va por OIDC (id-token) y el de Firebase por secret.
 permissions:
   contents: read
+  id-token: write
 
 on:
   workflow_dispatch:
@@ -160,8 +161,6 @@ jobs:
     environment:
       name: staging
     env:
-      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
       # AWS_DEFAULT_REGION es la convención del AWS CLI (usada por los `aws
       # dynamodb ...` de este workflow); el SDK de JavaScript v3 (usado por
       # probar-catalogar-libro.mjs vía @aws-sdk/client-dynamodb) resuelve la
@@ -184,6 +183,12 @@ jobs:
       FIREBASE_SERVICE_ACCOUNT_BABEL: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_BABEL }}
       URL_STAGING: https://oyzau0c910.execute-api.us-east-1.amazonaws.com
     steps:
+      - name: Credenciales de AWS por OIDC (sin llaves estáticas)
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: arn:aws:iam::696912647258:role/babel-github-actions-deploy
+          aws-region: us-east-1
+
       - name: Checkout del código
         # Solo lo necesita probar-usuarios-me (usa firebase-admin del
         # package.json del repo) — inofensivo y rápido para las demás.
