@@ -28,7 +28,7 @@ provider:
   # 401/403/429 que API Gateway o los handlers devuelven. Se registra `routeKey` (la ruta con su plantilla,
   # p. ej. `PUT /api/usuarios/{email}`) y NO la ruta real, para que el correo de una persona no llegue al log
   # (BASE-25); tampoco se guardan cabeceras (Authorization) ni cuerpo. Se conserva la IP (`ip`) a propósito, para
-  # poder identificar el origen de un abuso y bloquearlo; por eso el aviso de Melquíades la declara y el grupo de
+  # investigar abusos y, si hace falta, bloquear el origen de forma temporal (las IP son dinámicas y compartidas); por eso el aviso de Melquíades la declara y el grupo de
   # logs dura 90 días (ver `HttpApiLogGroup` en `extensions`).
   logs:
     httpApi:
