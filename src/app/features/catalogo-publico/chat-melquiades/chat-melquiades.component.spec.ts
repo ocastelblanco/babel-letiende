@@ -71,6 +71,17 @@ describe('ChatMelquiadesComponent', () => {
     expect(AVISO_MELQUIADES).toMatch(/90 días/);
   });
 
+  it('el aviso declara la IP y resalta en negrita Melquíades, Le Tiende y la advertencia', async () => {
+    expect(AVISO_MELQUIADES).toContain('junto con tu IP, la guardamos 90 días');
+    await montar(true);
+    q<HTMLButtonElement>('button')?.click();
+    fixture.detectChanges();
+    const negritas = Array.from(fixture.nativeElement.querySelectorAll('[data-testid="aviso-melquiades"] strong')).map(
+      (e) => (e as HTMLElement).textContent,
+    );
+    expect(negritas).toEqual(['Melquíades', 'Le Tiende', 'No escribas datos personales.']);
+  });
+
   it('el aviso dice que la librería es la de Le Tiende', () => {
     expect(AVISO_MELQUIADES).toContain('con la librería de Le Tiende.');
   });

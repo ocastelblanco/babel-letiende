@@ -51,7 +51,7 @@
           <span class="material-symbols-outlined text-base" aria-hidden="true">{{ avisoExpandido() ? 'expand_less' : 'expand_more' }}</span>
         </button>
         @if (avisoExpandido()) {
-          <p id="aviso-melquiades" class="mt-1" data-testid="aviso-melquiades">{{ aviso }}</p>
+          <p id="aviso-melquiades" class="mt-1" data-testid="aviso-melquiades">@for (tramo of aviso; track $index) {@if (tramo.negrita) {<strong>{{ tramo.texto }}</strong>} @else {{{ tramo.texto }}}}</p>
         }
       </section>
 

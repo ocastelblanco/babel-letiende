@@ -336,3 +336,4 @@ Specs definition,07/12/2026 18:35,07/12/2026 18:36,0:01:00,AI,Sonnet 5.5,"Hallaz
 Backend,07/12/2026 18:56,07/12/2026 18:57,0:01:00,AI,Sonnet 5.5,"Hallazgo OWASP NODE-01: cabeceras de seguridad en el SSR de Angular",Claude Code,cli,low
 Cloud infraestructure,07/12/2026 21:50,07/12/2026 22:52,1:03:00,AI,Sonnet 5.5,"Hallazgo OWASP CICD-05: credenciales de AWS por OIDC en los workflows de Babel",Claude Code,cli,medium
 Cloud infraestructure,08/12/2026 14:04,08/12/2026 14:07,0:03:00,AI,Sonnet 5.5,"Hallazgo OWASP BASE-23: registros de acceso de API Gateway para dejar constancia de los rechazos 401/403",Claude Code,cli,low
+Cloud infraestructure,08/12/2026 16:50,08/12/2026 16:54,0:04:00,AI,Sonnet 5.5,"Ajuste BASE-23: IP en los registros de acceso con retención de 90 días y nuevo aviso de Melquíades",Claude Code,cli,low

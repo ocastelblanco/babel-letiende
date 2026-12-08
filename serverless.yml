@@ -27,12 +27,12 @@ provider:
   # Registro de acceso de API Gateway (OWASP BASE-23): deja constancia de TODA petición, incluidos los rechazos
   # 401/403/429 que API Gateway o los handlers devuelven. Se registra `routeKey` (la ruta con su plantilla,
   # p. ej. `PUT /api/usuarios/{email}`) y NO la ruta real, para que el correo de una persona no llegue al log
-  # (BASE-25); tampoco se guardan cabeceras (Authorization) ni cuerpo. Se deja fuera la IP a propósito: el aviso
-  # de Melquíades promete que no se guarda (docs/privacidad-y-datos-personales.md §3). El grupo de logs hereda
-  # `logRetentionInDays` (30 días).
+  # (BASE-25); tampoco se guardan cabeceras (Authorization) ni cuerpo. Se conserva la IP (`ip`) a propósito, para
+  # poder identificar el origen de un abuso y bloquearlo; por eso el aviso de Melquíades la declara y el grupo de
+  # logs dura 90 días (ver `HttpApiLogGroup` en `extensions`).
   logs:
     httpApi:
-      format: '{ "requestId":"$context.requestId", "requestTime":"$context.requestTime", "routeKey":"$context.routeKey", "status":"$context.status", "responseLatency":"$context.responseLatency", "responseLength":"$context.responseLength", "integrationError":"$context.integrationErrorMessage", "error":"$context.error.message" }'
+      format: '{ "requestId":"$context.requestId", "requestTime":"$context.requestTime", "ip":"$context.identity.sourceIp", "routeKey":"$context.routeKey", "status":"$context.status", "responseLatency":"$context.responseLatency", "responseLength":"$context.responseLength", "integrationError":"$context.integrationErrorMessage", "error":"$context.error.message" }'
   deploymentBucket:
     # Sin este tope, cada despliegue deja su artefacto en S3 para siempre:
     # a agosto de 2026 había 256 objetos / 6.6 GB acumulados de Babel. Se
@@ -4970,6 +4970,11 @@ resources:
   # Parchea recursos generados por Serverless Framework sin redefinirlos por
   # completo (soportado desde Serverless v3.32+/v4).
   extensions:
+    # Registros de acceso de API Gateway con IP: 90 días, el mismo plazo que se le declara a quien usa Melquíades
+    # (el resto de grupos de logs sigue en `logRetentionInDays`: 30).
+    HttpApiLogGroup:
+      Properties:
+        RetentionInDays: 90
     # validarLibrosWorker se auto-invoca por lotes de 20 libros hasta agotar
     # la cola (ADR-012) — un patrón recursivo intencional y con condición de
     # corte propia (`terminada` en validaciones-libros.ts). La detección de
