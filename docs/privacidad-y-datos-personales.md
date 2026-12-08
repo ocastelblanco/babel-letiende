@@ -16,7 +16,7 @@ Inventario de los datos personales que trata Babel, para cumplir con la Ley 1581
 | Consulta del visitante a Melquíades | Público | `babel-asistente-registros`, enmascarada (correos, teléfonos y documentos se reemplazan) y recortada a 500 caracteres | Medir calidad y costo | 90 días, caduca sola (TTL) |
 | Hash del visitante | Público | `babel-asistente-registros` y contadores de `babel-asistente-control` | Limitar abuso y permitir valorar una respuesta | 90 días el registro; los contadores y la sal caducan a los 3 días |
 
-No se guarda la IP en claro ni el texto de la respuesta del asistente. El hash del visitante usa una sal que cambia cada día, así que no sirve para seguirlo de un día a otro. Babel no guarda datos de los compradores.
+No se guarda la IP en claro ni el texto de la respuesta del asistente. Los registros de acceso de API Gateway (`/aws/http-api/babel-letiende-<stage>`, 30 días) guardan por petición el momento, la ruta con su plantilla (nunca el correo de la URL real), el código de estado y la latencia; no guardan IP, cabeceras ni cuerpo. El hash del visitante usa una sal que cambia cada día, así que no sirve para seguirlo de un día a otro. Babel no guarda datos de los compradores.
 
 El catálogo público no trata datos personales.
 
