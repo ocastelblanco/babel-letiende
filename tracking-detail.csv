@@ -343,3 +343,4 @@ Specs definition,08/12/2026 17:28,08/12/2026 17:37,0:09:00,AI,Sonnet 5.5,"Revisi
 Backend,08/12/2026 18:20,08/12/2026 18:20,0:02:00,AI,Sonnet 5.5,"Hotfix: el email de un usuario no puede llevar caracteres que rompen la ruta /api/usuarios/{email}",Claude Code,cli,low
 Backend,08/12/2026 19:15,08/12/2026 19:17,0:02:00,AI,Sonnet 5.5,"CSP en modo solo-reporte (Content-Security-Policy-Report-Only) en el SSR, sin bloquear nada",Claude Code,cli,low
 Backend,08/12/2026 20:08,08/12/2026 20:09,0:01:00,AI,Sonnet 5.5,"CSP: nonce por petición para los scripts de Angular y sin onload en el CSS crítico",Claude Code,cli,medium
+Specs definition,09/12/2026 12:20,09/12/2026 12:21,0:01:00,AI,Sonnet 5.5,"Documenta en TODO.md el backlog de ubicaciones (con filtros) y el estado de la CSP",Claude Code,cli,low
