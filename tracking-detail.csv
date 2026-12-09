@@ -341,3 +341,4 @@ Cloud infraestructure,08/12/2026 17:00,08/12/2026 17:02,0:02:00,AI,Sonnet 5.5,"A
 Cloud infraestructure,08/12/2026 17:05,08/12/2026 17:06,0:01:00,AI,Sonnet 5.5,"Ajuste BASE-23: distingue bloqueo temporal en Colombia y permanente por país extranjero",Claude Code,cli,low
 Specs definition,08/12/2026 17:28,08/12/2026 17:37,0:09:00,AI,Sonnet 5.5,"Revisión de AWS-01 y BASE-25 con Oliver y registro de los veredictos OWASP de lo corregido",Claude Code,cli,medium
 Backend,08/12/2026 18:20,08/12/2026 18:20,0:02:00,AI,Sonnet 5.5,"Hotfix: el email de un usuario no puede llevar caracteres que rompen la ruta /api/usuarios/{email}",Claude Code,cli,low
+Backend,08/12/2026 19:15,08/12/2026 19:17,0:02:00,AI,Sonnet 5.5,"CSP en modo solo-reporte (Content-Security-Policy-Report-Only) en el SSR, sin bloquear nada",Claude Code,cli,low

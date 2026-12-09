@@ -20,12 +20,39 @@ app.disable('x-powered-by');
  * sin agregar dependencias. Se descartan a propósito dos cabeceras:
  * - `Cross-Origin-Opener-Policy: same-origin`: rompe `signInWithPopup` de
  *   Firebase (el popup de Google pierde la referencia a la ventana).
- * - `Content-Security-Policy`: pendiente; exige inventariar los orígenes de
- *   Firebase, Google (avatares) y las portadas de terceros, y probarla antes
- *   en modo solo-reporte.
+ * - `Content-Security-Policy` (bloqueante): todavía no. Hoy se envía en modo
+ *   solo-reporte (`Content-Security-Policy-Report-Only`, ver `POLITICA_CSP`):
+ *   el navegador registra en su consola lo que bloquearía, sin bloquear nada.
+ *   Se pasa a bloqueante cuando staging y producción no muestren violaciones.
  * `Permissions-Policy` deja la cámara disponible para el escáner de ISBN.
  */
+const POLITICA_CSP = [
+  "default-src 'self'",
+  // Sin 'unsafe-inline' a propósito: si Angular SSR necesita scripts en línea,
+  // la consola lo mostrará y se resuelve con nonce, no abriendo la política.
+  // `apis.google.com` lo carga el SDK de Firebase para el popup de Google.
+  "script-src 'self' https://apis.google.com",
+  // Angular inyecta estilos de componente en línea; las fuentes vienen de Google.
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' https://fonts.gstatic.com",
+  // Portadas: la lista de sitios de scraping es administrable (datos, no
+  // código), así que no se pueden fijar hosts; se exige HTTPS. Los avatares
+  // de Google (`lh3.googleusercontent.com`) caen bajo `https:`.
+  "img-src 'self' data: blob: https:",
+  // `/api/*` es del mismo origen; el resto es Firebase Authentication.
+  "connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com",
+  // Popup/iframe de inicio de sesión de Firebase (proyecto compartido con Comandante).
+  "frame-src https://comandante-letiende.firebaseapp.com https://accounts.google.com",
+  "worker-src 'self' blob:",
+  "manifest-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'self'",
+].join('; ');
+
 app.use((_req, res, next) => {
+  res.setHeader('Content-Security-Policy-Report-Only', POLITICA_CSP);
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
