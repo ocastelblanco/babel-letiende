@@ -5,6 +5,7 @@ import {
   writeResponseToNodeResponse,
 } from '@angular/ssr/node';
 import express from 'express';
+import { randomBytes } from 'node:crypto';
 import { join } from 'node:path';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
@@ -21,17 +22,17 @@ app.disable('x-powered-by');
  * - `Cross-Origin-Opener-Policy: same-origin`: rompe `signInWithPopup` de
  *   Firebase (el popup de Google pierde la referencia a la ventana).
  * - `Content-Security-Policy` (bloqueante): todavía no. Hoy se envía en modo
- *   solo-reporte (`Content-Security-Policy-Report-Only`, ver `POLITICA_CSP`):
+ *   solo-reporte (`Content-Security-Policy-Report-Only`, ver `construirPoliticaCsp`):
  *   el navegador registra en su consola lo que bloquearía, sin bloquear nada.
  *   Se pasa a bloqueante cuando staging y producción no muestren violaciones.
  * `Permissions-Policy` deja la cámara disponible para el escáner de ISBN.
  */
-const POLITICA_CSP = [
+const construirPoliticaCsp = (nonce?: string): string => [
   "default-src 'self'",
   // Sin 'unsafe-inline' a propósito: si Angular SSR necesita scripts en línea,
   // la consola lo mostrará y se resuelve con nonce, no abriendo la política.
   // `apis.google.com` lo carga el SDK de Firebase para el popup de Google.
-  "script-src 'self' https://apis.google.com",
+  `script-src 'self' https://apis.google.com${nonce ? ` 'nonce-${nonce}'` : ''}`,
   // Angular inyecta estilos de componente en línea; las fuentes vienen de Google.
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com",
@@ -51,8 +52,11 @@ const POLITICA_CSP = [
   "frame-ancestors 'self'",
 ].join('; ');
 
+/** Marcador de `ngCspNonce` en `index.html`; se sustituye por el nonce de cada petición. */
+const MARCADOR_NONCE = '__CSP_NONCE__';
+
 app.use((_req, res, next) => {
-  res.setHeader('Content-Security-Policy-Report-Only', POLITICA_CSP);
+  res.setHeader('Content-Security-Policy-Report-Only', construirPoliticaCsp());
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
@@ -205,9 +209,28 @@ app.use(express.static(browserDistFolder, opcionesEstatico));
 app.use((req, res, next) => {
   angularApp
     .handle(req)
-    .then((response) =>
-      response ? writeResponseToNodeResponse(response, res) : next(),
-    )
+    .then(async (response) => {
+      if (!response) {
+        next();
+        return;
+      }
+      // Nonce por petición (CSP): Angular lo toma del atributo `ngCspNonce` del
+      // HTML renderizado y lo pone en sus scripts y estilos en línea. Solo se
+      // reescribe el HTML; el resto de respuestas pasa tal cual.
+      if (response.headers.get('content-type')?.includes('text/html')) {
+        const nonce = randomBytes(16).toString('base64');
+        const html = (await response.text()).replaceAll(MARCADOR_NONCE, nonce);
+        const cabeceras = new Headers(response.headers);
+        cabeceras.delete('content-length');
+        cabeceras.set('Content-Security-Policy-Report-Only', construirPoliticaCsp(nonce));
+        await writeResponseToNodeResponse(
+          new Response(html, { status: response.status, statusText: response.statusText, headers: cabeceras }),
+          res,
+        );
+        return;
+      }
+      await writeResponseToNodeResponse(response, res);
+    })
     .catch(next);
 });
 
