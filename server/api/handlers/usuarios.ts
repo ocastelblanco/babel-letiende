@@ -33,7 +33,10 @@ function nombreTablaUsuarios(): string {
   return nombre;
 }
 
-const PATRON_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// El email es la clave primaria y va en la ruta de `PUT/DELETE /api/usuarios/{email}` (sin codificar): por eso no se
+// aceptan `/ ? # % \`, que partirían o truncarían la URL y dejarían un usuario que no se puede editar ni borrar.
+// Los correos de Google nunca los llevan; el patrón queda listo para otros proveedores de identidad.
+const PATRON_EMAIL = /^[^\s@/?#%\\]+@[^\s@/?#%\\]+\.[^\s@/?#%\\]+$/;
 
 /**
  * Verifica el ID Token y exige rol `administrador` exclusivamente (CLAUDE.md
