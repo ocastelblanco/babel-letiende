@@ -22,7 +22,6 @@ import {
   datosDelAutorParaModelo,
   libroParaModelo,
   motivoParaBuscar,
-  libroParaModelo,
   mensajesParaModelo,
   momentoActualParaModelo,
   seleccionarCandidatos,
