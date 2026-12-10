@@ -346,3 +346,4 @@ Backend,08/12/2026 20:08,08/12/2026 20:09,0:01:00,AI,Sonnet 5.5,"CSP: nonce por 
 Specs definition,09/12/2026 12:20,09/12/2026 12:21,0:01:00,AI,Sonnet 5.5,"Documenta en TODO.md el backlog de ubicaciones (con filtros) y el estado de la CSP",Claude Code,cli,low
 Cloud infraestructure,09/12/2026 18:15,09/12/2026 18:33,0:18:00,AI,Sonnet 5.5,"Política mínima para el rol de despliegue de GitHub Actions y verificación OWASP BASE-05 (dependencias)",Claude Code,cli,high
 Backend,10/12/2026 11:13,10/12/2026 11:18,0:05:00,AI,Sonnet 5.5,"Actualiza dependencias con vulnerabilidades (Angular 22.3, Express, undici, zod y otras) sin cambios mayores",Claude Code,cli,medium
+Backend,10/12/2026 11:23,10/12/2026 11:23,0:01:00,AI,Sonnet 5.5,"Corrige import duplicado en asistente.spec.ts que la nueva versión de Vitest rechaza y que rompía Build + test del PR #224",Claude Code,cli,low
