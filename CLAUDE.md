@@ -218,6 +218,9 @@ En noviembre de 2026 Lerner re-subió masivamente sus imágenes: las URLs guarda
 ### Una ruta nueva con límite de tasa necesita `DependsOn` en `HttpApiStage`
 `HttpApiStage.RouteSettings` (límites de tasa por ruta, en `extensions` de `serverless.yml`) se aplica al stage, y CloudFormation puede configurarlo **antes** de crear la ruta: el despliegue falla con `Unable to find Route by key POST …` y, peor, el rollback intenta deshacer la configuración de una ruta que ya no existe y deja la pila en `UPDATE_ROLLBACK_FAILED` (`staging`, 24/11/2026, PR #176): ningún despliegue pasa hasta recuperarla con `ContinueUpdateRollback` saltando `HttpApiStage`. Regla: al agregar una ruta con `RouteSettings`, sumar su recurso (`HttpApiRoute<Metodo><Ruta>`) al `DependsOn` de `HttpApiStage`.
 
+### `xlsx` (SheetJS) no se instala desde npm
+La última versión de `xlsx` en npm es la 0.18.5, con vulnerabilidades conocidas (contaminación de prototipo y ReDoS) corregidas solo en la build oficial de `cdn.sheetjs.com`. Por eso `package.json` apunta al tarball (`https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz`), fijado con hash en `package-lock.json`. Nunca correr `npm install xlsx` ni `npm update xlsx` a secas: volvería a la 0.18.5. Dependabot no vigila esa URL; el workflow `vigilar-sheetjs.yml` abre un issue semanal cuando hay una versión nueva. Solo usamos `XLSX.write` (nunca se leen archivos subidos); si algún día se parsea un archivo de un usuario, revisar de nuevo el riesgo.
+
 ### Cold starts de Lambda en SSR
 El primer request tras inactividad a una función Lambda que sirve SSR de Angular puede tardar significativamente más (cold start incluye bootstrap de Node + Angular Universal). Evaluar `provisioned concurrency` solo si el costo lo justifica (rompe el objetivo de $0); por defecto, aceptar la latencia en frío y optimizar el bundle del servidor.
 

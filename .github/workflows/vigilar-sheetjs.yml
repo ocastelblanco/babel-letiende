@@ -1,0 +1,67 @@
+name: Vigilar versiones de SheetJS
+
+# `xlsx` ya no se publica en npm (la última versión allí es la 0.18.5, con
+# vulnerabilidades conocidas). Usamos la build oficial de cdn.sheetjs.com,
+# fijada por URL y hash en package-lock.json, y Dependabot no la vigila.
+# Este job semanal compara la versión instalada con las etiquetas del
+# repositorio oficial y, si hay una más nueva, abre un issue para que se
+# revise y se actualice a mano. No modifica código ni fusiona nada.
+
+on:
+  schedule:
+    - cron: '0 13 * * 1' # lunes 8:00 a.m. hora de Bogotá
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  comparar:
+    name: Comparar con la última versión publicada
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Versión instalada y última etiqueta oficial
+        id: versiones
+        run: |
+          instalada=$(node -p "require('./package-lock.json').packages['node_modules/xlsx'].version")
+          feed=$(curl -fsSL --max-time 30 https://git.sheetjs.com/sheetjs/sheetjs/tags.atom)
+          ultima=$(echo "$feed" | grep -o '<title>v[0-9][0-9.]*</title>' | sed -E 's#</?title>##g; s/^v//' | sort -V | tail -1)
+          if [ -z "$ultima" ]; then
+            echo "No se pudo leer ninguna etiqueta del feed de SheetJS." >&2
+            exit 1
+          fi
+          echo "instalada=$instalada" >> "$GITHUB_OUTPUT"
+          echo "ultima=$ultima" >> "$GITHUB_OUTPUT"
+          echo "Instalada: $instalada · Última oficial: $ultima"
+
+      - name: Abrir un issue si hay una versión más nueva
+        if: steps.versiones.outputs.instalada != steps.versiones.outputs.ultima
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INSTALADA: ${{ steps.versiones.outputs.instalada }}
+          ULTIMA: ${{ steps.versiones.outputs.ultima }}
+        run: |
+          mayor=$(printf '%s\n%s\n' "$INSTALADA" "$ULTIMA" | sort -V | tail -1)
+          if [ "$mayor" != "$ULTIMA" ]; then
+            echo "La etiqueta oficial ($ULTIMA) no es más nueva que la instalada ($INSTALADA)."
+            exit 0
+          fi
+          titulo="SheetJS $ULTIMA disponible (instalada: $INSTALADA)"
+          existente=$(gh issue list --state open --search "\"$titulo\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$existente" ]; then
+            echo "Ya existe el issue #$existente."
+            exit 0
+          fi
+          gh issue create --title "$titulo" --body "Hay una versión más nueva de SheetJS (\`xlsx\`) que la instalada.
+
+          - Instalada: \`$INSTALADA\`
+          - Última etiqueta oficial: \`$ULTIMA\`
+          - Notas de cambios: https://git.sheetjs.com/sheetjs/sheetjs/releases
+          - Tarball: https://cdn.sheetjs.com/xlsx-$ULTIMA/xlsx-$ULTIMA.tgz
+
+          Para actualizar: \`npm install --save https://cdn.sheetjs.com/xlsx-$ULTIMA/xlsx-$ULTIMA.tgz\`, correr \`npm test\`, \`npm run test:api\` y los builds, y abrir un PR. Solo escribimos archivos (\`XLSX.write\`), no leemos archivos subidos.
+
+          Abierto automáticamente por \`vigilar-sheetjs.yml\`."
