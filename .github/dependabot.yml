@@ -1,0 +1,66 @@
+# Dependabot solo PROPONE: abre PR agrupados cada lunes y los fusiona una
+# persona (CLAUDE.md §6). Nada se fusiona solo.
+#
+# - `xlsx` no está aquí a propósito: viene del CDN oficial de SheetJS, que
+#   Dependabot no vigila; lo cubre `.github/workflows/vigilar-sheetjs.yml`.
+# - Un máximo de 2 PR abiertos a la vez, para respetar la regla de no abrir
+#   otro PR hasta que el anterior termine su despliegue a staging.
+# - Los cambios mayores NO van en grupos: llegan como PR sueltos, para
+#   revisarlos uno a uno.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '07:00'
+      timezone: America/Bogota
+    open-pull-requests-limit: 2
+    commit-message:
+      prefix: 'chore(deps)'
+      prefix-development: 'chore(deps-dev)'
+    ignore:
+      - dependency-name: xlsx
+    groups:
+      angular:
+        patterns:
+          - '@angular/*'
+        update-types:
+          - minor
+          - patch
+      aws-sdk:
+        patterns:
+          - '@aws-sdk/*'
+        update-types:
+          - minor
+          - patch
+      firebase:
+        patterns:
+          - 'firebase'
+          - 'firebase-admin'
+          - '@firebase/*'
+        update-types:
+          - minor
+          - patch
+      herramientas-de-desarrollo:
+        dependency-type: development
+        update-types:
+          - minor
+          - patch
+      otras-de-produccion:
+        dependency-type: production
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '07:00'
+      timezone: America/Bogota
+    open-pull-requests-limit: 1
+    commit-message:
+      prefix: 'chore(ci)'
