@@ -349,3 +349,4 @@ Backend,10/12/2026 11:13,10/12/2026 11:18,0:05:00,AI,Sonnet 5.5,"Actualiza depen
 Backend,10/12/2026 11:23,10/12/2026 11:23,0:01:00,AI,Sonnet 5.5,"Corrige import duplicado en asistente.spec.ts que la nueva versión de Vitest rechaza y que rompía Build + test del PR #224",Claude Code,cli,low
 Backend,10/12/2026 11:58,10/12/2026 11:59,0:01:00,AI,Sonnet 5.5,"xlsx: pasa a la build oficial de SheetJS 0.20.3 y agrega un vigía semanal de nuevas versiones",Claude Code,cli,medium
 Cloud infraestructure,10/12/2026 13:12,10/12/2026 13:13,0:01:00,AI,Sonnet 5.5,"Dependabot semanal con grupos y máximo 2 PR abiertos (fusión manual)",Claude Code,cli,low
+Cloud infraestructure,10/12/2026 17:24,10/12/2026 17:24,0:01:00,AI,Sonnet 5.5,"Los PR de Dependabot pasan Build + test pero no se despliegan a staging",Claude Code,cli,low
