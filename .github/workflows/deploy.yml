@@ -63,7 +63,10 @@ jobs:
 
   desplegar-staging:
     name: Deploy a staging
-    if: github.event_name == 'pull_request'
+    # Los PR de Dependabot pasan `Build + test` pero NO se despliegan: staging
+    # es un único stack compartido y varios PR de Dependabot abiertos a la vez
+    # lo pisarían entre sí (y a los PR de una persona).
+    if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
     needs: build-y-test
     runs-on: ubuntu-24.04
     environment:
