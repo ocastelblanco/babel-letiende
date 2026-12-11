@@ -89,6 +89,12 @@ Esta sección define las reglas de seguridad obligatorias basadas en los riesgos
 *   **Riesgo:** el módulo de scraping/búsqueda de PVP construye y ejecuta peticiones HTTP salientes desde la Lambda hacia URLs derivadas de datos externos (resultados de búsqueda, nombre del libro); un actor malicioso podría intentar que el servidor haga peticiones a endpoints internos de AWS (ej. `169.254.169.254`, metadata service) o a otros destinos no previstos.
 *   **Regla:** el scraping SOLO hace peticiones a sitios presentes en la lista administrable `babel-sitios-scraping` (ADR-010) y con el permiso correspondiente (`info`/`pvp`); y **además**, toda URL saliente pasa sin excepción por una guardia SSRF fija en `server/api/services/scraping.ts` (`esUrlSegura`, ADR-011) que exige esquema HTTPS y valida que el hostname resuelva a una IP pública —rechazando rangos privados/loopback/link-local y `169.254.169.254` (metadata service)— antes de cualquier `fetch`, revalidando cada redirección (`redirect: 'manual'`). Como la lista de sitios es editable por el administrador (datos, no código), la garantía anti-SSRF es la **guardia estática**, no la lista. Prohibido construir URLs de destino a partir de redirecciones no verificadas o de rangos de IP privados/link-local. (Ya no se usa Google Custom Search: el fallback de PVP es el scraping de esta lista — ADR-010.)
 
+#### Controles añadidos por la verificación OWASP (7 al 11/12/2026, 0 fallas)
+*   **CSP bloqueante:** el SSR envía `Content-Security-Policy` con un nonce por petición. Todo `<script>` o `<style>` en línea que se agregue al HTML del servidor lleva ese nonce; los manejadores en línea (`onload="…"`) están prohibidos. COOP no se envía porque rompe `signInWithPopup` de Firebase.
+*   **Datos personales fuera de la URL (BASE-25):** el correo de una persona (y cualquier dato personal) viaja en el cuerpo de la petición, nunca en la ruta ni en la query string: los registros de acceso, los proxies y el `Referer` los copian. Inventario completo en `docs/privacidad-y-datos-personales.md`.
+*   **Sin llaves estáticas de AWS:** el despliegue desde GitHub Actions asume el rol `babel-github-actions-deploy` por OIDC. No se crean ni se guardan `AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY` para CI.
+*   **Dependencias:** Dependabot propone cada lunes, agrupado, y una persona fusiona. Un hallazgo crítico o alto de `npm audit --omit=dev` se corrige en 7 días (`SECURITY.md`). Los registros de la verificación (`.owasp/`) no se suben a git.
+
 ### Prohibiciones absolutas en el código
 
 | Acción prohibida | Por qué |
@@ -220,6 +226,12 @@ En noviembre de 2026 Lerner re-subió masivamente sus imágenes: las URLs guarda
 
 ### `xlsx` (SheetJS) no se instala desde npm
 La última versión de `xlsx` en npm es la 0.18.5, con vulnerabilidades conocidas (contaminación de prototipo y ReDoS) corregidas solo en la build oficial de `cdn.sheetjs.com`. Por eso `package.json` apunta al tarball (`https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz`), fijado con hash en `package-lock.json`. Nunca correr `npm install xlsx` ni `npm update xlsx` a secas: volvería a la 0.18.5. Dependabot no vigila esa URL; el workflow `vigilar-sheetjs.yml` abre un issue semanal cuando hay una versión nueva. Solo usamos `XLSX.write` (nunca se leen archivos subidos); si algún día se parsea un archivo de un usuario, revisar de nuevo el riesgo.
+
+### CSP bloqueante: si algo legítimo deja de cargar, la consola lo dice
+Desde el 11/12/2026 la CSP bloquea (antes solo reportaba). Un script o estilo en línea sin nonce, un `onload` en línea o un dominio nuevo (imágenes, fuentes, scripts) se rechaza y aparece en la consola del navegador como «Refused to …». En `staging` y producción los únicos mensajes esperados son el de COOP de `signInWithPopup` y `MultiFormatReader: non-ReaderException`. Para diagnosticar sin bloquear, cambiar temporalmente el nombre de la cabecera a `Content-Security-Policy-Report-Only` en `src/server.ts` (revertir en el mismo PR que arregle la causa).
+
+### El registro de acceso de API Gateway guarda la plantilla de la ruta, no la ruta real
+`$context.routeKey` registra `GET /api/libros/{bookId}`, no el `bookId` ni el correo. Es lo que mantiene los datos personales fuera de los logs; por eso el correo de una persona va en el cuerpo (BASE-25). Un `DELETE` con cuerpo sí llega a la Lambda en API Gateway HTTP API (verificado en staging); el cliente Angular lo envía con `http.delete(url, { body })`.
 
 ### Cold starts de Lambda en SSR
 El primer request tras inactividad a una función Lambda que sirve SSR de Angular puede tardar significativamente más (cold start incluye bootstrap de Node + Angular Universal). Evaluar `provisioned concurrency` solo si el costo lo justifica (rompe el objetivo de $0); por defecto, aceptar la latencia en frío y optimizar el bundle del servidor.

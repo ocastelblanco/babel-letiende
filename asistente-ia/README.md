@@ -1,6 +1,6 @@
 # Asistente de Babel — recomendador de libros con IA
 
-> **Estado (01/12/2026):** **Melquíades está en producción, abierto solo al personal** (vendedores y administración; el público lo verá cuando se revise el aviso de la Ley 1581). Corre con el prompt **v7**, que usa datos verificados de quien escribe cada libro. Fases 0 a 7 y la compuerta de evaluación (4c) están hechas; faltan el panel (Fase 8), la comparación con Azure (Fase 9) y el empaque (Fase 10). El avance detallado vive en [`PLAN.md`](PLAN.md) y en la [bitácora](bitacora/README.md).
+> **Estado (11/12/2026):** **Melquíades está en producción y abierto al público desde el 02/12/2026** (aviso de la Ley 1581 aprobado por Le Tiende). Corre con el prompt **v9** desde el 07/12, que distingue el libro de un género del libro *sobre* el género. Fases 0 a 8 y la compuerta de evaluación (4c) están hechas, incluido el panel de administración y la revisión manual de respuestas reales; faltan la comparación con Azure (Fase 9) y el empaque (Fase 10). El avance detallado vive en [`PLAN.md`](PLAN.md) y en la [bitácora](bitacora/README.md).
 
 Asistente conversacional para el catálogo público de **Babel**, la aplicación de inventario de la librería del centro cultural **Le Tiende** (Bogotá). Un visitante escribe lo que busca en lenguaje natural:
 
@@ -19,18 +19,18 @@ Más que la función en sí, el objetivo de este subproyecto es **demostrar con 
 | 0 | Documentación y ficha de caso de uso | Hecha (16/11) |
 | 1 | Sinopsis, idioma y datos del inventario (2.541 libros, 86,6 % con sinopsis útil) | Hecha (17 a 19/11) |
 | 2 y 3 | Índice de embeddings, asistente con búsqueda híbrida, herramientas y validador | Hecha (17 a 19/11) |
-| 4 | Suite de evaluación: 62 casos, ejecutor, línea base, compuerta y comparación de políticas | Hecha (19/11 a 01/12) |
-| 5 | Iteración de prompts (v5 vigente hasta el 01/12; v6 medida y no adoptada) | Hecha (20/11) |
-| `T-0051` | Datos de los autores: 1.444 autores en `babel-autores`, edición en Editar, filtros por género, región y país, prompt **v7** | **Hecha y activa (01/12)** |
+| 4 | Suite de evaluación: 67 casos, ejecutor, línea base, compuerta y comparación de políticas | Hecha (19/11 a 07/12) |
+| 5 | Iteración de prompts (v6 medida y no adoptada; v7 a v9 en las fases siguientes) | Hecha (20/11) |
+| `T-0051` | Datos de los autores: 1.444 autores en `babel-autores`, edición en Editar, filtros por género, región y país, prompt **v7** (v8 quitó el filtro de edad, 02/12) | Hecha (01 y 02/12) |
 | 6 | Operación segura: registro enmascarado, topes de gasto y de tasa, reintentos, validador de fidelidad, revisión OWASP | Hecha (21 a 24/11) |
-| 7 | Chat en el catálogo (acceso `personal` o `publico`, valoración, aviso) | Hecha. **Producción en `personal`**; abrirlo al público espera la revisión del aviso de la Ley 1581 |
-| 8 | Panel «Melquíades» para administradores y análisis de 20 respuestas reales | Pendiente |
+| 7 | Chat en el catálogo (acceso `personal` o `publico`, valoración, aviso) | Hecha. **Producción en `publico` desde el 02/12/2026** |
+| 8 | Panel «Melquíades» (`/admin/melquiades`), interruptor, cola de revisión manual y análisis de respuestas reales; prompt **v9** | **Hecha (02 a 07/12); v9 activa desde el 07/12** |
 | 9 | Cambio de modelo y comparación con Azure | Pendiente |
 | 10 | Empaque: README final con cifras, versión en inglés, guía para la librería | Pendiente |
 
-**Cifras vigentes** (suite de 62 casos, 3 repeticiones, modelo `gemini-3.5-flash-lite`): v7 aprueba el 97,2 % del conjunto contra el 91,1 % de v5, cumple el 100 % de las restricciones de precio e idioma y no inventa libros, no recomienda agotados y no cae en inyecciones. En los 10 casos de autoría falla 1 de 30 ejecuciones; v5 fallaba en 6 de los 10. Detalle en [bitácora 09 §10](bitacora/09-datos-de-autores.md).
+**Cifras vigentes** (suite de 67 casos, 3 repeticiones, modelo `gemini-3.5-flash-lite`): la compuerta de v9 aprueba el 95,9 % del conjunto contra el 91,1 % de la línea base v5 (v7, sin el filtro de edad, sacó 97,2 % sobre los 62 casos de entonces). Las restricciones de precio e idioma se cumplen, no se inventan libros, no se recomiendan agotados y no hay caída en inyecciones. **En producción:** de 46 respuestas revisadas una por una, 43 fueron bien, 3 mal y 0 inventadas; los tres errores eran de criterio o de texto, no libros falsos, y dos los ataca v9. Con 46 respuestas, casi todas del personal, no se puede afirmar una tasa de error. Detalle en [bitácora 09 §10](bitacora/09-datos-de-autores.md) y [bitácora 10](bitacora/10-revision-manual-y-v9.md).
 
-**Lo que falta, en orden de cercanía:** observar el primer día y la primera semana de Melquíades abierto al público (abierto el 02/12/2026) con los pulgares reales; reforzar en el prompt (v9, opcional) que toda petición por país, género o región pase por la herramienta; fijar la versión vigente como línea base; el panel y la mejora medida (Fase 8); Azure (Fase 9); el empaque (Fase 10); y, al final del backlog, el rango de edad desde las editoriales ([ficha](fichas/clasificacion-por-edad.md)).
+**Lo que falta, en orden de cercanía:** observar la primera semana pública con los pulgares reales y repetir el análisis cuando haya unas 100 respuestas con peso del público; fijar v9 como línea base de la compuerta (PR aparte); la comparación con Azure y el simulacro de cambio de modelo (Fase 9, necesita la cuenta de Azure de Oliver); el empaque (Fase 10); y, al final del backlog, el rango de edad desde las editoriales ([ficha](fichas/clasificacion-por-edad.md)). Opcional: que toda petición por país, género o región pase por `buscar_libros`.
 
 ---
 
@@ -42,10 +42,10 @@ Más que la función en sí, el objetivo de este subproyecto es **demostrar con 
 | Recuperación (RAG híbrido) | Fase 2 — índice de embeddings + filtros estructurados | Índice, recall@k medido sobre la suite |
 | Asistente con límites de respuesta | Fases 2 y 7 — solo propone libros del inventario y sabe decir "no tengo nada así" | Demo en el catálogo público, código |
 | Llamado de herramientas | Fase 3 — existencias, precio, estante y políticas, en vivo y de solo lectura | Código de las herramientas y casos de prueba |
-| Pruebas funcionales y de regresión de agentes | Fase 4 — suite de 40 a 60 casos con compuerta que bloquea si algo empeora | `evals/`, tabla de resultados por versión |
+| Pruebas funcionales y de regresión de agentes | Fase 4 — suite de 67 casos con compuerta que bloquea si algo empeora | `evals/`, tabla de resultados por versión |
 | Versionar y optimizar prompts | Fase 5 — prompts en git con versión, motivo y corrida que lo justifica | `prompts/` con historial y fichas |
 | Uso responsable, privacidad y seguridad | Fase 6 — topes, registro sin datos personales, inyección directa e indirecta | [Ficha de riesgos y controles](fichas/riesgos-y-controles.md), casos de seguridad |
-| Métricas de desempeño y consumo | Fase 8 — tablero de aciertos, libros inventados, costo y latencia | Tablero en `/admin/asistente` y análisis de una página |
+| Métricas de desempeño y consumo | Fase 8 — panel de respuestas, valoraciones, costo y latencia, y revisión manual de libros inventados | Panel en `/admin/melquiades` y [análisis de las 46 respuestas revisadas](bitacora/10-revision-manual-y-v9.md) |
 | Cambio de modelo y Azure | Fase 9 — misma suite contra otro modelo de Gemini y uno alojado en Azure | Tabla comparativa y procedimiento de cambio |
 | Comunicar el caso de uso y capacitar | Fases 0 y 10 | [Ficha de caso de uso](fichas/caso-de-uso.md) (escrita antes de construir) y guía para la librería |
 
@@ -96,8 +96,8 @@ asistente-ia/
   metrics/
     events/                  registro de esfuerzo (JSONL, ai-effort-tracking)
     reports/                 reportes de esfuerzo y costo por hito
-  prompts/                   prompts v1 a v7 + CHANGELOG (v7 vigente desde el 01/12/2026)
-  evals/                     62 casos, línea base, resúmenes agregados y comparaciones (resultados crudos y copia congelada, fuera de git)
+  prompts/                   prompts v1 a v9 + CHANGELOG (v9 vigente desde el 07/12/2026)
+  evals/                     67 casos, línea base, resúmenes agregados y comparaciones (resultados crudos y copia congelada, fuera de git)
   conocimiento/              políticas de la librería y `regiones.json` (regiones M49)
   datos/                     propuestas y revisión de autores (fuera de git)
   scripts/                   ejecutor y compuerta de evals, congelado del inventario, revisión de autores, `preguntar.mjs`

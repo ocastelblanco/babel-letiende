@@ -262,7 +262,7 @@ Todos los endpoints los sirve la función Lambda `api`, bajo el prefijo `/api`. 
 | GET | `/api/estantes` | Vendedor/Admin | Lista estantes (solo lectura) — un vendedor la necesita para elegir dónde ubicar un libro al catalogarlo. | — |
 | POST / PUT / DELETE | `/api/estantes` | Admin | Alta/edición/baja de estantes. | `Estante` |
 | GET / POST / PUT / DELETE | `/api/editoriales-descuentos` | Admin | CRUD de descuentos por editorial (porcentaje por defecto y alternativas para libros en consignación). | `DescuentoEditorial` |
-| GET / POST / PUT / DELETE | `/api/usuarios` | Admin | CRUD de usuarios (vendedores/administradores). | `Usuario` |
+| GET / POST / PUT / DELETE | `/api/usuarios` | Admin | CRUD de usuarios (vendedores/administradores). El correo de la persona viaja siempre en el **cuerpo** de `POST`, `PUT` y `DELETE`, nunca en la URL (OWASP BASE-25, ADR-009). | `Usuario` |
 | GET / POST / PUT / DELETE | `/api/sitios-scraping` | Admin | CRUD de la lista única de sitios de scraping (banderas `info`/`pvp`, `prioridad` — ADR-010). PUT/DELETE por `{dominio}`. | `SitioScraping` |
 | POST | `/api/validaciones-libros` | Admin | Inicia una corrida asíncrona de validación de PVP/portada sobre todo el inventario (ADR-012, `plan-validar-libros-async.md`). Responde `202` de inmediato; el trabajo real lo hace la Lambda interna `validarLibrosWorker`, auto-invocada por lotes de 20 libros. `409` si ya hay una corrida `en_progreso` reciente. | — |
 | POST | `/api/carga-conocimiento` | Admin | Inicia la carga retroactiva de sinopsis y datos del asistente (T-0013, mismo patrón que `validaciones-libros`). `202`; el trabajo lo hace la Lambda interna `cargaConocimientoWorker` (lotes de 9 libros, de a 3 con pausa). `409` con el `cargaId` si ya hay una en curso. | — |
@@ -352,6 +352,14 @@ Babel **no crea un proyecto Firebase propio**: reutiliza el mismo proyecto Fireb
 - **Revocación en dos pasos, documentar para el administrador:** quitar/desactivar a un usuario en `babel-usuarios` le revoca el acceso **solo a Babel**; deshabilitar la cuenta en la consola de Firebase le revoca el acceso a **ambas** apps de una vez. Si una persona deja de trabajar con Le Tiende por completo, debe deshabilitarse su cuenta en Firebase, no solo quitarle el rol en una app.
 - **Cuota de usuarios activos mensuales (MAU)** de Firebase Authentication se comparte entre Comandante y Babel — sin impacto esperado dado el volumen (equipo pequeño), pero relevante para el objetivo de costo $0.
 
+### 8.2 Controles de plataforma (OWASP, 07 al 11/12/2026)
+
+- **CSP bloqueante** en el SSR (`src/server.ts`): cabecera `Content-Security-Policy` con un nonce distinto por petición y sin manejadores `onload` en línea. Para diagnosticar un bloqueo legítimo sin apagar la política, se cambia temporalmente el nombre de la cabecera a `Content-Security-Policy-Report-Only`. **COOP no se envía**: rompe `signInWithPopup` de Firebase.
+- **Otras cabeceras** del SSR: `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` (cámara solo propia, para el escáner de ISBN), `Strict-Transport-Security` y sin `X-Powered-By`.
+- **CORS** limitado a los dominios propios; los logs de Lambda se retienen 30 días.
+- **Registros de acceso de API Gateway:** sin correos (por eso el correo no va en la URL, BASE-25) y con la IP por 90 días; ver `docs/privacidad-y-datos-personales.md`. El registro guarda la plantilla de la ruta (`routeKey`), no la ruta real.
+- **Dependencias:** `package-lock.json` siempre; Dependabot semanal agrupado, con fusión manual y sin despliegue de sus PR a staging; `xlsx` desde la build oficial de SheetJS (vigilada por `vigilar-sheetjs.yml`). Política de plazos en `SECURITY.md`.
+
 ---
 
 ## 9. Gestión de secretos
@@ -360,7 +368,7 @@ Babel **no crea un proyecto Firebase propio**: reutiliza el mismo proyecto Fireb
 |---|---|---|
 | `FIREBASE_PROJECT_ID` / config cliente Firebase | Inicializar el SDK cliente de Firebase Authentication — **mismo proyecto que Comandante**, copiado de su configuración pública | Frontend (`src/environments/`), no sensible (config pública de Firebase) |
 | `FIREBASE_SERVICE_ACCOUNT_BABEL` | Credenciales de una cuenta de servicio **propia de Babel** (distinta de `FIREBASE_SERVICE_ACCOUNT_COMANDANTE_LETIENDE`) sobre el proyecto Firebase compartido, para `firebase-admin` (verificar ID tokens) — ver §8.1 | Backend Lambda `api` — GitHub Secret, nunca en el repo |
-| `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` (o rol OIDC) | Despliegue con Serverless Framework desde GitHub Actions | GitHub Secrets / OIDC federado |
+| Rol `babel-github-actions-deploy` (OIDC) | Despliegue con Serverless Framework desde GitHub Actions: GitHub asume el rol con un token OIDC de corta vida, sin llaves estáticas (dos políticas administradas de mínimo privilegio) | AWS IAM + GitHub Actions (desde el 07/12/2026, #218) |
 | ~~`GOOGLE_CUSTOM_SEARCH_API_KEY` / `GOOGLE_CUSTOM_SEARCH_CX`~~ | Descartados (ADR-010) — el fallback de PVP ya no usa Google Custom Search sino el scraping de la lista administrable. No se requiere ninguna API key propia de Google (ni de Custom Search ni de Google Books: los metadatos siguen resolviéndose vía el proxy `api.letiende.co`, ADR-001). | — |
 | `API_LETIENDE_BASE_URL` | URL base de la API externa de metadatos | Variable de entorno por stage (no secreta) |
 
@@ -388,4 +396,4 @@ Ver `CLAUDE.md` §4 (convenciones de código) y §6 (Git Flow para Agentes IA) �
 | Reportes de ventas + XLSX | `src/app/features/admin/reportes/*`, `server/api/handlers/ventas.ts` (GET/exportar) | Registro de venta |
 | `DESIGN.md` propio de Babel | `DESIGN.md` | Definición de componentes del dominio de catalogación |
 | Proceso asíncrono "Validar libros" (PVP + portada, por mueble) | `server/api/handlers/validaciones-libros.ts` (3 funciones), tabla `babel-validaciones-libros`, `src/app/features/admin/validar-libros/*` | Tabla `babel-sitios-scraping` con `palabrasClaveInvalidas` (Tarea 2, `TODO.md`), ADR-012 — ver `plan-validar-libros-async.md` |
-| Asistente de recomendación con IA «Melquíades» (en producción para el personal, `asistente-ia/PLAN.md`) | `server/api/handlers/asistente.ts`, `server/api/services/asistente/*` (proveedor LLM, índice, herramientas, validador), funciones `asistente` y `reconstruirIndiceAsistente`, tablas `babel-asistente-registros` y `babel-asistente-control` (`PAY_PER_REQUEST`), bucket S3 privado del índice, `src/app/features/catalogo-publico/chat-asistente/*`, `src/app/features/admin/asistente/*`, `asistente-ia/prompts/*`, `asistente-ia/evals/*` | Campos `sinopsis`/`categorias`/`idioma`/`paginas`/`clasificacionEdad`/`fuenteSinopsis` en `babel-libros` (Fase 1), clave de Gemini (ADR-015) |
+| Asistente de recomendación con IA «Melquíades» (en producción y abierto al público desde el 02/12/2026, `asistente-ia/PLAN.md`) | `server/api/handlers/asistente.ts`, `server/api/services/asistente/*` (proveedor LLM, índice, herramientas, validador), funciones `asistente` y `reconstruirIndiceAsistente`, tablas `babel-asistente-registros` y `babel-asistente-control` (`PAY_PER_REQUEST`), bucket S3 privado del índice, `src/app/features/catalogo-publico/chat-asistente/*`, `src/app/features/admin/asistente/*`, `asistente-ia/prompts/*`, `asistente-ia/evals/*` | Campos `sinopsis`/`categorias`/`idioma`/`paginas`/`clasificacionEdad`/`fuenteSinopsis` en `babel-libros` (Fase 1), clave de Gemini (ADR-015) |

@@ -2,7 +2,7 @@
 
 **Aprobado por el usuario:** 16/11/2026 (las 4 decisiones de §2, tal como se recomendaron).
 **Meta de calendario (revisada el 19/11/2026):** chat en producción el **viernes 27/11/2026** (día 10 de la propuesta original de dos semanas que empezó el 16/11); ejercicio completo, Fases 4c y 8 a 10 incluidas, el **viernes 4/12/2026**. Meta original: producción la semana del 30/11. Detalle y supuestos en §3.1.
-**Estado al 01/12/2026:** Melquíades está en producción **solo para el personal** desde el 24/11 y, desde el 01/12, con el prompt **v7** (datos verificados de los autores). Fases 0 a 7 y 4c hechas; `T-0051` completo. Pendientes: abrir al público (revisión del aviso de la Ley 1581), Fases 8, 9 y 10. Ver §3.2.
+**Estado al 11/12/2026:** Melquíades está en producción desde el 24/11, **abierto al público desde el 02/12** y con el prompt **v9** desde el 07/12 (antes, v7 el 01/12 y v8 el 02/12). Fases 0 a 8 y 4c hechas; `T-0051` completo. Pendientes: observar la primera semana pública, fijar v9 como línea base, Fases 9 y 10. Ver §3.2.
 **Duración estimada:** 9 a 10 sesiones de trabajo. Ritmo real: Fases 0 a 3 en tres días (16 a 18/11).
 
 Reglas de ejecución (heredadas de Babel, `CLAUDE.md` §6 y memoria del proyecto):
@@ -231,7 +231,7 @@ Partida en dos PRs (decidido el 24/11/2026): **7a** backend (`ASISTENTE_ACCESO` 
 - [x] Interpolación estándar de Angular; nada de `innerHTML` con texto del modelo (con prueba).
 - [x] Criterios de 4b cumplidos (tras la Fase 5) → producción con el interruptor encendido, **solo para el personal** (`ASISTENTE_ACCESO: personal`, PR #179, 24/11/2026). Melquíades salió con ese nombre el 25/11 (#181).
 - [x] **Abrirlo al público (02/12/2026, T-0070b):** aviso de la Ley 1581 aprobado por quien responde por los datos de Le Tiende (texto en `AVISO_MELQUIADES`) y `asistenteAcceso.production: publico`. Antes: 27 respuestas registradas de 8 visitantes (casi todo personal), 15 pulgares arriba y 0 abajo, latencia mediana 3,0 s, US$0,003 por respuesta. Techo de gasto: US$3 al día (tope de la aplicación); la cuenta de AI Studio tiene autorrecarga de COP 15.000 cuando baja de COP 15.000.
-- [ ] Observar el primer día y la primera semana públicos (registro, tope diario, valoraciones).
+- [ ] Observar el primer día y la primera semana públicos (registro, tope diario, valoraciones). Con la primera semana ya corrida, la revisión manual del 07/12 cubrió 46 respuestas (Fase 8); falta repetirla con unas 100 y peso del público.
 
 ### Fase 8 — Tablero y análisis · `T-0080` · capacidad: métricas de desempeño y consumo
 
@@ -259,10 +259,23 @@ Partida en dos PRs (decidido el 24/11/2026): **7a** backend (`ASISTENTE_ACCESO` 
 
 ---
 
-## 3.2 Lo que falta (01/12/2026)
+## 3.2 Lo que falta (11/12/2026)
 
 | Pendiente | Quién | Nota |
 |---|---|---|
+| Observar a Melquíades abierto al público y repetir el análisis con unas 100 respuestas | Oliver | La revisión del 07/12 cubrió 46 respuestas, casi todas del personal ([bitácora 10](bitacora/10-revision-manual-y-v9.md)) |
+| Fijar la versión vigente (v9) como línea base de la compuerta | Agente, PR aparte | Hoy la línea base sigue siendo v5; v9 pasó la compuerta con 95,9 % (corrida `20261207-1424-v9`) |
+| Opcional: toda petición por país, género o región debe pasar por `buscar_libros` | Agente | Motivo: RA03 #1, una de tres repeticiones sin herramienta. Medir con la suite (67 casos × 3) antes de activar |
+| Fase 9: segunda implementación de `ProveedorLlm` (Azure) y simulacro de cambio de versión | Agente y Oliver | Oliver abre la cuenta de Azure; verificar crédito gratuito y modelos por región al momento |
+| Fase 10: README final con cifras, versión en inglés, guía para la librería, reporte de esfuerzo | Agente y Oliver | Video y página de caso son de Oliver |
+| Capturar en el registro de esfuerzo las ventanas sin capturar (`/ai-effort-tracking capture`) | Agente | Antes del reporte final |
+| Mejorar la cobertura de autores desde Editar | Oliver | El 22 % de los libros sigue sin dato; no se completa por el nombre. Apátrida (`Q223050`) no tiene región a propósito |
+| Publicaciones sobre la salida a producción | Oliver | Borradores y traducción al inglés en `docs/publicaciones-asistente-produccion*.md`; un nuevo capítulo posible: los datos de los autores |
+| **Backlog, al final:** clasificar los libros por rango de edad a partir de la información de las editoriales | Oliver y agente | Condiciones en la ficha [`fichas/clasificacion-por-edad.md`](fichas/clasificacion-por-edad.md): fuente por ISBN o editorial sin violar `robots.txt`, sin trabajo manual extra, campo y filtro nuevos con su compuerta |
+
+**Resueltos desde el 01/12/2026:** revisar el aviso de la Ley 1581 y abrir el chat al público (02/12); validar el campo «Clasificación por edad» (eliminado el 02/12, T-0051d, ADR-020, prompt v8); Fase 8 completa: panel, interruptor, cola de revisión y análisis de respuestas reales (02 al 07/12, T-0080); mejora medida con el prompt v9 (07/12).
+
+---|---|---|
 | Observar a Melquíades con el personal y revisar los pulgares reales | Oliver | Son la fuente de las primeras cifras reales de la Fase 8 |
 | Revisar el aviso de la Ley 1581 y abrir el chat al público | Oliver y quien responde por los datos | Cambio de una línea en `serverless.yml`; el aviso ya está visible en el chat |
 | v9 opcional: toda petición por país, género o región debe pasar por `buscar_libros` | Agente | Motivo: RA03 #1, una de tres repeticiones sin herramienta. Medir con la suite (62 casos × 3) antes de activar |

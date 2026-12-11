@@ -338,6 +338,7 @@ Security rules are mapped to this system's actual attack surface and encoded as 
 | **A05** Security misconfiguration | Over-broad Lambda IAM; stack traces in production | One least-privilege IAM role per function, scoped to the tables it uses. Production errors return a generic message and an HTTP code, never internals. |
 | **A07** Authentication failures | Stale sessions; revoked tokens still accepted | `verifyIdToken` on every protected request (validates expiry and revocation). Sign-out clears all reactive state before redirecting. |
 | **A08** Data integrity | An automatically scraped price accepted as fact | All automatic data is pre-loaded as an *editable suggestion*. The backend range-validates a suggested price before offering it. `npm ci` with a committed lockfile in CI. |
+| **Verification** | Full OWASP verification (ASVS L2) closed on 2026-12-11 with 0 failures: 72 checks pass, 13 not applicable | Blocking CSP with a per-request nonce, security headers, CORS limited to own domains, AWS deploy by OIDC (no static keys), personal data kept out of URLs and access logs, weekly grouped Dependabot with manual merge, `SECURITY.md` with fix deadlines. Evidence stays out of git (`.owasp/`). |
 | **A10** SSRF | Outbound requests built from external data | Static `esUrlSegura` guard: HTTPS required, hostname must resolve to a public IP, private/loopback/link-local and `169.254.169.254` rejected, re-validated on every redirect. The administrator-editable allowlist is a policy layer, never the security boundary. |
 
 ---
@@ -366,7 +367,7 @@ Code, commits, comments and database identifiers are written in **Spanish**; the
 | [`TODO.md`](./docs/TODO.md) | JIT backlog — at most two atomic tasks at any time |
 | [`MEMORY.md`](./docs/MEMORY.md) | Accumulated project state and completed-task history |
 | [`advertencia-urgente-costos-aws.md`](./docs/advertencia-urgente-costos-aws.md) | Mandatory pre-flight cost document for any AWS infrastructure work |
-| [`asistente-ia/`](./asistente-ia/README.md) | AI book-recommendation assistant (in progress): its own README, phased plan, use-case and risk sheets, engineering log and effort tracking |
+| [`asistente-ia/`](./asistente-ia/README.md) | AI book-recommendation assistant «Melquíades» (in production, open to the public since 2026-12-02; phases 9 and 10 pending): its own README, phased plan, use-case and risk sheets, engineering log and effort tracking |
 | [`tracking-detail.csv`](./tracking-detail.csv) | Per-task time instrumentation — 149 rows, the source of every metric on this page |
 
 ---
