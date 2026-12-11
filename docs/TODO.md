@@ -8,7 +8,7 @@ Motor JIT: este documento mantiene **siempre exactamente 2 tareas atómicas** ac
 
 **Backlog (pedido el 09/12/2026), para después de cerrar Melquíades — simplificar la gestión de ubicaciones:** cambiar los muebles de lugar no es frecuente, pero está pasando y la logística dentro de la app (`/admin/ubicaciones`) se volvió un problema. A evaluar: mover un mueble a otro espacio en un clic, crear estantes en lote («Estante 1 a N») y **filtros en las pestañas Muebles y Ubicaciones** (hoy 24 muebles y 121 estantes sin forma de acotar la lista; filtros probables: por espacio y por mueble, más búsqueda por nombre). Datos: `babel-espacios`, `babel-muebles` (`espacioId`), `babel-ubicaciones` (`muebleId`), sin índices secundarios.
 
-**Seguridad — CSP (09/12/2026):** `Content-Security-Policy-Report-Only` activa en el SSR (PR #221) con nonce por petición y sin manejadores `onload` (PR #222). Pendiente: observar la consola en staging y producción sin violaciones durante unos días y pasarla a bloqueante (`Content-Security-Policy`).
+**Seguridad — CSP (11/12/2026):** `Content-Security-Policy` **bloqueante** en el SSR (nonce por petición, sin manejadores `onload`; PRs #221, #222 y este). Estuvo en solo-reporte del 09 al 11/12 sin violaciones. Si algo legítimo se bloquea, la consola del navegador lo indica; para diagnosticar sin bloquear, volver temporalmente a `Content-Security-Policy-Report-Only` en `src/server.ts`.
 
 **Lote anterior "Duplicados sin ISBN" (15/10/2026):** las 3 tareas fusionadas (PRs #146, #147 y #148). Queda solo la verificación final del usuario en `staging` de la Tarea 3.
 
