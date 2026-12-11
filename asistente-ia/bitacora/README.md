@@ -16,7 +16,7 @@ Registro de lo que se hizo, cómo y por qué, escrito para **consultarlo despué
 | 07 | [Iteración con evidencia: guardas del servidor, casos redefinidos y v6](07-iteracion.md) | 5 | Completa (`T-0050`, PR #168) |
 | 08 | [Operación segura: control de gasto y de tasa](08-operacion-segura.md) | 6 | Completa en backend (`T-0060`: partes 1, 2 y 3 hechas, 21, 23 y 24/11/2026); queda abierto el aviso de la Ley 1581, que es de la Fase 7 |
 | 09 | [Datos de los autores: identidad en Wikidata, género, procedencia y época](09-datos-de-autores.md) | 5 | Completa (`T-0051a` a `T-0051c`, PRs #187 a #201; v7 activa desde el 01/12/2026) |
-| 10 | Tablero y análisis de 20 respuestas reales | 8 | Pendiente |
+| 10 | [Revisión manual de producción y prompt v9](10-revision-manual-y-v9.md) | 8 | Completa (`T-0080a` a `T-0080c`, PRs #208 a #211; v9 activa desde el 07/12/2026) |
 | 11 | Cambio de modelo y Azure | 9 | Pendiente |
 | 12 | Empaque y cierre | 10 | Pendiente |
 | — | [Ruta de estudio](estudio.md) | Transversal | En curso |
@@ -43,12 +43,12 @@ Se completa a medida que cada evidencia existe. Una capacidad solo se marca como
 | Comunicar el caso de uso antes de construir | [`../fichas/caso-de-uso.md`](../fichas/caso-de-uso.md) (16/11/2026, antes de cualquier código) | Demostrada |
 | Fuentes de conocimiento: estructura, carga y consulta | `babel-libros-conocimiento` y `babel-autores`, adaptadores por fuente, Wikidata con revisión humana, cobertura medida ([01](01-datos-sinopsis.md), [09](09-datos-de-autores.md)) | Demostrada |
 | Recuperación híbrida | Índice de embeddings con filtros previos a la similitud, Recall@8 0,64 y Hit@8 1,00 ([03](03-indice-embeddings.md), [06](06-evaluacion.md)) | Demostrada |
-| Asistente con límites de respuesta | Endpoint, validador de `bookId` y de fidelidad, «no tengo nada así» medido; en producción para el personal ([04](04-asistente-minimo.md), [08](08-operacion-segura.md)) | Demostrada (falta abrirlo al público) |
+| Asistente con límites de respuesta | Endpoint, validador de `bookId` y de fidelidad, «no tengo nada así» medido; en producción y abierto al público desde el 02/12/2026 ([04](04-asistente-minimo.md), [08](08-operacion-segura.md), [10](10-revision-manual-y-v9.md)) | Demostrada |
 | Llamado de herramientas | `buscar_libros` y `consultar_disponibilidad` con validación de argumentos y bucle acotado ([05](05-herramientas.md)) | Demostrada |
-| Evaluación y regresión de agentes | 62 casos, compuerta, línea base, tabla por versión ([06](06-evaluacion.md), [09](09-datos-de-autores.md)) | Demostrada |
-| Versionado y optimización de prompts | `prompts/` v1 a v7 con CHANGELOG, v6 medida y no adoptada, v7 activa tras la compuerta ([07](07-iteracion.md)) | Demostrada |
+| Evaluación y regresión de agentes | 67 casos, compuerta, línea base, tabla por versión ([06](06-evaluacion.md), [09](09-datos-de-autores.md), [10](10-revision-manual-y-v9.md)) | Demostrada |
+| Versionado y optimización de prompts | `prompts/` v1 a v9 con CHANGELOG, v6 medida y no adoptada, v7, v8 y v9 activadas tras la compuerta ([07](07-iteracion.md), [09](09-datos-de-autores.md), [10](10-revision-manual-y-v9.md)) | Demostrada |
 | Uso responsable, privacidad y seguridad | Registro enmascarado, topes, inyección directa e indirecta medidas, revisión OWASP, datos de autores sin inferencia ([08](08-operacion-segura.md), [`../fichas/riesgos-y-controles.md`](../fichas/riesgos-y-controles.md)) | Demostrada; falta la revisión del aviso de la Ley 1581 |
-| Métricas de desempeño y consumo | Tablero, análisis con mejora aplicada | Pendiente (Fase 8) |
+| Métricas de desempeño y consumo | Panel `/admin/melquiades`, cola de revisión manual, 46 respuestas revisadas y una mejora aplicada y medida (prompt v9) ([10](10-revision-manual-y-v9.md)) | Demostrada (falta repetir con más tráfico del público) |
 | Cambio de modelo y Azure | Tabla comparativa, procedimiento | Pendiente (Fase 9) |
 | Capacitación | Guía de una página para la librería | Pendiente (Fase 10) |
 
