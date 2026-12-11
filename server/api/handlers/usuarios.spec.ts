@@ -26,21 +26,20 @@ vi.mock('../services/dynamodb', () => ({
   escanearTodo: escanearTodoMock,
 }));
 
-const { handler, validarDatosNuevoUsuario, validarActualizacionUsuario } = await import('./usuarios');
+const { handler, validarDatosNuevoUsuario, validarActualizacionUsuario, validarEliminacionUsuario } = await import('./usuarios');
 
 const datosNuevoValidos = { email: 'nuevo@letiende.co', nombre: 'Usuario Nuevo', rol: 'vendedor' };
-const datosActualizacionValidos = { nombre: 'Usuario Actualizado', rol: 'vendedor' };
+const datosActualizacionValidos = { email: 'otro@letiende.co', nombre: 'Usuario Actualizado', rol: 'vendedor' };
 
 const administradorFalso = { email: 'admin@letiende.co', nombre: 'Admin', fotoUrl: null, rol: 'administrador' };
 
 function eventoFalso(
   metodo: string,
-  opciones: { body?: unknown; authorization?: string; email?: string } = {},
+  opciones: { body?: unknown; authorization?: string } = {},
 ): APIGatewayProxyEventV2 {
   return {
     headers: opciones.authorization ? { authorization: opciones.authorization } : {},
     body: opciones.body === undefined ? undefined : JSON.stringify(opciones.body),
-    pathParameters: opciones.email ? { email: opciones.email } : undefined,
     requestContext: { http: { method: metodo } },
   } as unknown as APIGatewayProxyEventV2;
 }
@@ -55,7 +54,7 @@ describe('validarDatosNuevoUsuario', () => {
   });
 
   it.each(['a/b@x.com', 'a?b@x.com', 'a#b@x.com', 'a%40b@x.com', 'a\\b@x.com', 'a@x/y.com'])(
-    'rechaza el email %s: no se podría direccionar en la ruta /api/usuarios/{email}',
+    'rechaza el email %s: no se deja colar en una ruta si algún día se direcciona por URL',
     (email) => {
       expect(validarDatosNuevoUsuario({ ...datosNuevoValidos, email }).valido).toBe(false);
     },
@@ -92,6 +91,21 @@ describe('validarActualizacionUsuario', () => {
 
   it('rechaza un rol inválido', () => {
     expect(validarActualizacionUsuario({ ...datosActualizacionValidos, rol: 'superadmin' }).valido).toBe(false);
+  });
+
+  it('rechaza sin email o con un email inválido (el email viaja en el cuerpo, no en la URL)', () => {
+    expect(validarActualizacionUsuario({ nombre: 'Nombre', rol: 'vendedor' }).valido).toBe(false);
+    expect(validarActualizacionUsuario({ ...datosActualizacionValidos, email: 'no-es-un-email' }).valido).toBe(false);
+  });
+});
+
+describe('validarEliminacionUsuario', () => {
+  it('acepta un body con un email válido', () => {
+    expect(validarEliminacionUsuario({ email: 'otro@letiende.co' })).toEqual({ valido: true, email: 'otro@letiende.co' });
+  });
+
+  it.each([undefined, null, {}, { email: 123 }, { email: 'no-es-un-email' }])('rechaza el body %j', (cuerpo) => {
+    expect(validarEliminacionUsuario(cuerpo).valido).toBe(false);
   });
 });
 
@@ -178,7 +192,7 @@ describe('handler (/api/usuarios)', () => {
       obtenerPorClaveMock.mockResolvedValueOnce(undefined);
 
       const respuesta = await handler(
-        eventoFalso('PUT', { authorization: 'Bearer token', body: datosActualizacionValidos, email: 'no-existe@letiende.co' }),
+        eventoFalso('PUT', { authorization: 'Bearer token', body: { ...datosActualizacionValidos, email: 'no-existe@letiende.co' } }),
         {} as never,
         {} as never,
       );
@@ -188,10 +202,19 @@ describe('handler (/api/usuarios)', () => {
     });
 
     it('PUT con body inválido responde 400', async () => {
-      obtenerPorClaveMock.mockResolvedValueOnce({ email: 'otro@letiende.co', rol: 'vendedor' });
-
       const respuesta = await handler(
-        eventoFalso('PUT', { authorization: 'Bearer token', body: { nombre: '', rol: 'vendedor' }, email: 'otro@letiende.co' }),
+        eventoFalso('PUT', { authorization: 'Bearer token', body: { ...datosActualizacionValidos, nombre: '' } }),
+        {} as never,
+        {} as never,
+      );
+
+      expect(respuesta).toMatchObject({ statusCode: 400 });
+      expect(guardarMock).not.toHaveBeenCalled();
+    });
+
+    it('PUT sin email en el cuerpo responde 400 aunque el email viniera en la URL', async () => {
+      const respuesta = await handler(
+        eventoFalso('PUT', { authorization: 'Bearer token', body: { nombre: 'Nombre', rol: 'vendedor' } }),
         {} as never,
         {} as never,
       );
@@ -210,7 +233,7 @@ describe('handler (/api/usuarios)', () => {
       });
 
       const respuesta = await handler(
-        eventoFalso('PUT', { authorization: 'Bearer token', body: datosActualizacionValidos, email: 'otro@letiende.co' }),
+        eventoFalso('PUT', { authorization: 'Bearer token', body: datosActualizacionValidos }),
         {} as never,
         {} as never,
       );
@@ -228,8 +251,7 @@ describe('handler (/api/usuarios)', () => {
       const respuesta = await handler(
         eventoFalso('PUT', {
           authorization: 'Bearer token',
-          body: { nombre: administradorFalso.nombre, rol: 'vendedor' },
-          email: administradorFalso.email,
+          body: { email: administradorFalso.email, nombre: administradorFalso.nombre, rol: 'vendedor' },
         }),
         {} as never,
         {} as never,
@@ -245,8 +267,7 @@ describe('handler (/api/usuarios)', () => {
       const respuesta = await handler(
         eventoFalso('PUT', {
           authorization: 'Bearer token',
-          body: { nombre: 'Nuevo nombre', rol: 'administrador' },
-          email: administradorFalso.email,
+          body: { email: administradorFalso.email, nombre: 'Nuevo nombre', rol: 'administrador' },
         }),
         {} as never,
         {} as never,
@@ -260,7 +281,7 @@ describe('handler (/api/usuarios)', () => {
       obtenerPorClaveMock.mockResolvedValueOnce(undefined);
 
       const respuesta = await handler(
-        eventoFalso('DELETE', { authorization: 'Bearer token', email: 'no-existe@letiende.co' }),
+        eventoFalso('DELETE', { authorization: 'Bearer token', body: { email: 'no-existe@letiende.co' } }),
         {} as never,
         {} as never,
       );
@@ -273,7 +294,7 @@ describe('handler (/api/usuarios)', () => {
       obtenerPorClaveMock.mockResolvedValueOnce({ email: 'otro@letiende.co', rol: 'vendedor' });
 
       const respuesta = await handler(
-        eventoFalso('DELETE', { authorization: 'Bearer token', email: 'otro@letiende.co' }),
+        eventoFalso('DELETE', { authorization: 'Bearer token', body: { email: 'otro@letiende.co' } }),
         {} as never,
         {} as never,
       );
@@ -282,9 +303,16 @@ describe('handler (/api/usuarios)', () => {
       expect(eliminarMock).toHaveBeenCalledWith('babel-usuarios-test', { email: 'otro@letiende.co' });
     });
 
+    it('DELETE sin email en el cuerpo responde 400 y no elimina', async () => {
+      const respuesta = await handler(eventoFalso('DELETE', { authorization: 'Bearer token' }), {} as never, {} as never);
+
+      expect(respuesta).toMatchObject({ statusCode: 400 });
+      expect(eliminarMock).not.toHaveBeenCalled();
+    });
+
     it('DELETE sobre el propio email responde 400 y no elimina', async () => {
       const respuesta = await handler(
-        eventoFalso('DELETE', { authorization: 'Bearer token', email: administradorFalso.email }),
+        eventoFalso('DELETE', { authorization: 'Bearer token', body: { email: administradorFalso.email } }),
         {} as never,
         {} as never,
       );

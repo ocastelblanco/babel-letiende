@@ -351,3 +351,4 @@ Backend,10/12/2026 11:58,10/12/2026 11:59,0:01:00,AI,Sonnet 5.5,"xlsx: pasa a la
 Cloud infraestructure,10/12/2026 13:12,10/12/2026 13:13,0:01:00,AI,Sonnet 5.5,"Dependabot semanal con grupos y máximo 2 PR abiertos (fusión manual)",Claude Code,cli,low
 Cloud infraestructure,10/12/2026 17:24,10/12/2026 17:24,0:01:00,AI,Sonnet 5.5,"Los PR de Dependabot pasan Build + test pero no se despliegan a staging",Claude Code,cli,low
 Backend,11/12/2026 11:01,11/12/2026 11:02,0:01:00,AI,Sonnet 5.5,"CSP en modo bloqueo (Content-Security-Policy) en el SSR",Claude Code,cli,medium
+Backend,11/12/2026 12:34,11/12/2026 12:38,0:04:00,AI,Sonnet 5.5,"OWASP BASE-25: el correo de usuarios viaja en el cuerpo de PUT/DELETE /api/usuarios, no en la URL",Claude Code,cli,medium

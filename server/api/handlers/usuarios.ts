@@ -33,9 +33,10 @@ function nombreTablaUsuarios(): string {
   return nombre;
 }
 
-// El email es la clave primaria y va en la ruta de `PUT/DELETE /api/usuarios/{email}` (sin codificar): por eso no se
-// aceptan `/ ? # % \`, que partirían o truncarían la URL y dejarían un usuario que no se puede editar ni borrar.
-// Los correos de Google nunca los llevan; el patrón queda listo para otros proveedores de identidad.
+// El email es la clave primaria y viaja en el CUERPO de `POST/PUT/DELETE /api/usuarios`, nunca en la URL (OWASP
+// BASE-25: un correo en la ruta queda en registros de proxies y herramientas de red). Se siguen rechazando
+// `/ ? # % \` por prudencia: los correos de Google nunca los llevan y así un correo no puede colarse en una ruta si
+// algún día se vuelve a direccionar por URL.
 const PATRON_EMAIL = /^[^\s@/?#%\\]+@[^\s@/?#%\\]+\.[^\s@/?#%\\]+$/;
 
 /**
@@ -87,8 +88,9 @@ export function validarDatosNuevoUsuario(cuerpo: unknown): ResultadoValidacionNu
   };
 }
 
-/** Datos aceptados en el body de `PUT /api/usuarios/:email` — el email no se puede cambiar, es la clave primaria. */
+/** Datos aceptados en el body de `PUT /api/usuarios` — el email identifica al usuario y no se puede cambiar (clave primaria). */
 interface DatosActualizacionUsuario {
+  email: string;
   nombre: string;
   rol: RolUsuario;
 }
@@ -98,7 +100,7 @@ type ResultadoValidacionActualizacion =
   | { valido: false; error: string };
 
 /**
- * Valida el body de `PUT /api/usuarios/:email`. Exportada para poder
+ * Valida el body de `PUT /api/usuarios`. Exportada para poder
  * probarla sin invocar el handler completo.
  */
 export function validarActualizacionUsuario(cuerpo: unknown): ResultadoValidacionActualizacion {
@@ -107,6 +109,9 @@ export function validarActualizacionUsuario(cuerpo: unknown): ResultadoValidacio
   }
   const datos = cuerpo as Record<string, unknown>;
 
+  if (typeof datos['email'] !== 'string' || !PATRON_EMAIL.test(datos['email'])) {
+    return { valido: false, error: 'El email es requerido y debe tener un formato válido.' };
+  }
   if (typeof datos['nombre'] !== 'string' || datos['nombre'].trim() === '') {
     return { valido: false, error: 'El nombre es requerido.' };
   }
@@ -114,7 +119,27 @@ export function validarActualizacionUsuario(cuerpo: unknown): ResultadoValidacio
     return { valido: false, error: `El rol debe ser uno de: ${ROLES_USUARIO.join(', ')}.` };
   }
 
-  return { valido: true, datos: { nombre: datos['nombre'], rol: datos['rol'] as RolUsuario } };
+  return {
+    valido: true,
+    datos: { email: datos['email'], nombre: datos['nombre'], rol: datos['rol'] as RolUsuario },
+  };
+}
+
+type ResultadoValidacionEliminacion = { valido: true; email: string } | { valido: false; error: string };
+
+/**
+ * Valida el body de `DELETE /api/usuarios` (`{ email }`). Exportada para poder
+ * probarla sin invocar el handler completo.
+ */
+export function validarEliminacionUsuario(cuerpo: unknown): ResultadoValidacionEliminacion {
+  if (typeof cuerpo !== 'object' || cuerpo === null) {
+    return { valido: false, error: 'El cuerpo de la petición debe ser un objeto JSON con el email.' };
+  }
+  const email = (cuerpo as Record<string, unknown>)['email'];
+  if (typeof email !== 'string' || !PATRON_EMAIL.test(email)) {
+    return { valido: false, error: 'El email es requerido y debe tener un formato válido.' };
+  }
+  return { valido: true, email };
 }
 
 /**
@@ -137,7 +162,6 @@ export const handler: APIGatewayProxyHandlerV2 = async (event): Promise<APIGatew
     }
 
     const metodo = event.requestContext.http.method;
-    const emailObjetivo = event.pathParameters?.['email'];
 
     if (metodo === 'GET') {
       const usuarios = await escanearTodo<Usuario>(nombreTablaUsuarios());
@@ -171,13 +195,6 @@ export const handler: APIGatewayProxyHandlerV2 = async (event): Promise<APIGatew
     }
 
     if (metodo === 'PUT') {
-      if (!emailObjetivo) {
-        return respuestaJson(400, { error: 'Falta el email en la ruta.' });
-      }
-      const existente = await obtenerPorClave<Usuario>(nombreTablaUsuarios(), { email: emailObjetivo });
-      if (!existente) {
-        return respuestaJson(404, { error: 'El usuario no existe.' });
-      }
       let cuerpo: unknown;
       try {
         cuerpo = event.body ? JSON.parse(event.body) : undefined;
@@ -187,6 +204,11 @@ export const handler: APIGatewayProxyHandlerV2 = async (event): Promise<APIGatew
       const validacion = validarActualizacionUsuario(cuerpo);
       if (!validacion.valido) {
         return respuestaJson(400, { error: validacion.error });
+      }
+      const emailObjetivo = validacion.datos.email;
+      const existente = await obtenerPorClave<Usuario>(nombreTablaUsuarios(), { email: emailObjetivo });
+      if (!existente) {
+        return respuestaJson(404, { error: 'El usuario no existe.' });
       }
       if (emailObjetivo === emailAdministrador && validacion.datos.rol !== 'administrador') {
         return respuestaJson(400, {
@@ -199,9 +221,17 @@ export const handler: APIGatewayProxyHandlerV2 = async (event): Promise<APIGatew
     }
 
     if (metodo === 'DELETE') {
-      if (!emailObjetivo) {
-        return respuestaJson(400, { error: 'Falta el email en la ruta.' });
+      let cuerpo: unknown;
+      try {
+        cuerpo = event.body ? JSON.parse(event.body) : undefined;
+      } catch {
+        return respuestaJson(400, { error: 'El cuerpo de la petición no es JSON válido.' });
       }
+      const validacion = validarEliminacionUsuario(cuerpo);
+      if (!validacion.valido) {
+        return respuestaJson(400, { error: validacion.error });
+      }
+      const emailObjetivo = validacion.email;
       if (emailObjetivo === emailAdministrador) {
         return respuestaJson(400, {
           error: 'No puedes eliminarte a ti mismo. Pídele a otro administrador que lo haga.',

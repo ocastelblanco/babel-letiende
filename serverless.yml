@@ -26,8 +26,8 @@ provider:
   logRetentionInDays: 30
   # Registro de acceso de API Gateway (OWASP BASE-23): deja constancia de TODA petición, incluidos los rechazos
   # 401/403/429 que API Gateway o los handlers devuelven. Se registra `routeKey` (la ruta con su plantilla,
-  # p. ej. `PUT /api/usuarios/{email}`) y NO la ruta real, para que el correo de una persona no llegue al log
-  # (BASE-25); tampoco se guardan cabeceras (Authorization) ni cuerpo. Se conserva la IP (`ip`) a propósito, para
+  # p. ej. `GET /api/libros/{bookId}`) y NO la ruta real, para que un identificador no llegue al log. Los correos de
+  # personas viajan en el cuerpo de las peticiones, nunca en la URL (BASE-25: `/api/usuarios`); tampoco se guardan cabeceras (Authorization) ni cuerpo. Se conserva la IP (`ip`) a propósito, para
   # investigar abusos y, si hace falta, bloquear el origen de forma temporal (las IP son dinámicas y compartidas); por eso el aviso de Melquíades la declara y el grupo de
   # logs dura 90 días (ver `HttpApiLogGroup` en `extensions`).
   logs:
@@ -1814,7 +1814,7 @@ functions:
     role: !GetAtt UsuariosLambdaRole.Arn
     description: >-
       CRUD /api/usuarios — exige rol administrador exclusivamente
-      (CLAUDE.md A01, ADR-008).
+      (CLAUDE.md A01, ADR-008). El correo viaja en el cuerpo de PUT/DELETE, no en la URL (BASE-25).
     environment:
       TABLA_USUARIOS: ${self:custom.nombresTablas.usuarios}
       FIREBASE_SERVICE_ACCOUNT_BABEL: ${env:FIREBASE_SERVICE_ACCOUNT_BABEL, ''}
@@ -1870,10 +1870,10 @@ functions:
           path: /api/usuarios
           method: post
       - httpApi:
-          path: /api/usuarios/{email}
+          path: /api/usuarios
           method: put
       - httpApi:
-          path: /api/usuarios/{email}
+          path: /api/usuarios
           method: delete
 
   asistentePanel:

@@ -184,7 +184,7 @@ describe('UsuariosService', () => {
       expect(resultado).toEqual({ exito: false, error: 'No se pudo actualizar el usuario. Intenta de nuevo.' });
     });
 
-    it('actualiza el usuario, recarga el listado y devuelve éxito cuando /api/usuarios/{email} responde 200', async () => {
+    it('actualiza el usuario, recarga el listado y devuelve éxito cuando PUT /api/usuarios responde 200', async () => {
       const servicio = configurarPrueba('token-valido');
       const usuarioActualizado: Usuario = {
         email: 'vendedor@letiende.co',
@@ -196,8 +196,9 @@ describe('UsuariosService', () => {
 
       const promesa = servicio.actualizarUsuario('vendedor@letiende.co', { nombre: 'Vendedor Actualizado', rol: 'vendedor' });
       await Promise.resolve();
-      const peticionActualizar = httpMock.expectOne('/api/usuarios/vendedor@letiende.co');
+      const peticionActualizar = httpMock.expectOne('/api/usuarios');
       expect(peticionActualizar.request.method).toBe('PUT');
+      expect(peticionActualizar.request.body).toEqual({ email: 'vendedor@letiende.co', nombre: 'Vendedor Actualizado', rol: 'vendedor' });
       peticionActualizar.flush(usuarioActualizado);
 
       await Promise.resolve();
@@ -212,7 +213,7 @@ describe('UsuariosService', () => {
 
       const promesa = servicio.actualizarUsuario('admin@letiende.co', { nombre: 'Admin', rol: 'vendedor' });
       await Promise.resolve();
-      httpMock.expectOne('/api/usuarios/admin@letiende.co').flush(
+      httpMock.expectOne('/api/usuarios').flush(
         { error: 'No puedes degradar tu propio rol de administrador. Pídele a otro administrador que lo haga.' },
         { status: 400, statusText: 'Bad Request' },
       );
@@ -233,13 +234,14 @@ describe('UsuariosService', () => {
       expect(resultado).toEqual({ exito: false, error: 'No se pudo eliminar el usuario. Intenta de nuevo.' });
     });
 
-    it('elimina el usuario, recarga el listado y devuelve éxito cuando /api/usuarios/{email} responde 204', async () => {
+    it('elimina el usuario, recarga el listado y devuelve éxito cuando DELETE /api/usuarios responde 204', async () => {
       const servicio = configurarPrueba('token-valido');
 
       const promesa = servicio.eliminarUsuario('vendedor@letiende.co');
       await Promise.resolve();
-      const peticionEliminar = httpMock.expectOne('/api/usuarios/vendedor@letiende.co');
+      const peticionEliminar = httpMock.expectOne('/api/usuarios');
       expect(peticionEliminar.request.method).toBe('DELETE');
+      expect(peticionEliminar.request.body).toEqual({ email: 'vendedor@letiende.co' });
       peticionEliminar.flush(null, { status: 204, statusText: 'No Content' });
 
       await Promise.resolve();
@@ -255,7 +257,7 @@ describe('UsuariosService', () => {
       const promesa = servicio.eliminarUsuario('admin@letiende.co');
       await Promise.resolve();
       httpMock
-        .expectOne('/api/usuarios/admin@letiende.co')
+        .expectOne('/api/usuarios')
         .flush(
           { error: 'No puedes eliminarte a ti mismo. Pídele a otro administrador que lo haga.' },
           { status: 400, statusText: 'Bad Request' },

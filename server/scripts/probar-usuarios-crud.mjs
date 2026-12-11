@@ -86,25 +86,30 @@ async function main() {
       return;
     }
 
-    const respuestaAutoDegradar = await fetch(`${urlBase}/api/usuarios/${email}`, {
+    const respuestaAutoDegradar = await fetch(`${urlBase}/api/usuarios`, {
       method: 'PUT',
       headers,
-      body: JSON.stringify({ nombre: 'Intento de auto-degradación', rol: 'vendedor' }),
+      body: JSON.stringify({ email, nombre: 'Intento de auto-degradación', rol: 'vendedor' }),
     });
-    console.log(`PUT /api/usuarios/${email} (auto-degradación, debe fallar) -> HTTP ${respuestaAutoDegradar.status}`);
+    console.log(`PUT /api/usuarios (auto-degradación, debe fallar) -> HTTP ${respuestaAutoDegradar.status}`);
     console.log(await respuestaAutoDegradar.text());
 
-    const respuestaAutoEliminar = await fetch(`${urlBase}/api/usuarios/${email}`, {
+    const respuestaAutoEliminar = await fetch(`${urlBase}/api/usuarios`, {
       method: 'DELETE',
       headers,
+      body: JSON.stringify({ email }),
     });
-    console.log(`DELETE /api/usuarios/${email} (auto-eliminación, debe fallar) -> HTTP ${respuestaAutoEliminar.status}`);
+    console.log(`DELETE /api/usuarios (auto-eliminación, debe fallar) -> HTTP ${respuestaAutoEliminar.status}`);
     console.log(await respuestaAutoEliminar.text());
 
     // Limpieza defensiva por si un run anterior falló antes de llegar al
     // DELETE final y dejó el usuario objetivo huérfano — ignorar el
     // resultado (404 es el caso normal, nada que limpiar).
-    await fetch(`${urlBase}/api/usuarios/${EMAIL_OBJETIVO}`, { method: 'DELETE', headers });
+    await fetch(`${urlBase}/api/usuarios`, {
+      method: 'DELETE',
+      headers,
+      body: JSON.stringify({ email: EMAIL_OBJETIVO }),
+    });
 
     const respuestaPost = await fetch(`${urlBase}/api/usuarios`, {
       method: 'POST',
@@ -119,12 +124,12 @@ async function main() {
     }
 
     try {
-      const respuestaPut = await fetch(`${urlBase}/api/usuarios/${EMAIL_OBJETIVO}`, {
+      const respuestaPut = await fetch(`${urlBase}/api/usuarios`, {
         method: 'PUT',
         headers,
-        body: JSON.stringify({ nombre: 'Objetivo de prueba (actualizado)', rol: 'administrador' }),
+        body: JSON.stringify({ email: EMAIL_OBJETIVO, nombre: 'Objetivo de prueba (actualizado)', rol: 'administrador' }),
       });
-      console.log(`PUT /api/usuarios/${EMAIL_OBJETIVO} -> HTTP ${respuestaPut.status}`);
+      console.log(`PUT /api/usuarios (${EMAIL_OBJETIVO}) -> HTTP ${respuestaPut.status}`);
       console.log(await respuestaPut.text());
 
       const respuestaGetFinal = await fetch(`${urlBase}/api/usuarios`, { headers });
@@ -132,11 +137,12 @@ async function main() {
       const aparece = Array.isArray(listaFinal) && listaFinal.some((u) => u.email === EMAIL_OBJETIVO);
       console.log(`GET /api/usuarios (post-PUT) -> HTTP ${respuestaGetFinal.status} — ¿aparece el usuario objetivo? ${aparece}`);
     } finally {
-      const respuestaDelete = await fetch(`${urlBase}/api/usuarios/${EMAIL_OBJETIVO}`, {
+      const respuestaDelete = await fetch(`${urlBase}/api/usuarios`, {
         method: 'DELETE',
         headers,
+        body: JSON.stringify({ email: EMAIL_OBJETIVO }),
       });
-      console.log(`DELETE /api/usuarios/${EMAIL_OBJETIVO} -> HTTP ${respuestaDelete.status}`);
+      console.log(`DELETE /api/usuarios (${EMAIL_OBJETIVO}) -> HTTP ${respuestaDelete.status}`);
       if (respuestaDelete.status === 204) {
         console.log(`🧹 Usuario objetivo de prueba eliminado de babel-usuarios: ${EMAIL_OBJETIVO}`);
       }
