@@ -21,10 +21,11 @@ app.disable('x-powered-by');
  * sin agregar dependencias. Se descartan a propósito dos cabeceras:
  * - `Cross-Origin-Opener-Policy: same-origin`: rompe `signInWithPopup` de
  *   Firebase (el popup de Google pierde la referencia a la ventana).
- * - `Content-Security-Policy` (bloqueante): todavía no. Hoy se envía en modo
- *   solo-reporte (`Content-Security-Policy-Report-Only`, ver `construirPoliticaCsp`):
- *   el navegador registra en su consola lo que bloquearía, sin bloquear nada.
- *   Se pasa a bloqueante cuando staging y producción no muestren violaciones.
+ * - `Content-Security-Policy` (bloqueante desde el 11/12/2026, ver
+ *   `construirPoliticaCsp`): estuvo en modo solo-reporte
+ *   (`Content-Security-Policy-Report-Only`) hasta que staging y producción no
+ *   mostraron violaciones. Si algo legítimo se bloquea, la consola del navegador
+ *   lo indica; para diagnosticar sin bloquear, basta volver a ese nombre de cabecera.
  * `Permissions-Policy` deja la cámara disponible para el escáner de ISBN.
  */
 const construirPoliticaCsp = (nonce?: string): string => [
@@ -56,7 +57,7 @@ const construirPoliticaCsp = (nonce?: string): string => [
 const MARCADOR_NONCE = '__CSP_NONCE__';
 
 app.use((_req, res, next) => {
-  res.setHeader('Content-Security-Policy-Report-Only', construirPoliticaCsp());
+  res.setHeader('Content-Security-Policy', construirPoliticaCsp());
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
@@ -222,7 +223,7 @@ app.use((req, res, next) => {
         const html = (await response.text()).replaceAll(MARCADOR_NONCE, nonce);
         const cabeceras = new Headers(response.headers);
         cabeceras.delete('content-length');
-        cabeceras.set('Content-Security-Policy-Report-Only', construirPoliticaCsp(nonce));
+        cabeceras.set('Content-Security-Policy', construirPoliticaCsp(nonce));
         await writeResponseToNodeResponse(
           new Response(html, { status: response.status, statusText: response.statusText, headers: cabeceras }),
           res,
