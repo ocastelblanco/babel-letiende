@@ -4,7 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
 import { RolUsuario, Usuario } from '../models/usuario.model';
 
-/** Datos editables de un usuario — sin `email`, que va en la URL al editar y no se puede cambiar tras crearlo (mismo contrato que `PUT /api/usuarios/{email}`). */
+/** Datos editables de un usuario — sin `email`, que identifica al usuario y no se puede cambiar tras crearlo (`actualizarUsuario` lo envía aparte, en el cuerpo de `PUT /api/usuarios`). */
 export interface DatosUsuario {
   nombre: string;
   rol: RolUsuario;
@@ -145,7 +145,7 @@ export class UsuariosService {
   }
 
   /**
-   * Llama `PUT /api/usuarios/{email}` con el ID Token actual. Nunca lanza:
+   * Llama `PUT /api/usuarios` (el email va en el cuerpo, no en la URL: OWASP BASE-25) con el ID Token actual. Nunca lanza:
    * devuelve `{ exito: false, error }` ante sesión ausente, `403`, `404`
    * (email inexistente) o el `400` de la salvaguarda ADR-009 (un
    * administrador no puede degradar su propio rol vía este endpoint). Tras
@@ -159,7 +159,7 @@ export class UsuariosService {
 
     try {
       await firstValueFrom(
-        this.http.put<Usuario>(`/api/usuarios/${email}`, datos, {
+        this.http.put<Usuario>('/api/usuarios', { email, ...datos }, {
           headers: { Authorization: `Bearer ${idToken}` },
         }),
       );
@@ -174,7 +174,7 @@ export class UsuariosService {
   }
 
   /**
-   * Llama `DELETE /api/usuarios/{email}` con el ID Token actual. Nunca
+   * Llama `DELETE /api/usuarios` (el email va en el cuerpo, no en la URL: OWASP BASE-25) con el ID Token actual. Nunca
    * lanza: devuelve `{ exito: false, error }` ante sesión ausente, `403`,
    * `404` o el `400` de la salvaguarda ADR-009 (un administrador no puede
    * eliminarse a sí mismo vía este endpoint). Tras un `204` exitoso, recarga
@@ -188,8 +188,9 @@ export class UsuariosService {
 
     try {
       await firstValueFrom(
-        this.http.delete<void>(`/api/usuarios/${email}`, {
+        this.http.delete<void>('/api/usuarios', {
           headers: { Authorization: `Bearer ${idToken}` },
+          body: { email },
         }),
       );
       await this.cargarUsuarios();
