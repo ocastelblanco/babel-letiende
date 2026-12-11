@@ -90,3 +90,15 @@ node asistente-ia/scripts/resumir-politicas.mjs asistente-ia/evals/resultados/<c
 ```
 
 `politicas-herramienta.json` (15 preguntas) mide si las políticas rinden igual detrás de la herramienta `consultar_politicas` (`politicas: herramienta` en el encabezado del prompt, v2 y v3) que en el contexto (v4 y v5). Resultado y límites: [bitácora 06 §8](../bitacora/06-evaluacion.md).
+
+## Otro proveedor de modelo: Azure (Fase 9, `T-0090`)
+
+La misma suite corre contra un modelo alojado en Azure (Foundry Models), sin tocar producción: la Lambda sigue en Gemini. Los embeddings siguen siendo de Gemini porque el índice está hecho con ellos, así que hacen falta las dos llaves.
+
+```bash
+# AZURE_OPENAI_API_KEY y AZURE_OPENAI_ENDPOINT (https://<recurso>.openai.azure.com/openai/v1) en el entorno o en .env
+node asistente-ia/scripts/verificar-azure.mjs --despliegue <nombre>          # qué admite ese modelo (salida JSON, herramientas, tope de tokens)
+node asistente-ia/scripts/ejecutar-evals.mjs --proveedor azure --despliegue <nombre> --prompt v9 --repeticiones 3 --rpm 60
+```
+
+`--despliegue` es el **nombre que se eligió al implementar** el modelo en el portal, no el del modelo. Si el modelo no admite el formato `json_schema` o el parámetro `max_completion_tokens`, `verificar-azure.mjs` lo dice y se ajusta con `--formato-salida json_object|ninguno` y `--parametro-tokens max_tokens`; `--razonamiento` envía `reasoning_effort` a los modelos que lo admitan. El archivo de la corrida lleva el proveedor y el despliegue en el nombre, y el resumen indica `Modelo: azure/<despliegue>`. Código: `server/api/lib/azure-openai.ts`.

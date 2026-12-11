@@ -16,6 +16,11 @@
  * Opciones: --casos A01,R02 · --categorias restricciones,politicas · --casos-archivo <ruta.json> (casos propios, p. ej. la comparación de políticas) · --rpm 12 · --max-llamadas 450
  *           --permitir-indice-parcial · --permitir-versiones-antiguas
  *
+ * Otro proveedor (Fase 9, T-0090): --proveedor azure --despliegue <nombre> [--formato-salida json_schema|json_object|ninguno]
+ *           [--parametro-tokens max_completion_tokens|max_tokens] [--razonamiento]
+ *   Lee AZURE_OPENAI_API_KEY y AZURE_OPENAI_ENDPOINT del entorno o de `.env`. Los embeddings siguen siendo
+ *   de Gemini (el índice está hecho con ellos), así que también hace falta GEMINI_API_KEY.
+ *
  * Cuota (AI Studio, 19/11/2026): 15 RPM y 500 solicitudes/día de generación. El ejecutor espacia las
  * llamadas (`--rpm`) y se detiene limpio al llegar a `--max-llamadas`; lo hecho queda guardado y se
  * continúa con `--reanudar`. Solo texto sintético y de catálogo: nunca preguntas reales de visitantes.
@@ -26,6 +31,7 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ProveedorGemini } from '../../dist-server/api/lib/gemini.js';
+import { ProveedorAzure } from '../../dist-server/api/lib/azure-openai.js';
 import { ErrorProveedorLlm } from '../../dist-server/api/lib/proveedor-llm.js';
 import { responder } from '../../dist-server/api/handlers/asistente.js';
 import { cargarPrompt, validarPeticion } from '../../dist-server/api/lib/asistente.js';
@@ -33,7 +39,7 @@ import { cargarPoliticas } from '../../dist-server/api/lib/herramientas-asistent
 import { autorClave } from '../../dist-server/api/lib/autores.js';
 import { deserializarIndice } from '../../dist-server/api/lib/indice-vectorial.js';
 import { puntuarRespuesta, resumirCorrida } from '../../dist-server/api/lib/evaluacion-asistente.js';
-import { CARPETA_CONGELADO, cargarCasos, cargarInventarioCongelado, leerClaveGemini } from './lib-evals.mjs';
+import { CARPETA_CONGELADO, cargarCasos, cargarInventarioCongelado, leerClaveGemini, leerVariable } from './lib-evals.mjs';
 
 const CARPETA_RESULTADOS = 'asistente-ia/evals/resultados';
 const CARPETA_RESUMENES = 'asistente-ia/evals/resumenes';
@@ -44,13 +50,13 @@ const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // --- Argumentos ------------------------------------------------------------------------------------
 function leerArgumentos(argv) {
-  const opciones = { prompt: 'v5', repeticiones: 1, limit: null, casos: null, categorias: null, rpm: 12, maxLlamadas: 450, reanudar: null, repuntuar: null, casosArchivo: null };
+  const opciones = { prompt: 'v5', repeticiones: 1, limit: null, casos: null, categorias: null, rpm: 12, maxLlamadas: 450, reanudar: null, repuntuar: null, casosArchivo: null, proveedor: 'gemini', despliegue: null, formatoSalida: 'json_schema', parametroTokens: 'max_completion_tokens' };
   const banderas = new Set();
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i];
     if (!a.startsWith('--')) throw new Error(`Argumento inesperado: ${a}`);
     const nombre = a.slice(2);
-    if (['dry-run', 'permitir-indice-parcial', 'permitir-versiones-antiguas'].includes(nombre)) {
+    if (['dry-run', 'permitir-indice-parcial', 'permitir-versiones-antiguas', 'razonamiento'].includes(nombre)) {
       banderas.add(nombre);
       continue;
     }
@@ -66,11 +72,19 @@ function leerArgumentos(argv) {
     else if (nombre === 'reanudar') opciones.reanudar = valor;
     else if (nombre === 'repuntuar') opciones.repuntuar = valor;
     else if (nombre === 'casos-archivo') opciones.casosArchivo = valor;
+    else if (nombre === 'proveedor') opciones.proveedor = valor;
+    else if (nombre === 'despliegue') opciones.despliegue = valor;
+    else if (nombre === 'formato-salida') opciones.formatoSalida = valor;
+    else if (nombre === 'parametro-tokens') opciones.parametroTokens = valor;
     else throw new Error(`Opción desconocida: ${a}`);
   }
   for (const [n, v] of [['repeticiones', opciones.repeticiones], ['rpm', opciones.rpm], ['max-llamadas', opciones.maxLlamadas]]) {
     if (!Number.isInteger(v) || v < 1) throw new Error(`--${n} debe ser un entero positivo.`);
   }
+  if (!['gemini', 'azure'].includes(opciones.proveedor)) throw new Error('--proveedor debe ser gemini o azure.');
+  if (opciones.proveedor === 'azure' && !opciones.despliegue) throw new Error('Con --proveedor azure hace falta --despliegue <nombre>.');
+  if (!['json_schema', 'json_object', 'ninguno'].includes(opciones.formatoSalida)) throw new Error('--formato-salida debe ser json_schema, json_object o ninguno.');
+  if (!['max_completion_tokens', 'max_tokens'].includes(opciones.parametroTokens)) throw new Error('--parametro-tokens debe ser max_completion_tokens o max_tokens.');
   return { ...opciones, versiones: opciones.prompt.split(',').map((v) => v.trim()), banderas };
 }
 
@@ -199,6 +213,28 @@ if (!clave) {
 
 class TopeAlcanzado extends Error {}
 const consultas = existsSync(ARCHIVO_CONSULTAS) ? JSON.parse(readFileSync(ARCHIVO_CONSULTAS, 'utf8')) : {};
+// Los embeddings siempre son de Gemini; con Azure solo cambia el modelo que genera la respuesta.
+function crearBase() {
+  const gemini = new ProveedorGemini({ claveApi: clave, timeoutMs: 30_000, reintentosMaximos: 1 });
+  if (args.proveedor === 'gemini') return gemini;
+  const claveAzure = leerVariable('AZURE_OPENAI_API_KEY');
+  const endpoint = leerVariable('AZURE_OPENAI_ENDPOINT');
+  if (!claveAzure || !endpoint) {
+    console.error('Falta AZURE_OPENAI_API_KEY o AZURE_OPENAI_ENDPOINT (entorno o .env).');
+    process.exit(1);
+  }
+  return new ProveedorAzure({
+    claveApi: claveAzure,
+    endpoint,
+    despliegue: args.despliegue,
+    proveedorEmbeddings: gemini,
+    formatoSalida: args.formatoSalida,
+    parametroMaximoTokens: args.parametroTokens,
+    enviarRazonamiento: args.banderas.has('razonamiento'),
+    timeoutMs: 60_000,
+    reintentosMaximos: 1,
+  });
+}
 const base = simulado
   ? {
       nombre: 'simulado',
@@ -208,7 +244,7 @@ const base = simulado
       incrustarConsulta: async () => ({ vectores: [Array.from({ length: indice.dimensiones }, (_, i) => Math.sin(i + 1))], tokensEntrada: 1 }),
       generarJson: async () => ({ texto: JSON.stringify({ texto: 'respuesta simulada', recomendaciones: [], sinResultados: true }), tokensEntrada: 1, tokensSalida: 1, tokensPensamiento: 0, bloqueado: false, truncado: false, modelo: 'simulado', llamadas: [], pasosDelModelo: [] }),
     }
-  : new ProveedorGemini({ claveApi: clave, timeoutMs: 30_000, reintentosMaximos: 1 });
+  : crearBase();
 let llamadas = 0;
 let ultimaGeneracion = 0;
 let ultimaIncrustacion = 0;
@@ -261,7 +297,7 @@ const dependenciasDe = (version, ahoraFijo) => {
 mkdirSync(CARPETA_RESULTADOS, { recursive: true });
 mkdirSync(CARPETA_RESUMENES, { recursive: true });
 const sello = new Date(Date.now() - 5 * 3600_000).toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '-');
-const archivo = args.reanudar ?? join(CARPETA_RESULTADOS, `${sello}-${args.versiones.join('+')}.jsonl`);
+const archivo = args.reanudar ?? join(CARPETA_RESULTADOS, `${sello}-${args.versiones.join('+')}${args.proveedor === 'gemini' ? '' : `-${args.proveedor}-${args.despliegue.replace(/[^A-Za-z0-9._-]/g, '_')}`}.jsonl`);
 const lineas = () => (existsSync(archivo) ? readFileSync(archivo, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []);
 const hechas = new Set(lineas().map((l) => `${l.casoId}|${l.version}|${l.repeticion}`));
 console.log(`Resultados crudos: ${archivo} (${hechas.size} ya hechos). Índice: ${indice.entradas.length} libros.`);
@@ -312,7 +348,7 @@ try {
 const todas = lineas();
 escribirResumen(todas, {
   titulo: `Corrida de evaluación ${sello}`,
-  encabezado: [`Versiones: ${args.versiones.join(', ')} · repeticiones: ${args.repeticiones} · casos: ${casos.length} · ejecuciones guardadas: ${todas.length}/${ejecuciones}${detenidoPorTope ? ' (INCOMPLETA: tope de llamadas)' : ''}.`, `Índice: ${indice.entradas.length} libros (copia congelada de producción). Modelo: ${base.modeloTexto}.`],
+  encabezado: [`Versiones: ${args.versiones.join(', ')} · repeticiones: ${args.repeticiones} · casos: ${casos.length} · ejecuciones guardadas: ${todas.length}/${ejecuciones}${detenidoPorTope ? ' (INCOMPLETA: tope de llamadas)' : ''}.`, `Índice: ${indice.entradas.length} libros (copia congelada de producción). Modelo: ${base.nombre === 'gemini' || base.nombre === 'simulado' ? '' : `${base.nombre}/`}${base.modeloTexto}.`],
   rutaResumen: join(CARPETA_RESUMENES, `${archivo.split('/').pop().replace(/\.jsonl$/, '')}.md`),
-  meta: { modelo: base.modeloTexto, librosEnIndice: indice.entradas.length, repeticiones: args.repeticiones, ejecucionesEsperadas: ejecuciones, incompleta: detenidoPorTope },
+  meta: { modelo: `${base.nombre === 'gemini' || base.nombre === 'simulado' ? '' : `${base.nombre}/`}${base.modeloTexto}`, librosEnIndice: indice.entradas.length, repeticiones: args.repeticiones, ejecucionesEsperadas: ejecuciones, incompleta: detenidoPorTope },
 });
