@@ -144,7 +144,7 @@ describe('GestionarComponent', () => {
     expect(fixture.nativeElement.querySelector('app-editar-libro')).toBeFalsy();
   });
 
-  it('cambia a la pestaña "Reubicar" y pone el título "Reubicación masiva"', () => {
+  it('cambia a la pestaña "Reubicar" y pone el título "Reubicación masiva - Le Tiende"', () => {
     const fixture = configurarPrueba();
 
     const botonReubicar = Array.from(fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>).find(
@@ -155,6 +155,6 @@ describe('GestionarComponent', () => {
 
     expect(fixture.nativeElement.querySelector('app-reubicacion-masiva')).toBeTruthy();
     expect(fixture.nativeElement.querySelector('app-trasladar-libros')).toBeFalsy();
-    expect(TestBed.inject(Title).getTitle()).toBe('Reubicación masiva');
+    expect(TestBed.inject(Title).getTitle()).toBe('Reubicación masiva - Le Tiende');
   });
 });

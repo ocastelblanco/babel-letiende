@@ -12,7 +12,7 @@ Una cuarta pestaña de `/catalogar` para reubicar libros ya catalogados a una ub
 |---|---|---|
 | 1 | ISBN con varios registros (uno por ubicación) | Pop-up para elegir cuál mover, con su ubicación y ejemplares disponibles |
 | 2 | Varios ejemplares en un registro | Se mueve el registro completo (igual que Trasladar); sin backend nuevo |
-| 3 | Pestaña | Cuatro pestañas; etiqueta «Reubicar», título de la página «Reubicación masiva» (sin « - Le Tiende», pedido del usuario) |
+| 3 | Pestaña | Cuatro pestañas; etiqueta «Reubicar», título de la página «Reubicación masiva - Le Tiende» (mismo formato que las demás pestañas) |
 | 4 | Libro ya en la lista / ya en el destino | Toast breve, no se agrega |
 | 5 | Libro no encontrado | Toast «🚫 Libro no encontrado» (en vez del pop-up de la primera versión: todos los avisos son toasts) |
 | 6 | Captura con cámara | Cámara continua; cada libro agregado muestra el toast «✅ Libro capturado correctamente». Con pistola no hay toast de éxito: la lista ya lo muestra |

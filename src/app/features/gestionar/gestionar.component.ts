@@ -12,7 +12,7 @@ const TITULOS_PESTANA: Record<Pestaña, string> = {
   catalogar: 'Catalogar - Le Tiende',
   editar: 'Editar - Le Tiende',
   trasladar: 'Trasladar - Le Tiende',
-  reubicar: 'Reubicación masiva',
+  reubicar: 'Reubicación masiva - Le Tiende',
 };
 
 /**
