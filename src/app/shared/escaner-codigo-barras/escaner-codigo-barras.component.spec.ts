@@ -120,4 +120,56 @@ describe('EscanerCodigoBarrasComponent', () => {
 
     expect(detenerEscaneoMock).toHaveBeenCalledTimes(1);
   });
+  describe('modo continuo', () => {
+    async function iniciarContinuo() {
+      const { fixture } = configurarPrueba();
+      fixture.componentRef.setInput('continuo', true);
+      fixture.detectChanges();
+      const codigos: string[] = [];
+      fixture.componentInstance.codigoDetectado.subscribe((codigo) => codigos.push(codigo));
+      botonEscanearOTexto(fixture, 'Escanear ISBN').click();
+      await Promise.resolve();
+      fixture.detectChanges();
+      return { fixture, codigos };
+    }
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('no detiene la cámara tras una lectura y usa el video 3:1', async () => {
+      const { fixture, codigos } = await iniciarContinuo();
+
+      callbackDecodificacion?.({ getText: () => '9780000000001' });
+      fixture.detectChanges();
+
+      expect(codigos).toEqual(['9780000000001']);
+      expect(detenerEscaneoMock).not.toHaveBeenCalled();
+      const video = fixture.nativeElement.querySelector('video') as HTMLVideoElement;
+      expect(video.classList.contains('hidden')).toBe(false);
+      expect(video.classList.contains('aspect-[3/1]')).toBe(true);
+    });
+
+    it('ignora el mismo código leído de nuevo dentro de la ventana anti-repetición', async () => {
+      const { codigos } = await iniciarContinuo();
+
+      callbackDecodificacion?.({ getText: () => '9780000000001' });
+      callbackDecodificacion?.({ getText: () => '9780000000001' });
+      callbackDecodificacion?.({ getText: () => '9780000000001' });
+
+      expect(codigos).toEqual(['9780000000001']);
+    });
+
+    it('emite un código distinto de inmediato, y el mismo otra vez pasada la ventana', async () => {
+      vi.useFakeTimers();
+      const { codigos } = await iniciarContinuo();
+
+      callbackDecodificacion?.({ getText: () => '9780000000001' });
+      callbackDecodificacion?.({ getText: () => '9780000000002' });
+      vi.advanceTimersByTime(3000);
+      callbackDecodificacion?.({ getText: () => '9780000000002' });
+
+      expect(codigos).toEqual(['9780000000001', '9780000000002', '9780000000002']);
+    });
+  });
 });

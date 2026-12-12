@@ -1,7 +1,10 @@
-import { Component, ElementRef, OnDestroy, output, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, OnDestroy, input, output, signal, viewChild } from '@angular/core';
 import { BrowserMultiFormatReader } from '@zxing/browser';
 import { BarcodeFormat, DecodeHintType } from '@zxing/library';
 import type { IScannerControls } from '@zxing/browser';
+
+/** Tiempo durante el cual, en modo continuo, se ignora un código igual al último detectado (la cámara lo lee muchas veces por segundo). */
+const MS_ANTIREPETICION = 2500;
 
 /**
  * Escáner de código de barras (EAN-13/ISBN-13) reutilizable con
@@ -18,6 +21,10 @@ import type { IScannerControls } from '@zxing/browser';
  * dispara ninguna búsqueda de metadatos — solo emite el ISBN detectado
  * (`codigoDetectado`) y detiene el escaneo; el padre decide qué hacer con
  * ese código.
+ *
+ * Con `continuo` la cámara NO se detiene tras cada lectura (Reubicación
+ * masiva): cada código se emite una vez y el mismo código se ignora durante
+ * `MS_ANTIREPETICION`. El video pasa a formato 3:1, como en Catalogar.
  */
 @Component({
   selector: 'app-escaner-codigo-barras',
@@ -36,7 +43,9 @@ import type { IScannerControls } from '@zxing/browser';
         autoplay
         muted
         playsinline
-        class="mt-2 aspect-[2/1] w-full rounded-xl object-cover"
+        class="mt-2 w-full rounded-xl object-cover"
+        [class.aspect-[2/1]]="!continuo()"
+        [class.aspect-[3/1]]="continuo()"
         [class.hidden]="!escaneando()"
       ></video>
 
@@ -55,6 +64,12 @@ export class EscanerCodigoBarrasComponent implements OnDestroy {
 
   /** ISBN (EAN-13) detectado por la cámara — el escaneo ya se detuvo cuando se emite. */
   readonly codigoDetectado = output<string>();
+
+  /** Mantiene la cámara abierta tras cada lectura (por defecto, se detiene tras la primera). */
+  readonly continuo = input(false);
+
+  private ultimoCodigo: string | null = null;
+  private ultimoInstante = 0;
 
   ngOnDestroy(): void {
     this.detenerEscaneo();
@@ -93,7 +108,18 @@ export class EscanerCodigoBarrasComponent implements OnDestroy {
         (resultado) => {
           if (resultado) {
             const codigo = resultado.getText();
-            this.detenerEscaneo();
+            if (this.continuo()) {
+              const ahora = Date.now();
+              if (codigo === this.ultimoCodigo && ahora - this.ultimoInstante < MS_ANTIREPETICION) {
+                // La misma lectura sostenida frente a la cámara: se renueva la ventana y no se emite de nuevo.
+                this.ultimoInstante = ahora;
+                return;
+              }
+              this.ultimoCodigo = codigo;
+              this.ultimoInstante = ahora;
+            } else {
+              this.detenerEscaneo();
+            }
             this.codigoDetectado.emit(codigo);
           }
           // Los errores de "no encontrado" se disparan en cada frame sin
@@ -111,5 +137,6 @@ export class EscanerCodigoBarrasComponent implements OnDestroy {
     this.controlesEscaner?.stop();
     this.controlesEscaner = null;
     this.escaneando.set(false);
+    this.ultimoCodigo = null;
   }
 }

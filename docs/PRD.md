@@ -150,6 +150,19 @@ Vendedor/Administrador → Elige Espacio y Mueble, y una, varias o todas sus Ubi
 
 Si un libro trasladado tiene el mismo ISBN que otro ya presente en la ubicación destino, se **fusionan automáticamente**: el registro del destino conserva sus datos (título, PVP, descuento) y suma los ejemplares disponibles del trasladado.
 
+### 5.3.2 Reubicación masiva por escaneo (pestaña "Reubicar")
+
+Cuarta pestaña del área **Gestionar**, accesible a vendedor y administrador (diseño en `docs/plan-reubicacion-masiva.md`).
+
+```
+Vendedor/Administrador → Elige la ubicación destino (Espacio > Mueble > Ubicación)
+   → Captura ISBN con la cámara (continua) o con pistola lectora, alternando a voluntad
+   → Cada libro encontrado se agrega a la lista (portada, título, autor, ISBN); si no existe, toast "Libro no encontrado"
+   → Presiona "Reubicar libros" → todos quedan en la ubicación destino y la lista se limpia
+```
+
+El destino no cambia mientras haya libros en la lista. Si un ISBN tiene varios registros, se elige cuál mover. Reutiliza `POST /api/libros/trasladar` (con su fusión por ISBN).
+
 ### 5.4 Registro de venta
 
 La venta se registra desde la **ficha del libro** (`/libro/:bookId`, §5.7): es la misma pantalla que ve cualquier visitante, con un botón adicional visible solo para vendedor/administrador autenticado. Encontrar el libro (por escaneo de ISBN, búsqueda en el catálogo público, o navegación directa) y venderlo son un solo flujo, no dos pantallas separadas.
