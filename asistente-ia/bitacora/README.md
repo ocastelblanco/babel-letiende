@@ -17,6 +17,7 @@ Registro de lo que se hizo, cómo y por qué, escrito para **consultarlo despué
 | 08 | [Operación segura: control de gasto y de tasa](08-operacion-segura.md) | 6 | Completa en backend (`T-0060`: partes 1, 2 y 3 hechas, 21, 23 y 24/11/2026); queda abierto el aviso de la Ley 1581, que es de la Fase 7 |
 | 09 | [Datos de los autores: identidad en Wikidata, género, procedencia y época](09-datos-de-autores.md) | 5 | Completa (`T-0051a` a `T-0051c`, PRs #187 a #201; v7 activa desde el 01/12/2026) |
 | 10 | [Revisión manual de producción y prompt v9](10-revision-manual-y-v9.md) | 8 | Completa (`T-0080a` a `T-0080c`, PRs #208 a #211; v9 activa desde el 07/12/2026) |
+| 11 | [Comparación con modelos de Azure](11-comparacion-azure.md) | 9 | En curso (`T-0090`: `ProveedorAzure` y suite medida con tres modelos; faltan costo, simulacro de versión de Gemini y ficha de procedimiento) |
 | 11 | Cambio de modelo y Azure | 9 | Pendiente |
 | 12 | Empaque y cierre | 10 | Pendiente |
 | — | [Ruta de estudio](estudio.md) | Transversal | En curso |

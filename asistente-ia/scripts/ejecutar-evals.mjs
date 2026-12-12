@@ -17,7 +17,7 @@
  *           --permitir-indice-parcial · --permitir-versiones-antiguas
  *
  * Otro proveedor (Fase 9, T-0090): --proveedor azure --despliegue <nombre> [--formato-salida json_schema|json_object|ninguno]
- *           [--parametro-tokens max_completion_tokens|max_tokens] [--razonamiento]
+ *           [--parametro-tokens max_completion_tokens|max_tokens] [--razonamiento] [--quitar-cercas]
  *   Lee AZURE_OPENAI_API_KEY y AZURE_OPENAI_ENDPOINT del entorno o de `.env`. Los embeddings siguen siendo
  *   de Gemini (el índice está hecho con ellos), así que también hace falta GEMINI_API_KEY.
  *
@@ -56,7 +56,7 @@ function leerArgumentos(argv) {
     const a = argv[i];
     if (!a.startsWith('--')) throw new Error(`Argumento inesperado: ${a}`);
     const nombre = a.slice(2);
-    if (['dry-run', 'permitir-indice-parcial', 'permitir-versiones-antiguas', 'razonamiento'].includes(nombre)) {
+    if (['dry-run', 'permitir-indice-parcial', 'permitir-versiones-antiguas', 'razonamiento', 'quitar-cercas'].includes(nombre)) {
       banderas.add(nombre);
       continue;
     }
@@ -231,6 +231,7 @@ function crearBase() {
     formatoSalida: args.formatoSalida,
     parametroMaximoTokens: args.parametroTokens,
     enviarRazonamiento: args.banderas.has('razonamiento'),
+    quitarCercasMarkdown: args.banderas.has('quitar-cercas'),
     timeoutMs: 60_000,
     reintentosMaximos: 1,
   });

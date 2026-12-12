@@ -245,9 +245,9 @@ Partida en dos PRs (decidido el 24/11/2026): **7a** backend (`ASISTENTE_ACCESO` 
 
 ### Fase 9 — Cambio de modelo y Azure · `T-0090` · capacidad: retiro o cambio de modelo, Azure
 
-- [ ] Interfaz `ProveedorLlm` con implementaciones Gemini y Azure (Azure AI Foundry / Azure OpenAI: verificar crédito gratuito y modelos disponibles por región al momento).
-- [ ] Simulacro: cambiar la versión del modelo de Gemini y correr la suite. Correr la misma suite contra el modelo de Azure.
-- [ ] Tabla comparativa de calidad, costo por conversación y latencia; procedimiento de cambio de versión en `fichas/procedimiento-cambio-modelo.md`.
+- [x] Interfaz `ProveedorLlm` con implementaciones Gemini y Azure (12/12/2026, `server/api/lib/azure-openai.ts`; la cuenta gratuita tiene cuota 0 en los modelos de lenguaje: hubo que pasarla a pago por uso).
+- [ ] Simulacro: cambiar la versión del modelo de Gemini y correr la suite (pendiente). [x] La misma suite contra tres modelos de Azure (12/12/2026, [bitácora 11](bitacora/11-comparacion-azure.md)).
+- [ ] Tabla comparativa de calidad, costo por conversación y latencia (calidad y latencia hechas en la bitácora 11; falta el costo); procedimiento de cambio de versión en `fichas/procedimiento-cambio-modelo.md`.
 - [ ] Opcional si el crédito alcanza: Azure AI Search como recuperador alternativo, comparado con el índice propio mediante recall@k.
 
 ### Fase 10 — Empaque · `T-0100` · capacidad: capacitar y comunicar

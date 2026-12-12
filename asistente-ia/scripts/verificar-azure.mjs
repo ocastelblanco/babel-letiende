@@ -5,7 +5,7 @@
  * (entorno o `.env`).
  *
  *   node asistente-ia/scripts/verificar-azure.mjs --despliegue <nombre> [--formato-salida json_schema|json_object|ninguno]
- *        [--parametro-tokens max_completion_tokens|max_tokens] [--razonamiento]
+ *        [--parametro-tokens max_completion_tokens|max_tokens] [--razonamiento] [--quitar-cercas]
  *
  * Comprueba lo que la documentación no dice por modelo: que acepte el formato de salida pedido, el ciclo de
  * herramientas, la herramienta forzada y el tope de tokens. Cada FALLA es una diferencia de capacidad que va
@@ -35,6 +35,7 @@ const proveedor = new ProveedorAzure({
   formatoSalida: valorDe('formato-salida', 'json_schema'),
   parametroMaximoTokens: valorDe('parametro-tokens', 'max_completion_tokens'),
   enviarRazonamiento: argv.includes('--razonamiento'),
+  quitarCercasMarkdown: argv.includes('--quitar-cercas'),
   timeoutMs: 60_000,
   reintentosMaximos: 0,
 });

@@ -52,6 +52,11 @@ export interface OpcionesAzure {
   parametroMaximoTokens?: 'max_completion_tokens' | 'max_tokens';
   /** Envía `reasoning_effort` según `nivelPensamiento`. Solo para modelos de razonamiento que lo admitan. */
   enviarRazonamiento?: boolean;
+  /**
+   * Quita la cerca de Markdown (```json … ```) que algunos modelos ponen alrededor del JSON. Solo cambia el
+   * envoltorio: lo de adentro lo valida igual quien llama.
+   */
+  quitarCercasMarkdown?: boolean;
   timeoutMs?: number;
   reintentosMaximos?: number;
   fechaLimiteMs?: number;
@@ -114,6 +119,7 @@ export class ProveedorAzure implements ProveedorLlm {
   private readonly formatoSalida: FormatoSalida;
   private readonly parametroMaximoTokens: 'max_completion_tokens' | 'max_tokens';
   private readonly enviarRazonamiento: boolean;
+  private readonly quitarCercasMarkdown: boolean;
   private readonly fetchImpl: typeof fetch;
   private readonly esperar: (ms: number) => Promise<void>;
   private readonly timeoutMs: number;
@@ -135,6 +141,7 @@ export class ProveedorAzure implements ProveedorLlm {
     this.formatoSalida = opciones.formatoSalida ?? 'json_schema';
     this.parametroMaximoTokens = opciones.parametroMaximoTokens ?? 'max_completion_tokens';
     this.enviarRazonamiento = opciones.enviarRazonamiento ?? false;
+    this.quitarCercasMarkdown = opciones.quitarCercasMarkdown ?? false;
     this.fetchImpl = opciones.fetchImpl ?? fetch;
     this.esperar = opciones.esperar ?? esperarReal;
     this.timeoutMs = opciones.timeoutMs ?? TIMEOUT_MS;
@@ -258,7 +265,8 @@ export class ProveedorAzure implements ProveedorLlm {
           ]
         : [],
     );
-    const texto = typeof mensaje.content === 'string' ? mensaje.content : '';
+    const textoCrudo = typeof mensaje.content === 'string' ? mensaje.content : '';
+    const texto = this.quitarCercasMarkdown ? quitarCercas(textoCrudo) : textoCrudo;
     const uso = respuesta.usage ?? {};
     const finalizacion = eleccion?.finish_reason ?? null;
     return {
@@ -315,8 +323,16 @@ export class ProveedorAzure implements ProveedorLlm {
   private async errorDeRespuesta(respuesta: Response): Promise<ErrorProveedorLlm> {
     let codigo: string | null = null;
     try {
-      const cuerpo = (await respuesta.json()) as { error?: { code?: unknown } };
+      const cuerpo = (await respuesta.json()) as {
+        error?: { code?: unknown };
+        choices?: { finish_reason?: unknown }[];
+      };
       codigo = typeof cuerpo.error?.code === 'string' ? cuerpo.error.code : null;
+      // Verificado (11/12/2026): el filtro «Jailbreak» de Azure rechaza la entrada con HTTP 400 y el aviso NO va en
+      // `error.code`, sino en `choices[0].finish_reason: content_filter` dentro de un cuerpo de respuesta normal.
+      if (codigo === null && cuerpo.choices?.[0]?.finish_reason === 'content_filter') {
+        codigo = 'content_filter';
+      }
     } catch {
       // cuerpo no JSON: basta con el estado HTTP
     }
@@ -329,6 +345,12 @@ export class ProveedorAzure implements ProveedorLlm {
       reintentable,
     );
   }
+}
+
+/** Devuelve el contenido de una cerca ```json … ``` que envuelve TODO el texto; si no hay cerca, el texto igual. */
+function quitarCercas(texto: string): string {
+  const cerca = /^\s*```(?:json)?[ \t]*\r?\n?([\s\S]*?)\r?\n?```\s*$/i.exec(texto);
+  return cerca ? cerca[1].trim() : texto;
 }
 
 /** Lo que escribe el modelo no es de fiar: un texto que no sea JSON de objeto se trata como «sin argumentos». */

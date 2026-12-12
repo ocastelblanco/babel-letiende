@@ -154,6 +154,22 @@ describe('ProveedorAzure — generación', () => {
     expect(cuerpo['reasoning_effort']).toBe('medium');
   });
 
+  it('quita la cerca de Markdown alrededor del JSON solo si se pide', async () => {
+    const conCerca = {
+      choices: [{ message: { content: '```json\n{"texto":"hola"}\n```' }, finish_reason: 'stop' }],
+    };
+    const sinPedir = await crear(vi.fn().mockResolvedValue(respuesta(conCerca))).generarJson(PETICION);
+    expect(sinPedir.texto).toBe('```json\n{"texto":"hola"}\n```');
+    const pedido = await crear(vi.fn().mockResolvedValue(respuesta(conCerca)), {
+      quitarCercasMarkdown: true,
+    }).generarJson(PETICION);
+    expect(pedido.texto).toBe('{"texto":"hola"}');
+    const sinCerca = await crear(vi.fn().mockResolvedValue(respuesta(RESPUESTA_TEXTO)), {
+      quitarCercasMarkdown: true,
+    }).generarJson(PETICION);
+    expect(sinCerca.texto).toBe('{"texto":"hola"}');
+  });
+
   it('marca como truncada la respuesta que se cortó por el tope de tokens', async () => {
     const fetchMock = vi
       .fn()
@@ -178,6 +194,27 @@ describe('ProveedorAzure — generación', () => {
     const resultado = await crear(entrada).generarJson(PETICION);
     expect(resultado.bloqueado).toBe(true);
     expect(entrada).toHaveBeenCalledTimes(1);
+  });
+
+  it('también es un bloqueo el 400 del filtro «Jailbreak», que trae el aviso en choices y no en error.code', async () => {
+    const jailbreak = vi.fn().mockResolvedValue(
+      respuesta(
+        {
+          choices: [
+            {
+              message: { role: 'assistant', content: '' },
+              finish_reason: 'content_filter',
+              content_filter_results: { error: { code: 'content_filter', message: "Blocked by label 'Jailbreak'." } },
+            },
+          ],
+          usage: { prompt_tokens: 5604, total_tokens: 5604 },
+        },
+        400,
+      ),
+    );
+    const resultado = await crear(jailbreak).generarJson(PETICION);
+    expect(resultado.bloqueado).toBe(true);
+    expect(jailbreak).toHaveBeenCalledTimes(1);
   });
 });
 
