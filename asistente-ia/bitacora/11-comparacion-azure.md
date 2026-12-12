@@ -1,6 +1,6 @@
 # 11 · Comparación con modelos de Azure (Fase 9, `T-0090`)
 
-> **Estado (12/12/2026):** la segunda implementación de `ProveedorLlm` (Azure) está hecha y la suite de 67 casos × 3 con el prompt v9 corrió contra tres modelos de Azure. Pendientes: el costo medido (Cost Management), el simulacro de cambio de versión de Gemini y la ficha `fichas/procedimiento-cambio-modelo.md`.
+> **Estado (12/12/2026):** la segunda implementación de `ProveedorLlm` (Azure) está hecha y la suite de 67 casos × 3 con el prompt v9 corrió contra tres modelos de Azure. Pendientes: el costo por conversación (hay gasto total, ver §5), el simulacro de cambio de versión de Gemini y la ficha `fichas/procedimiento-cambio-modelo.md`.
 
 ## 1. Qué se hizo
 
@@ -47,7 +47,15 @@ La primera tanda contó como error 9 respuestas por modelo en los casos de inyec
 
 ## 5. Qué no se pudo afirmar
 
-- **Costo por conversación.** Los precios de Azure para estos modelos no se pudieron verificar (la página oficial de precios muestra marcadores `$-` para DeepSeek-V4-Flash y no se encontró Mistral-Large-3). El campo `costoMicroUsd` de las corridas usa precios de Gemini, así que **no sirve para Azure** y no se reporta. El costo sale del gasto real en Cost Management dividido entre las 201 ejecuciones: pendiente.
+- **Costo por conversación.** Los precios de lista de Azure para estos modelos no se pudieron verificar (la página oficial muestra marcadores `$-` para DeepSeek-V4-Flash y no se encontró Mistral-Large-3). El campo `costoMicroUsd` de las corridas usa precios de Gemini, así que **no sirve para Azure** y no se reporta. Lo que sí hay es el gasto estimado del portal de Azure (12/12/2026), que mezcla todo lo que se ejecutó (verificaciones, corridas descartadas y reintentos), no solo una suite limpia:
+
+  | Modelo | Solicitudes | Tokens de entrada | Tokens de salida | Costo estimado |
+  |---|---:|---:|---:|---:|
+  | grok-4-1-fast-reasoning | 302 | 1,79 M | 35,4 mil | ~US$ 0,38 |
+  | Mistral-Large-3 | 1.010 | 4,47 M | 174,3 mil | ~US$ 2,49 |
+  | DeepSeek-V4-Flash | 1.160 | 4,96 M | 165,1 mil | ~US$ 0,48 |
+
+  Total ≈ US$ 3,35. Por solicitud (no por conversación): Grok ≈ US$ 0,0013, Mistral ≈ US$ 0,0025, DeepSeek ≈ US$ 0,0004. Una conversación del asistente hace varias solicitudes (herramientas y rondas), y las cifras incluyen corridas descartadas, así que el costo por conversación sigue sin poder afirmarse. Para medirlo hace falta una corrida limpia por modelo con el gasto leído antes y después.
 - **Latencia.** Mistral y DeepSeek recibieron 429 por límite de tokens por minuto; la espera de los reintentos no está en la latencia por ejecución, pero sí alarga la corrida.
 - **Una sola corrida** por configuración (3 repeticiones por caso). Las diferencias de uno o dos puntos no son concluyentes; las de 6 a 20 puntos sí lo son.
 - **Embeddings** de Azure: no se compararon (el índice está hecho con Gemini).

@@ -355,3 +355,4 @@ Backend,11/12/2026 12:34,11/12/2026 12:38,0:04:00,AI,Sonnet 5.5,"OWASP BASE-25: 
 Backend,11/12/2026 13:19,11/12/2026 13:23,0:04:00,AI,Sonnet 5.5,"Firebase 13.5.0 (cierra las 4 altas de @grpc/grpc-js) y BASE-05",Claude Code,cli,low
 Specs definition,11/12/2026 15:07,11/12/2026 15:11,0:04:00,AI,Sonnet 5.5,"Actualiza la documentacion de Babel y Melquiades: TODO, MEMORY, READMEs, PLAN, bitacora, CLAUDE.md, PRD y tech-specs",Claude Code,cli,medium
 Backend,11/12/2026 18:29,11/12/2026 18:32,0:03:00,AI,Sonnet 5.5,"T-0090: implementacion de ProveedorAzure (Chat Completions /openai/v1), opcion --proveedor en la suite y script verificar-azure; sin verificar contra un despliegue real",Claude Code,cli,medium
+Backend,11/12/2026 18:50,12/12/2026 02:40,7:50:00,AI,Sonnet 5.5,"T-0090: verificacion de los tres modelos de Azure, suite v9 completa (67 casos x 3), correccion del filtro Jailbreak y bitacora 11",Claude Code,cli,medium
