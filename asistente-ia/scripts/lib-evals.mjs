@@ -33,6 +33,21 @@ export function leerClaveGemini() {
   return (claves.find((c) => c.perfil === perfil) ?? claves[0])?.valor ?? '';
 }
 
+/**
+ * Lee una variable del entorno o, si no está, de `.env` (ignorado por git). Nunca se imprime.
+ * Para las variables de Azure (`AZURE_OPENAI_*`), que no tienen perfiles.
+ */
+export function leerVariable(nombre) {
+  if (process.env[nombre]) return process.env[nombre];
+  if (!existsSync('.env')) return '';
+  const patron = new RegExp(`^\\s*${nombre}\\s*=\\s*(.*)$`);
+  for (const linea of readFileSync('.env', 'utf8').split(/\r?\n/)) {
+    const coincide = patron.exec(linea);
+    if (coincide) return coincide[1].replace(/^["']|["']\s*$/g, '').trim();
+  }
+  return '';
+}
+
 const leerJson = (ruta) => JSON.parse(readFileSync(ruta, 'utf8'));
 
 export function cargarCasos() {
