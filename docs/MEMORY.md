@@ -434,6 +434,7 @@ Los primeros tres hallazgos de esta tabla siguen siendo anticipados por analogí
 | `MEMORY.md` | Este documento — estado, ADRs, gotchas, contexto de sesión |
 | `TODO.md` | Motor JIT — siempre exactamente 2 tareas atómicas activas |
 | `plan-trasladar-libros.md` | Plan de la pestaña "Trasladar" (traslado masivo + fusión de duplicados), 05/10/2026 |
+| `plan-reubicacion-masiva.md` | Plan de la pestaña "Reubicar" (reubicación masiva por escaneo de ISBN con cámara o pistola), 12/12/2026 |
 | `../asistente-ia/README.md` y `../asistente-ia/PLAN.md` | Subproyecto del asistente de recomendación con IA: README, plan por fases con DoD, fichas, bitácora y registro de esfuerzo propios (ADR-016), 16/11/2026 |
 | `../SECURITY.md` | Política de seguridad pública: cómo reportar y plazos de corrección (07/12/2026) |
 | `privacidad-y-datos-personales.md` | Inventario de datos personales y retención (Ley 1581), 07/12/2026 |

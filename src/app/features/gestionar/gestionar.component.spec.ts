@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Title } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { EditorialesDescuentosService } from '../../core/api/editoriales-descuentos.service';
@@ -141,5 +142,19 @@ describe('GestionarComponent', () => {
     expect(fixture.nativeElement.querySelector('app-trasladar-libros')).toBeTruthy();
     expect(fixture.nativeElement.querySelector('app-catalogar-libro')).toBeFalsy();
     expect(fixture.nativeElement.querySelector('app-editar-libro')).toBeFalsy();
+  });
+
+  it('cambia a la pestaña "Reubicar" y pone el título "Reubicación masiva"', () => {
+    const fixture = configurarPrueba();
+
+    const botonReubicar = Array.from(fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>).find(
+      (boton) => boton.textContent?.trim() === 'Reubicar',
+    );
+    botonReubicar?.click();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('app-reubicacion-masiva')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('app-trasladar-libros')).toBeFalsy();
+    expect(TestBed.inject(Title).getTitle()).toBe('Reubicación masiva');
   });
 });

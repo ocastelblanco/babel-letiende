@@ -25,6 +25,14 @@
               class="h-10 flex-1 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90">
         Trasladar
       </button>
+      <button type="button"
+              (click)="cambiarPestana('reubicar')"
+              [class.bg-primary]="pestanaActiva() === 'reubicar'"
+              [class.text-neutral]="pestanaActiva() === 'reubicar'"
+              [class.text-primary]="pestanaActiva() !== 'reubicar'"
+              class="h-10 flex-1 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90">
+        Reubicar
+      </button>
     </div>
   </div>
 
@@ -32,7 +40,9 @@
   <app-catalogar-libro />
   } @else if (pestanaActiva() === 'editar') {
   <app-editar-libro />
-  } @else {
+  } @else if (pestanaActiva() === 'trasladar') {
   <app-trasladar-libros />
+  } @else {
+  <app-reubicacion-masiva />
   }
 </div>
