@@ -246,9 +246,9 @@ Partida en dos PRs (decidido el 24/11/2026): **7a** backend (`ASISTENTE_ACCESO` 
 ### Fase 9 — Cambio de modelo y Azure · `T-0090` · capacidad: retiro o cambio de modelo, Azure
 
 - [x] Interfaz `ProveedorLlm` con implementaciones Gemini y Azure (12/12/2026, `server/api/lib/azure-openai.ts`; la cuenta gratuita tiene cuota 0 en los modelos de lenguaje: hubo que pasarla a pago por uso).
-- [ ] Simulacro: cambiar la versión del modelo de Gemini y correr la suite (pendiente). [x] La misma suite contra cuatro modelos de Azure (12/12/2026, [bitácora 11](bitacora/11-comparacion-azure.md)).
-- [ ] Tabla comparativa de calidad, costo por conversación y latencia (calidad y latencia hechas en la bitácora 11; falta el costo); procedimiento de cambio de versión en `fichas/procedimiento-cambio-modelo.md`.
-- [ ] Opcional si el crédito alcanza: Azure AI Search como recuperador alternativo, comparado con el índice propio mediante recall@k.
+- [x] Simulacro: cambiar la versión del modelo de Gemini y correr la suite (12/12/2026, `--modelo-gemini gemini-3.1-flash-lite`: 95,4 %, compuerta cumplida, pero 5 veces más lento). [x] La misma suite contra cuatro modelos de Azure (12/12/2026, [bitácora 11](bitacora/11-comparacion-azure.md)).
+- [x] Tabla comparativa de calidad y latencia y procedimiento de cambio de versión ([`fichas/procedimiento-cambio-modelo.md`](fichas/procedimiento-cambio-modelo.md)). **Backlog:** el costo por conversación (hay gasto total del portal, no una corrida limpia medida).
+- [ ] **Backlog (fuera de la tarea):** Azure AI Search como recuperador alternativo, comparado con el índice propio mediante recall@k.
 
 ### Fase 10 — Empaque · `T-0100` · capacidad: capacitar y comunicar
 
@@ -266,7 +266,7 @@ Partida en dos PRs (decidido el 24/11/2026): **7a** backend (`ASISTENTE_ACCESO` 
 | Observar a Melquíades abierto al público y repetir el análisis con unas 100 respuestas | Oliver | La revisión del 07/12 cubrió 46 respuestas, casi todas del personal ([bitácora 10](bitacora/10-revision-manual-y-v9.md)) |
 | Fijar la versión vigente (v9) como línea base de la compuerta | Agente, PR aparte | Hoy la línea base sigue siendo v5; v9 pasó la compuerta con 95,9 % (corrida `20261207-1424-v9`) |
 | Opcional: toda petición por país, género o región debe pasar por `buscar_libros` | Agente | Motivo: RA03 #1, una de tres repeticiones sin herramienta. Medir con la suite (67 casos × 3) antes de activar |
-| Fase 9: segunda implementación de `ProveedorLlm` (Azure) y simulacro de cambio de versión | Agente y Oliver | Oliver abre la cuenta de Azure; verificar crédito gratuito y modelos por región al momento |
+| ~~Fase 9: segunda implementación de `ProveedorLlm` (Azure) y simulacro de cambio de versión~~ | Hecha (12/12/2026) | [Bitácora 11](bitacora/11-comparacion-azure.md). En el backlog: costo por conversación de Azure (corrida limpia leyendo Cost Management antes y después), embeddings de Azure y Azure AI Search con recall@k |
 | Fase 10: README final con cifras, versión en inglés, guía para la librería, reporte de esfuerzo | Agente y Oliver | Video y página de caso son de Oliver |
 | Capturar en el registro de esfuerzo las ventanas sin capturar (`/ai-effort-tracking capture`) | Agente | Antes del reporte final |
 | Mejorar la cobertura de autores desde Editar | Oliver | El 22 % de los libros sigue sin dato; no se completa por el nombre. Apátrida (`Q223050`) no tiene región a propósito |
@@ -284,7 +284,7 @@ Partida en dos PRs (decidido el 24/11/2026): **7a** backend (`ASISTENTE_ACCESO` 
 | **Backlog, al final:** clasificar los libros por rango de edad a partir de la información de las editoriales | Oliver y agente | Condiciones en la ficha: fuente por ISBN o editorial sin violar `robots.txt`, sin trabajo manual extra, campo y filtro nuevos con su compuerta |
 | Mejorar la cobertura de autores desde Editar | Oliver | El 22 % de los libros sigue sin dato; no se completa por el nombre. Apátrida (`Q223050`) no tiene región a propósito |
 | Fase 8: panel «Melquíades» y análisis de 20 respuestas reales | Agente y Oliver | Tres fuentes sin mezclar: construcción, operación y calidad |
-| Fase 9: segunda implementación de `ProveedorLlm` (Azure) y simulacro de cambio de versión | Agente y Oliver | Oliver abre la cuenta de Azure |
+| ~~Fase 9: segunda implementación de `ProveedorLlm` (Azure) y simulacro de cambio de versión~~ | Hecha (12/12/2026) | Cuatro modelos de Azure y otra versión de Gemini; Gemini sigue siendo la mejor opción |
 | Fase 10: README final con cifras, versión en inglés, guía para la librería, reporte de esfuerzo | Agente y Oliver | Video y página de caso son de Oliver |
 | Capturar en el registro de esfuerzo las ventanas sin capturar (`/ai-effort-tracking capture`) | Agente | Antes del reporte final |
 | Publicaciones sobre la salida a producción | Oliver | Borradores y traducción al inglés en `docs/publicaciones-asistente-produccion*.md`; un nuevo capítulo posible: los datos de los autores |
@@ -301,7 +301,7 @@ Partida en dos PRs (decidido el 24/11/2026): **7a** backend (`ASISTENTE_ACCESO` 
 | 6 | Activar la facturación prepagada con tope en el proyecto de AI Studio y crear la clave de producción (a más tardar el 24/11) |
 | 7 | Revisar el aviso de la Ley 1581 y decidir cuándo abrir el chat al público |
 | 8 | Revisar las 20 respuestas reales |
-| 9 | Abrir la cuenta de Azure |
+| 9 | ~~Abrir la cuenta de Azure~~ Hecho (11/12/2026: cuenta de pago por uso con alerta de US$ 20 al mes). Mantener la alerta y revisar el gasto |
 | 10 | Grabar el video y publicar la página de caso |
 | Transversal | Ruta de estudio ([`bitacora/estudio.md`](bitacora/estudio.md)) |
 

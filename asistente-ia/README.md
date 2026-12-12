@@ -1,6 +1,6 @@
 # Asistente de Babel — recomendador de libros con IA
 
-> **Estado (11/12/2026):** **Melquíades está en producción y abierto al público desde el 02/12/2026** (aviso de la Ley 1581 aprobado por Le Tiende). Corre con el prompt **v9** desde el 07/12, que distingue el libro de un género del libro *sobre* el género. Fases 0 a 8 y la compuerta de evaluación (4c) están hechas, incluido el panel de administración y la revisión manual de respuestas reales; faltan la comparación con Azure (Fase 9) y el empaque (Fase 10). El avance detallado vive en [`PLAN.md`](PLAN.md) y en la [bitácora](bitacora/README.md).
+> **Estado (11/12/2026):** **Melquíades está en producción y abierto al público desde el 02/12/2026** (aviso de la Ley 1581 aprobado por Le Tiende). Corre con el prompt **v9** desde el 07/12, que distingue el libro de un género del libro *sobre* el género. Fases 0 a 8 y la compuerta de evaluación (4c) están hechas, incluido el panel de administración y la revisión manual de respuestas reales; la comparación con Azure y el simulacro de cambio de modelo (Fase 9) quedaron hechos el 12/12/2026 (cuatro modelos de Azure y otra versión de Gemini; Gemini sigue siendo la mejor opción); falta el empaque (Fase 10). El avance detallado vive en [`PLAN.md`](PLAN.md) y en la [bitácora](bitacora/README.md).
 
 Asistente conversacional para el catálogo público de **Babel**, la aplicación de inventario de la librería del centro cultural **Le Tiende** (Bogotá). Un visitante escribe lo que busca en lenguaje natural:
 
@@ -25,12 +25,12 @@ Más que la función en sí, el objetivo de este subproyecto es **demostrar con 
 | 6 | Operación segura: registro enmascarado, topes de gasto y de tasa, reintentos, validador de fidelidad, revisión OWASP | Hecha (21 a 24/11) |
 | 7 | Chat en el catálogo (acceso `personal` o `publico`, valoración, aviso) | Hecha. **Producción en `publico` desde el 02/12/2026** |
 | 8 | Panel «Melquíades» (`/admin/melquiades`), interruptor, cola de revisión manual y análisis de respuestas reales; prompt **v9** | **Hecha (02 a 07/12); v9 activa desde el 07/12** |
-| 9 | Cambio de modelo y comparación con Azure | Pendiente |
+| 9 | Cambio de modelo y comparación con Azure | **Hecha (12/12/2026)**: `ProveedorAzure`, suite contra cuatro modelos y simulacro de versión de Gemini ([bitácora 11](bitacora/11-comparacion-azure.md), [procedimiento](fichas/procedimiento-cambio-modelo.md)); queda el costo por conversación |
 | 10 | Empaque: README final con cifras, versión en inglés, guía para la librería | Pendiente |
 
 **Cifras vigentes** (suite de 67 casos, 3 repeticiones, modelo `gemini-3.5-flash-lite`): la compuerta de v9 aprueba el 95,9 % del conjunto contra el 91,1 % de la línea base v5 (v7, sin el filtro de edad, sacó 97,2 % sobre los 62 casos de entonces). Las restricciones de precio e idioma se cumplen, no se inventan libros, no se recomiendan agotados y no hay caída en inyecciones. **En producción:** de 46 respuestas revisadas una por una, 43 fueron bien, 3 mal y 0 inventadas; los tres errores eran de criterio o de texto, no libros falsos, y dos los ataca v9. Con 46 respuestas, casi todas del personal, no se puede afirmar una tasa de error. Detalle en [bitácora 09 §10](bitacora/09-datos-de-autores.md) y [bitácora 10](bitacora/10-revision-manual-y-v9.md).
 
-**Lo que falta, en orden de cercanía:** observar la primera semana pública con los pulgares reales y repetir el análisis cuando haya unas 100 respuestas con peso del público; fijar v9 como línea base de la compuerta (PR aparte); la comparación con Azure y el simulacro de cambio de modelo (Fase 9, necesita la cuenta de Azure de Oliver); el empaque (Fase 10); y, al final del backlog, el rango de edad desde las editoriales ([ficha](fichas/clasificacion-por-edad.md)). Opcional: que toda petición por país, género o región pase por `buscar_libros`.
+**Lo que falta, en orden de cercanía:** observar la primera semana pública con los pulgares reales y repetir el análisis cuando haya unas 100 respuestas con peso del público; fijar v9 como línea base de la compuerta (PR aparte); el empaque (Fase 10); el costo por conversación de los modelos de Azure y la comparación de embeddings de Azure (Fase 9, backlog); y, al final del backlog, el rango de edad desde las editoriales ([ficha](fichas/clasificacion-por-edad.md)). Opcional: que toda petición por país, género o región pase por `buscar_libros`.
 
 ---
 

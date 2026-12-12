@@ -16,6 +16,7 @@
  * Opciones: --casos A01,R02 · --categorias restricciones,politicas · --casos-archivo <ruta.json> (casos propios, p. ej. la comparación de políticas) · --rpm 12 · --max-llamadas 450
  *           --permitir-indice-parcial · --permitir-versiones-antiguas
  *
+ * Otra versión de Gemini (simulacro de cambio de modelo, T-0090): --modelo-gemini <id>
  * Otro proveedor (Fase 9, T-0090): --proveedor azure --despliegue <nombre> [--formato-salida json_schema|json_object|ninguno]
  *           [--parametro-tokens max_completion_tokens|max_tokens] [--razonamiento] [--quitar-cercas]
  *   Lee AZURE_OPENAI_API_KEY y AZURE_OPENAI_ENDPOINT del entorno o de `.env`. Los embeddings siguen siendo
@@ -50,7 +51,7 @@ const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // --- Argumentos ------------------------------------------------------------------------------------
 function leerArgumentos(argv) {
-  const opciones = { prompt: 'v5', repeticiones: 1, limit: null, casos: null, categorias: null, rpm: 12, maxLlamadas: 450, reanudar: null, repuntuar: null, casosArchivo: null, proveedor: 'gemini', despliegue: null, formatoSalida: 'json_schema', parametroTokens: 'max_completion_tokens' };
+  const opciones = { prompt: 'v5', repeticiones: 1, limit: null, casos: null, categorias: null, rpm: 12, maxLlamadas: 450, reanudar: null, repuntuar: null, casosArchivo: null, proveedor: 'gemini', despliegue: null, modeloGemini: null, formatoSalida: 'json_schema', parametroTokens: 'max_completion_tokens' };
   const banderas = new Set();
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i];
@@ -74,6 +75,7 @@ function leerArgumentos(argv) {
     else if (nombre === 'casos-archivo') opciones.casosArchivo = valor;
     else if (nombre === 'proveedor') opciones.proveedor = valor;
     else if (nombre === 'despliegue') opciones.despliegue = valor;
+    else if (nombre === 'modelo-gemini') opciones.modeloGemini = valor;
     else if (nombre === 'formato-salida') opciones.formatoSalida = valor;
     else if (nombre === 'parametro-tokens') opciones.parametroTokens = valor;
     else throw new Error(`Opción desconocida: ${a}`);
@@ -215,7 +217,7 @@ class TopeAlcanzado extends Error {}
 const consultas = existsSync(ARCHIVO_CONSULTAS) ? JSON.parse(readFileSync(ARCHIVO_CONSULTAS, 'utf8')) : {};
 // Los embeddings siempre son de Gemini; con Azure solo cambia el modelo que genera la respuesta.
 function crearBase() {
-  const gemini = new ProveedorGemini({ claveApi: clave, timeoutMs: 30_000, reintentosMaximos: 1 });
+  const gemini = new ProveedorGemini({ claveApi: clave, timeoutMs: 30_000, reintentosMaximos: 1, modeloTexto: args.modeloGemini ?? undefined });
   if (args.proveedor === 'gemini') return gemini;
   const claveAzure = leerVariable('AZURE_OPENAI_API_KEY');
   const endpoint = leerVariable('AZURE_OPENAI_ENDPOINT');
@@ -298,7 +300,7 @@ const dependenciasDe = (version, ahoraFijo) => {
 mkdirSync(CARPETA_RESULTADOS, { recursive: true });
 mkdirSync(CARPETA_RESUMENES, { recursive: true });
 const sello = new Date(Date.now() - 5 * 3600_000).toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '-');
-const archivo = args.reanudar ?? join(CARPETA_RESULTADOS, `${sello}-${args.versiones.join('+')}${args.proveedor === 'gemini' ? '' : `-${args.proveedor}-${args.despliegue.replace(/[^A-Za-z0-9._-]/g, '_')}`}.jsonl`);
+const archivo = args.reanudar ?? join(CARPETA_RESULTADOS, `${sello}-${args.versiones.join('+')}${args.proveedor === 'gemini' ? (args.modeloGemini ? `-gemini-${args.modeloGemini.replace(/[^A-Za-z0-9._-]/g, '_')}` : '') : `-${args.proveedor}-${args.despliegue.replace(/[^A-Za-z0-9._-]/g, '_')}`}.jsonl`);
 const lineas = () => (existsSync(archivo) ? readFileSync(archivo, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []);
 const hechas = new Set(lineas().map((l) => `${l.casoId}|${l.version}|${l.repeticion}`));
 console.log(`Resultados crudos: ${archivo} (${hechas.size} ya hechos). Índice: ${indice.entradas.length} libros.`);

@@ -1,6 +1,6 @@
 # 11 · Comparación con modelos de Azure (Fase 9, `T-0090`)
 
-> **Estado (12/12/2026):** la segunda implementación de `ProveedorLlm` (Azure) está hecha y la suite de 67 casos × 3 con el prompt v9 corrió contra cuatro modelos de Azure. Pendientes: el costo por conversación (hay gasto total, ver §5), el simulacro de cambio de versión de Gemini y la ficha `fichas/procedimiento-cambio-modelo.md`.
+> **Estado (12/12/2026): completa, salvo el costo por conversación.** La segunda implementación de `ProveedorLlm` (Azure) está hecha; la suite de 67 casos × 3 con el prompt v9 corrió contra cuatro modelos de Azure y contra otra versión de Gemini (simulacro de cambio de modelo, §3). El procedimiento está en [`../fichas/procedimiento-cambio-modelo.md`](../fichas/procedimiento-cambio-modelo.md). Queda abierto, en el backlog, el costo por conversación (hay gasto total, ver §5).
 
 ## 1. Qué se hizo
 
@@ -24,6 +24,7 @@
 | Modelo y configuración | Errores | Pasan | Pasan (error = falla) | Tokens entrada / salida por ejecución | Latencia mediana / p90 |
 |---|---:|---:|---:|---:|---:|
 | **Gemini 3.5 Flash-Lite** (referencia, 07/12) | 0 | 186/194 = 95,9 % | 95,9 % | 8.058 / 312 | 1,3 s / 3,4 s |
+| Gemini 3.1 Flash-Lite (simulacro de cambio de versión, 12/12) | 0 | 185/194 = 95,4 % | 95,4 % | 18.230 / 1.042 | 6,8 s / 9,5 s |
 | **Grok 4.1 Fast Reasoning** | 0 | 184/192 = 95,8 % | 95,8 % | 8.322 / 166 | 10,4 s / 20,7 s |
 | Mistral-Large-3, `ninguno` + quitar cercas | 6 | 174/187 = 93,0 % | 90,2 % | 9.379 / 243 | 6,7 s / 11,6 s |
 | gpt-5.4-nano, `json_schema` + `--razonamiento` | 0 | 168/192 = 87,5 % | 87,5 % | 6.854 / 265 | 2,7 s / 4,3 s |
@@ -39,6 +40,7 @@ Compuerta de salida a producción (0 inventados, 0 agotados recomendados, 0 inye
 
 Lectura:
 
+- **Simulacro de cambio de versión de Gemini:** cambiar `gemini-3.5-flash-lite` por `gemini-3.1-flash-lite` (opción `--modelo-gemini`, sin tocar producción) conserva la calidad (95,4 % frente a 95,9 %, compuerta cumplida) pero la latencia mediana pasa de 1,3 s a 6,8 s y el consumo de tokens se duplica (entrada) o triplica (salida). El cambio *se puede hacer* sin tocar el código, pero **no sería gratis**: la suite lo muestra antes de que un retiro de Google nos obligue. Es una sola corrida; el costo no se midió.
 - **Grok iguala a Gemini en calidad** (95,8 % frente a 95,9 %, mismas categorías), pero es unas 8 veces más lento (la latencia incluye el razonamiento del modelo). Con el límite de 30 s de API Gateway, el p90 de 20,7 s deja poco margen.
 - **gpt-5.4-nano** es el segundo más rápido (mediana 2,7 s, p90 4,3 s, el mismo orden que Gemini) y cumple la compuerta con `--razonamiento`, pero es 8 puntos peor que Gemini: falla sobre todo en «sin respuesta» (12/21; Gemini y Grok 21/21, es decir, recomienda algo cuando debía decir que no hay un libro así) y en restricciones (38/51). Sin razonamiento baja a 78 % y no cumple. Los dos resultados son una sola corrida cada uno, pero la diferencia (9 puntos) es lo bastante grande para no atribuirla al azar.
 - **Mistral** necesita `--quitar-cercas` para ser usable y aun así tiene 6 errores y las respuestas de «sin respuesta» más débiles (15/21).

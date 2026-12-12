@@ -102,3 +102,11 @@ node asistente-ia/scripts/ejecutar-evals.mjs --proveedor azure --despliegue <nom
 ```
 
 `--despliegue` es el **nombre que se eligió al implementar** el modelo en el portal, no el del modelo. Si el modelo no admite el formato `json_schema` o el parámetro `max_completion_tokens`, `verificar-azure.mjs` lo dice y se ajusta con `--formato-salida json_object|ninguno` y `--parametro-tokens max_tokens`; `--razonamiento` envía `reasoning_effort` a los modelos que lo admitan. El archivo de la corrida lleva el proveedor y el despliegue en el nombre, y el resumen indica `Modelo: azure/<despliegue>`. Código: `server/api/lib/azure-openai.ts`.
+
+## Otra versión de Gemini (simulacro de cambio de modelo)
+
+```bash
+node asistente-ia/scripts/ejecutar-evals.mjs --modelo-gemini <id-del-modelo> --prompt v9 --repeticiones 3 --rpm 30 --max-llamadas 900
+```
+
+Sin tocar producción ni el código: `--modelo-gemini` sustituye el modelo de texto (los embeddings no cambian) y el archivo de resultados lleva el modelo en el nombre. El procedimiento completo para decidir un cambio está en [`../fichas/procedimiento-cambio-modelo.md`](../fichas/procedimiento-cambio-modelo.md).
