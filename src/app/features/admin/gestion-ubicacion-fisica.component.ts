@@ -12,6 +12,15 @@ import { Ubicacion } from '../../core/models/ubicacion.model';
 
 type Pestaña = 'espacios' | 'muebles' | 'ubicaciones';
 
+/** Minúsculas y sin tildes, para que «cajon» encuentre «Cajón». */
+function normalizarParaBuscar(texto: string): string {
+  return texto
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase()
+    .trim();
+}
+
 /**
  * Ruta protegida `/admin/ubicaciones` (`RoleGuard('administrador')`,
  * `TODO.md` Tarea 2) — CRUD del modelo jerárquico de ubicación física
@@ -100,6 +109,85 @@ export class GestionUbicacionFisicaComponent implements OnInit {
   protected readonly mueblesDelEspacioSeleccionado = computed(() =>
     this.muebles().filter((mueble) => mueble.espacioId === this.espacioIdSeleccionadoUbicacion()),
   );
+
+  // ---------------------------------------------------------------------
+  // Filtros de las listas (solo en pantalla; no tocan el backend)
+  // ---------------------------------------------------------------------
+
+  /** Filtros de la pestaña Muebles: espacio (vacío = todos) y texto del nombre. */
+  protected readonly filtroMuebleEspacioId = signal('');
+  protected readonly filtroMuebleTexto = signal('');
+
+  /** Filtros de la pestaña Ubicaciones: espacio, mueble (ambos vacíos = todos) y texto del nombre. */
+  protected readonly filtroUbicacionEspacioId = signal('');
+  protected readonly filtroUbicacionMuebleId = signal('');
+  protected readonly filtroUbicacionTexto = signal('');
+
+  protected readonly mueblesFiltrados = computed(() => {
+    const espacioId = this.filtroMuebleEspacioId();
+    const texto = normalizarParaBuscar(this.filtroMuebleTexto());
+    return this.muebles().filter(
+      (mueble) =>
+        (espacioId === '' || mueble.espacioId === espacioId) && normalizarParaBuscar(mueble.nombre).includes(texto),
+    );
+  });
+
+  /** Opciones del filtro «Mueble» de Ubicaciones: los del espacio elegido, o todos si no hay espacio. */
+  protected readonly mueblesParaFiltroUbicacion = computed(() => {
+    const espacioId = this.filtroUbicacionEspacioId();
+    return espacioId === '' ? this.muebles() : this.muebles().filter((mueble) => mueble.espacioId === espacioId);
+  });
+
+  protected readonly ubicacionesFiltradas = computed(() => {
+    const espacioId = this.filtroUbicacionEspacioId();
+    const muebleId = this.filtroUbicacionMuebleId();
+    const texto = normalizarParaBuscar(this.filtroUbicacionTexto());
+    const muebles = this.muebles();
+    return this.ubicaciones().filter((ubicacion) => {
+      if (muebleId !== '' && ubicacion.muebleId !== muebleId) {
+        return false;
+      }
+      if (espacioId !== '') {
+        const mueble = muebles.find((candidato) => candidato.muebleId === ubicacion.muebleId);
+        if (mueble?.espacioId !== espacioId) {
+          return false;
+        }
+      }
+      return normalizarParaBuscar(ubicacion.nombre).includes(texto);
+    });
+  });
+
+  protected readonly hayFiltroMuebles = computed(
+    () => this.filtroMuebleEspacioId() !== '' || this.filtroMuebleTexto().trim() !== '',
+  );
+  protected readonly hayFiltroUbicaciones = computed(
+    () =>
+      this.filtroUbicacionEspacioId() !== '' ||
+      this.filtroUbicacionMuebleId() !== '' ||
+      this.filtroUbicacionTexto().trim() !== '',
+  );
+
+  /** Valor de un `<input>` o `<select>` que disparó el evento (evita `$any` en la plantilla). */
+  protected valorDe(evento: Event): string {
+    return (evento.target as HTMLInputElement | HTMLSelectElement).value;
+  }
+
+  protected limpiarFiltrosMuebles(): void {
+    this.filtroMuebleEspacioId.set('');
+    this.filtroMuebleTexto.set('');
+  }
+
+  protected limpiarFiltrosUbicaciones(): void {
+    this.filtroUbicacionEspacioId.set('');
+    this.filtroUbicacionMuebleId.set('');
+    this.filtroUbicacionTexto.set('');
+  }
+
+  /** Cambiar el espacio del filtro de Ubicaciones descarta el mueble elegido, que puede no pertenecerle. */
+  protected alCambiarFiltroEspacioUbicacion(espacioId: string): void {
+    this.filtroUbicacionEspacioId.set(espacioId);
+    this.filtroUbicacionMuebleId.set('');
+  }
 
   ngOnInit(): void {
     void this.ubicacionFisicaService.cargarEspacios();
