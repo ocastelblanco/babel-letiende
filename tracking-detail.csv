@@ -367,3 +367,4 @@ Specs definition,12/12/2026 19:52,12/12/2026 19:52,0:01:00,AI,Sonnet 5.5,"Plan d
 Backend,12/12/2026 21:05,12/12/2026 21:06,0:01:00,AI,Sonnet 5.5,"T-0100a: v9 fijada como linea base de la compuerta (67 casos, 95,9 %) y documentacion al dia",Claude Code,cli,low
 Backend,12/12/2026 21:40,12/12/2026 21:42,0:02:00,AI,Sonnet 5.5,"T-0100b: captura de 8 eventos del registro de esfuerzo del 27/11 al 07/12 con el adaptador y documentacion al dia",Claude Code,cli,low
 Specs definition,12/12/2026 22:21,12/12/2026 22:22,0:01:00,AI,Sonnet 5.5,"T-0100c: reporte final de esfuerzo, bitacora 12 con los tres costos y lo que no se puede afirmar",Claude Code,cli,medium
+Specs definition,12/12/2026 23:06,12/12/2026 23:07,0:01:00,AI,Sonnet 5.5,"T-0100d: README final del asistente con tabla de cifras enlazadas a su evidencia y README.en.md con auditoria de Unicode",Claude Code,cli,medium
