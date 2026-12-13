@@ -38,6 +38,7 @@ function configurarPrueba(
   const crearUbicacionMock = vi.fn().mockResolvedValue({ exito: true });
   const actualizarUbicacionMock = vi.fn().mockResolvedValue({ exito: true });
   const eliminarUbicacionMock = vi.fn().mockResolvedValue({ exito: true });
+  const crearLoteMock = vi.fn().mockResolvedValue({ creadas: 0 });
 
   TestBed.configureTestingModule({
     providers: [
@@ -64,6 +65,7 @@ function configurarPrueba(
           crearUbicacion: crearUbicacionMock,
           actualizarUbicacion: actualizarUbicacionMock,
           eliminarUbicacion: eliminarUbicacionMock,
+          crearUbicacionesEnLote: crearLoteMock,
         },
       },
     ],
@@ -88,6 +90,7 @@ function configurarPrueba(
     crearUbicacionMock,
     actualizarUbicacionMock,
     eliminarUbicacionMock,
+    crearLoteMock,
   };
 }
 
@@ -541,6 +544,107 @@ describe('GestionUbicacionFisicaComponent', () => {
 
       elegir(fixture, 'select[aria-label="Filtrar por espacio"]', 'e2');
       expect(fixture.nativeElement.textContent).toContain('Mostrando 1 de 3');
+    });
+  });
+
+  // ---------------------------------------------------------------------
+  // Estantes en lote
+  // ---------------------------------------------------------------------
+
+  describe('crear ubicaciones en lote', () => {
+    function abrirLote(fixture: ComponentFixture<GestionUbicacionFisicaComponent>) {
+      botonPorTexto(fixture, 'Ubicaciones').click();
+      fixture.detectChanges();
+      botonPorTexto(fixture, 'Crear en lote').click();
+      fixture.detectChanges();
+    }
+
+    function llenar(
+      fixture: ComponentFixture<GestionUbicacionFisicaComponent>,
+      valores: { espacioId?: string; muebleId?: string; prefijo?: string; desde?: number; hasta?: number },
+    ) {
+      const componente = instanciaDe(fixture);
+      if (valores.espacioId !== undefined) {
+        componente.formularioLote.controls.espacioId.setValue(valores.espacioId);
+        componente.alCambiarEspacioEnFormularioLote();
+      }
+      const { espacioId: _omitido, ...resto } = valores;
+      componente.formularioLote.patchValue(resto);
+      fixture.detectChanges();
+    }
+
+    it('muestra la vista previa y marca los nombres que ya existen en el mueble', () => {
+      const { fixture } = configurarPrueba();
+      abrirLote(fixture);
+
+      llenar(fixture, { espacioId: 'e1', muebleId: 'm1', prefijo: 'Estante', desde: 1, hasta: 3 });
+
+      const texto = fixture.nativeElement.textContent as string;
+      expect(texto).toContain('Se crearán 2 ubicaciones');
+      expect(texto).toContain('1 ya existen y se omitirán');
+      expect(texto).toContain('Estante 3');
+    });
+
+    it('avisa cuando «Hasta» es menor que «Desde» y bloquea el envío', () => {
+      const { fixture } = configurarPrueba();
+      abrirLote(fixture);
+
+      llenar(fixture, { espacioId: 'e1', muebleId: 'm1', desde: 5, hasta: 2 });
+
+      expect(fixture.nativeElement.textContent).toContain('«Hasta» debe ser mayor o igual que «Desde».');
+      expect(instanciaDe(fixture).nombresNuevosLote()).toEqual([]);
+    });
+
+    it('rechaza rangos de más de 50 ubicaciones', () => {
+      const { fixture } = configurarPrueba();
+      abrirLote(fixture);
+
+      llenar(fixture, { espacioId: 'e1', muebleId: 'm1', desde: 1, hasta: 51 });
+
+      expect(fixture.nativeElement.textContent).toContain('Máximo 50 ubicaciones por tanda.');
+      expect(instanciaDe(fixture).nombresNuevosLote()).toEqual([]);
+    });
+
+    it('crea solo los nombres nuevos y confirma con el conteo de omitidos', async () => {
+      const { fixture, crearLoteMock } = configurarPrueba();
+      crearLoteMock.mockResolvedValue({ creadas: 2 });
+      abrirLote(fixture);
+      llenar(fixture, { espacioId: 'e1', muebleId: 'm1', prefijo: 'Estante', desde: 1, hasta: 3 });
+
+      enviarFormulario(fixture);
+      await Promise.resolve();
+      await Promise.resolve();
+      fixture.detectChanges();
+
+      expect(crearLoteMock).toHaveBeenCalledWith('m1', ['Estante 2', 'Estante 3']);
+      expect(fixture.nativeElement.textContent).toContain('Se crearon 2 ubicaciones (1 ya existían y se omitieron).');
+    });
+
+    it('si el servicio falla a medias, informa cuántas se crearon y deja el formulario abierto', async () => {
+      const { fixture, crearLoteMock } = configurarPrueba();
+      crearLoteMock.mockResolvedValue({ creadas: 1, error: 'Falló.' });
+      abrirLote(fixture);
+      llenar(fixture, { espacioId: 'e1', muebleId: 'm1', prefijo: 'Nivel', desde: 1, hasta: 3 });
+
+      enviarFormulario(fixture);
+      await Promise.resolve();
+      await Promise.resolve();
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.textContent).toContain('Se crearon 1 de 3. Falló.');
+      expect(instanciaDe(fixture).formularioLoteVisible()).toBe(true);
+    });
+
+    it('no llama al servicio si todo el rango ya existe', async () => {
+      const { fixture, crearLoteMock } = configurarPrueba();
+      abrirLote(fixture);
+      llenar(fixture, { espacioId: 'e1', muebleId: 'm1', prefijo: 'Estante', desde: 1, hasta: 1 });
+
+      await instanciaDe(fixture).guardarLote();
+      fixture.detectChanges();
+
+      expect(crearLoteMock).not.toHaveBeenCalled();
+      expect(fixture.nativeElement.textContent).toContain('Todas las ubicaciones del rango ya existen en ese mueble.');
     });
   });
 });

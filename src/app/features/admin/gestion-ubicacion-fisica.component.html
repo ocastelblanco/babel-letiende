@@ -378,7 +378,128 @@
         >
           Crear ubicación
         </button>
+        <button
+          type="button"
+          (click)="abrirFormularioLote()"
+          [disabled]="formularioLoteVisible()"
+          class="ml-2 rounded-lg border border-primary/20 px-4 py-2 text-xs font-semibold tracking-wider text-primary uppercase transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          Crear en lote
+        </button>
       </div>
+
+      @if (formularioLoteVisible()) {
+        <form
+          [formGroup]="formularioLote"
+          (ngSubmit)="guardarLote()"
+          class="mb-6 flex flex-col gap-4 rounded-2xl bg-white p-6 shadow-[0_4px_16px_rgba(35,12,0,0.08)]"
+        >
+          <h2 class="text-sm font-semibold text-primary">Crear ubicaciones en lote</h2>
+
+          <div>
+            <label for="lote-espacio" class="mb-1 block text-sm font-semibold text-primary">Espacio</label>
+            <select
+              id="lote-espacio"
+              formControlName="espacioId"
+              (change)="alCambiarEspacioEnFormularioLote()"
+              class="w-full rounded-xl border border-primary/20 bg-white px-3 py-2 text-sm text-primary"
+            >
+              <option value="" disabled>Elige un espacio</option>
+              @for (espacio of espacios(); track espacio.espacioId) {
+                <option [value]="espacio.espacioId">{{ espacio.nombre }}</option>
+              }
+            </select>
+          </div>
+
+          <div>
+            <label for="lote-mueble" class="mb-1 block text-sm font-semibold text-primary">Mueble</label>
+            <select
+              id="lote-mueble"
+              formControlName="muebleId"
+              class="w-full rounded-xl border border-primary/20 bg-white px-3 py-2 text-sm text-primary"
+            >
+              <option value="" disabled>Elige un mueble</option>
+              @for (mueble of mueblesDelEspacioLote(); track mueble.muebleId) {
+                <option [value]="mueble.muebleId">{{ mueble.nombre }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label for="lote-prefijo" class="mb-1 block text-sm font-semibold text-primary">Prefijo</label>
+              <input
+                id="lote-prefijo"
+                type="text"
+                formControlName="prefijo"
+                class="w-full rounded-xl border border-primary/20 px-3 py-2 text-sm text-primary"
+              />
+            </div>
+            <div>
+              <label for="lote-desde" class="mb-1 block text-sm font-semibold text-primary">Desde</label>
+              <input
+                id="lote-desde"
+                type="number"
+                min="1"
+                formControlName="desde"
+                class="w-full rounded-xl border border-primary/20 px-3 py-2 text-sm text-primary"
+              />
+            </div>
+            <div>
+              <label for="lote-hasta" class="mb-1 block text-sm font-semibold text-primary">Hasta</label>
+              <input
+                id="lote-hasta"
+                type="number"
+                min="1"
+                formControlName="hasta"
+                class="w-full rounded-xl border border-primary/20 px-3 py-2 text-sm text-primary"
+              />
+            </div>
+          </div>
+
+          @if (rangoLoteInvertido()) {
+            <p class="text-xs text-danger">«Hasta» debe ser mayor o igual que «Desde».</p>
+          } @else if (rangoLoteExcedeMaximo()) {
+            <p class="text-xs text-danger">Máximo {{ maximoLote }} ubicaciones por tanda.</p>
+          } @else if (vistaPreviaLote().length > 0) {
+            <div class="rounded-xl border border-primary/10 p-3">
+              <p class="mb-2 text-xs font-semibold text-primary">
+                Se crearán {{ nombresNuevosLote().length }} ubicaciones
+                @if (vistaPreviaLote().length - nombresNuevosLote().length > 0) {
+                  ({{ vistaPreviaLote().length - nombresNuevosLote().length }} ya existen y se omitirán)
+                }
+              </p>
+              <ul class="flex flex-wrap gap-1">
+                @for (item of vistaPreviaLote(); track item.nombre) {
+                  <li
+                    class="rounded-lg px-2 py-0.5 text-xs"
+                    [class]="item.existe ? 'bg-primary/5 text-primary/40 line-through' : 'bg-tertiary/15 text-primary'"
+                  >
+                    {{ item.nombre }}
+                  </li>
+                }
+              </ul>
+            </div>
+          }
+
+          <div class="flex gap-2">
+            <button
+              type="submit"
+              class="flex h-12 flex-1 items-center justify-center rounded-2xl bg-primary px-4 text-sm font-semibold tracking-wider text-neutral uppercase transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+              [disabled]="guardandoLote() || nombresNuevosLote().length === 0"
+            >
+              {{ guardandoLote() ? 'Creando…' : 'Crear ' + nombresNuevosLote().length + ' ubicaciones' }}
+            </button>
+            <button
+              type="button"
+              (click)="cancelarLote()"
+              class="h-12 rounded-2xl border border-primary/20 px-4 text-sm font-semibold text-primary transition-opacity hover:opacity-90"
+            >
+              Cancelar
+            </button>
+          </div>
+        </form>
+      }
 
       @if (formularioUbicacionVisible()) {
         <form
