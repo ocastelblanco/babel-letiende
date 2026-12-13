@@ -1,6 +1,6 @@
 # Babel assistant: an AI book recommender
 
-> **Status (12/12/2026):** **Melquíades has been live in production and open to the public since 02/12/2026** (Le Tiende approved the Law 1581 privacy notice). It runs prompt **v9**, which tells apart a book *in* a genre from a book *about* the genre, on a Gemini model. Phases 0 to 9 are done: the build, evaluation with a gate, safe operation, the admin panel, manual review of real answers, and a comparison with four Azure models and another Gemini version, none of which beat Gemini. Phase 10 (packaging) is under way. Detailed progress lives in [`PLAN.md`](PLAN.md) and the [logbook](bitacora/README.md) (both in Spanish). Spanish version: [`README.md`](README.md).
+> **Status (12/12/2026):** **Melquíades has been live in production and open to the public since 02/12/2026** (Le Tiende approved the Law 1581 privacy notice). It runs prompt **v9**, which tells apart a book *in* a genre from a book *about* the genre, on a Gemini model. Phases 0 to 9 are done: the build, evaluation with a gate, safe operation, the admin panel, manual review of real answers, and a comparison with four Azure models and another Gemini version, none of which beat Gemini. Phase 10 (packaging) was finished on 12/12/2026: the subproject is complete and in maintenance. Detailed progress lives in [`PLAN.md`](PLAN.md) and the [logbook](bitacora/README.md) (both in Spanish). Spanish version: [`README.md`](README.md).
 
 A conversational assistant for the public catalog of **Babel**, the inventory app of the bookshop at the cultural center **Le Tiende** (Bogotá, Colombia). A visitor writes what they are looking for in plain language:
 
@@ -26,7 +26,7 @@ More than the feature itself, the goal of this subproject is to **show with meas
 | 7 | Chat in the catalog (`staff` or `public` access, rating, notice) | Done. **In production as `public` since 02/12/2026** |
 | 8 | "Melquíades" panel (`/admin/melquiades`), switch, manual review queue and analysis of real answers; prompt **v9** | **Done (02 to 07/12); v9 live since 07/12** |
 | 9 | Model switch and comparison with Azure | **Done (12/12/2026)**: `ProveedorAzure`, the suite against four models and a Gemini version drill ([logbook 11](bitacora/11-comparacion-azure.md), [procedure](fichas/procedimiento-cambio-modelo.md)); cost per conversation remains |
-| 10 | Packaging: final README with figures, English version, guide for the bookshop | Under way: five PRs (`T-0100a` to `T-0100e`, see [`PLAN.md`](PLAN.md)); the v9 baseline, the effort log, the final report and this README are done; the bookshop guide is missing |
+| 10 | Packaging: final README with figures, English version, guide for the bookshop | **Done (12/12/2026)**: v9 baseline, effort log, final report, this README and the [bookshop guide](fichas/guia-para-la-libreria.md) (`T-0100a` to `T-0100e`, see [`PLAN.md`](PLAN.md)) |
 
 ## Measured figures
 
@@ -46,7 +46,7 @@ Every figure links to the evidence behind it. What could not be measured is in t
 | Real spend outside the subscription | Gemini COP$25,200 since November (evaluation and operation together); Azure US$3.77 (four models) | [Logbook 12 §1](bitacora/12-empaque-y-cierre.md) |
 | **Cannot be claimed** | An error rate in production (46 answers, mostly from staff); Azure cost per conversation; the full build cost (the log is a floor) | [Logbook 12 §3](bitacora/12-empaque-y-cierre.md) |
 
-**What comes next:** the bookshop guide (`T-0100e`); watching the first public week and repeating the analysis once there are about 100 answers weighted toward the public; and, in the backlog, Azure cost per conversation and Azure embeddings, forcing any request by country, gender or region through `buscar_libros`, and an age range taken from publishers ([sheet](fichas/clasificacion-por-edad.md)).
+**What comes next:** watching the first public week and repeating the analysis once there are about 100 answers weighted toward the public; and, in the backlog, Azure cost per conversation and Azure embeddings, forcing any request by country, gender or region through `buscar_libros`, and an age range taken from publishers ([sheet](fichas/clasificacion-por-edad.md)).
 
 ---
 
@@ -104,6 +104,7 @@ asistente-ia/
     caso-de-uso.md           problem, users, data, indicators, risks, escalation (before building)
     riesgos-y-controles.md   OWASP Top 10 for LLMs applied to this assistant
     datos-de-autores.md      author data plan (T-0051)
+    guia-para-la-libreria.md  one page for the bookseller: what it does, how to switch it off, who to escalate to
     procedimiento-cambio-modelo.md  how to switch model or version with evidence
     clasificacion-por-edad.md  "age classification" field removed (02/12/2026): what was found and conditions to resume the age range
   bitacora/
