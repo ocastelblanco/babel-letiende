@@ -254,7 +254,7 @@ Partida en dos PRs (decidido el 24/11/2026): **7a** backend (`ASISTENTE_ACCESO` 
 
 Plan aprobado el 12/12/2026: **cinco PRs, uno a la vez**, cada uno fusionado y desplegado antes del siguiente. Tres costos que no se mezclan en el cierre: construcción (precio sombra de los tokens de Claude), evaluación (corridas de Gemini y gasto de Azure) y operación (Gemini en producción).
 
-- [ ] **`T-0100a` — Línea base v9** (~30 min). Fijar v9 como línea base de la compuerta con la corrida `20261207-1424-v9` (hoy sigue siendo v5), sin llamar a la API; el README final cita la línea base vigente.
+- [x] **`T-0100a` — Línea base v9** (hecha el 12/12/2026). Fijar v9 como línea base de la compuerta con la corrida `20261207-1424-v9` (era v5), sin llamar a la API; el README final cita la línea base vigente.
 - [ ] **`T-0100b` — Cerrar el registro de esfuerzo** (~1 a 1,5 h). Capturar con el adaptador las ventanas del 26/11 al 10/12 (sin eventos pese a existir el transcript), tomadas de `tracking-detail.csv` y de las fechas de los PRs del asistente; validar el registro. Lo que no se pueda medir queda en `null`, nunca estimado.
 - [ ] **`T-0100c` — Reporte final y bitácora 12** (~1 h). `report.mjs` del 16/11 al cierre, estratificado por nivel de captura; bitácora 12 «Empaque y cierre» con los tres costos y lo que no se puede afirmar. Necesita de Oliver el gasto real de AI Studio (Gemini) desde noviembre; el gasto de Azure es el total del portal (US$3,77 al 12/12, cuatro modelos).
 - [ ] **`T-0100d` — README final y `README.en.md`** (~1,5 a 2 h). `asistente-ia/README.md` como portada del caso, con tabla de cifras medidas enlazadas a su evidencia; versión en inglés con auditoría de Unicode. Revisión de tono de Oliver.
@@ -270,7 +270,7 @@ Plan aprobado el 12/12/2026: **cinco PRs, uno a la vez**, cada uno fusionado y d
 | Pendiente | Quién | Nota |
 |---|---|---|
 | Observar a Melquíades abierto al público y repetir el análisis con unas 100 respuestas | Oliver | La revisión del 07/12 cubrió 46 respuestas, casi todas del personal ([bitácora 10](bitacora/10-revision-manual-y-v9.md)) |
-| Fijar la versión vigente (v9) como línea base de la compuerta | Agente, PR aparte (`T-0100a`) | Hoy la línea base sigue siendo v5; v9 pasó la compuerta con 95,9 % (corrida `20261207-1424-v9`) |
+| ~~Fijar la versión vigente (v9) como línea base de la compuerta~~ | Hecha (12/12/2026, `T-0100a`) | `linea-base.json` es v9, corrida `20261207-1424`, 67 casos, 95,9 %. Antes la compuerta fallaba con «casos distintos» porque la suite creció |
 | Opcional: toda petición por país, género o región debe pasar por `buscar_libros` | Agente | Motivo: RA03 #1, una de tres repeticiones sin herramienta. Medir con la suite (67 casos × 3) antes de activar |
 | ~~Fase 9: segunda implementación de `ProveedorLlm` (Azure) y simulacro de cambio de versión~~ | Hecha (12/12/2026) | [Bitácora 11](bitacora/11-comparacion-azure.md). En el backlog: costo por conversación de Azure (corrida limpia leyendo Cost Management antes y después), embeddings de Azure y Azure AI Search con recall@k |
 | Fase 10: línea base v9, registro de esfuerzo, reporte final, README final (es/en) y guía para la librería | Agente y Oliver | Cinco PRs (`T-0100a` a `T-0100e`), ver la Fase 10. Video, página de caso y publicaciones son de Oliver |

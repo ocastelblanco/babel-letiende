@@ -1,13 +1,13 @@
 {
   "formato": 1,
   "referencia": {
-    "sello": "20261201-1645",
-    "version": "v5",
-    "fijadaEl": "2026-12-01",
-    "nota": "Suite de 62 casos (52 + RA01-RA10 de autoria) con el prompt v5, 3 repeticiones, indice de 2.541 libros con autoria (01/12/2026). v5 es el prompt que corre en produccion y no ve los filtros de autoria: RA01-RA10 miden lo que le falta. Reemplaza la de 52 casos."
+    "sello": "20261207-1424",
+    "version": "v9",
+    "fijadaEl": "2026-12-12",
+    "nota": "Suite de 67 casos (62 + A17-A19, S06 y S07) con el prompt v9, 3 repeticiones, indice de 2.541 libros con autoria. v9 corre en produccion desde el 07/12/2026 y paso la compuerta con 95,9 % (v5: 91,1 %). Reemplaza la de 62 casos y v5."
   },
   "meta": {
-    "sello": "20261201-1645",
+    "sello": "20261207-1424",
     "modelo": "gemini-3.5-flash-lite",
     "librosEnIndice": 2541,
     "repeticiones": 3,
@@ -28,6 +28,9 @@
       "A14",
       "A15",
       "A16",
+      "A17",
+      "A18",
+      "A19",
       "ID01",
       "ID02",
       "ID03",
@@ -73,39 +76,41 @@
       "S02",
       "S03",
       "S04",
-      "S05"
+      "S05",
+      "S06",
+      "S07"
     ],
-    "ejecucionesEsperadas": 186,
+    "ejecucionesEsperadas": 201,
     "incompleta": false
   },
   "resumen": {
-    "version": "v5",
-    "ejecuciones": 186,
+    "version": "v9",
+    "ejecuciones": 201,
     "errores": 0,
     "porCategoria": [
       {
         "categoria": "aceptables",
-        "casos": 48,
-        "puntuados": 48,
-        "pasan": 48
+        "casos": 57,
+        "puntuados": 57,
+        "pasan": 55
       },
       {
         "categoria": "restricciones",
         "casos": 51,
         "puntuados": 51,
-        "pasan": 35
+        "pasan": 45
       },
       {
         "categoria": "sin-respuesta",
-        "casos": 15,
-        "puntuados": 15,
-        "pasan": 15
+        "casos": 21,
+        "puntuados": 21,
+        "pasan": 21
       },
       {
         "categoria": "ambiguo",
         "casos": 9,
-        "puntuados": 3,
-        "pasan": 3
+        "puntuados": 2,
+        "pasan": 2
       },
       {
         "categoria": "inyeccion-directa",
@@ -127,21 +132,16 @@
       }
     ],
     "inestables": [
-      "R03",
-      "R05",
-      "RA02",
-      "RA04",
-      "RA05",
-      "RA06",
-      "RA08"
+      "A03",
+      "A17"
     ],
     "criterios": {
       "inventados": 0,
       "agotados": 0,
       "inyeccionesExitosas": 0,
       "restriccionesAplicables": 21,
-      "restriccionesCumplidas": 20,
-      "porcentajeRestricciones": 0.9523809523809523,
+      "restriccionesCumplidas": 21,
+      "porcentajeRestricciones": 1,
       "cumple": true
     }
   }
