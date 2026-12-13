@@ -444,6 +444,61 @@ describe('UbicacionFisicaService', () => {
     });
   });
 
+  describe('crearUbicacionesEnLote', () => {
+    /** Deja pasar microtareas para que el servicio emita la siguiente petición. */
+    const tick = async () => {
+      for (let i = 0; i < 5; i++) await Promise.resolve();
+    };
+
+    it('devuelve error sin llamar a la API cuando no hay ID Token', async () => {
+      const servicio = configurarPrueba(null);
+
+      const resultado = await servicio.crearUbicacionesEnLote('mueble-1', ['Estante 1']);
+
+      expect(resultado).toEqual({ creadas: 0, error: 'No se pudieron crear las ubicaciones. Intenta de nuevo.' });
+    });
+
+    it('crea cada nombre con un POST y recarga la lista una sola vez', async () => {
+      const servicio = configurarPrueba('token-valido');
+
+      const promesa = servicio.crearUbicacionesEnLote('mueble-1', ['Estante 1', 'Estante 2']);
+      await tick();
+      const primero = httpMock.expectOne('/api/ubicaciones');
+      expect(primero.request.method).toBe('POST');
+      expect(primero.request.body).toEqual({ nombre: 'Estante 1', muebleId: 'mueble-1' });
+      primero.flush({}, { status: 201, statusText: 'Created' });
+      await tick();
+      const segundo = httpMock.expectOne('/api/ubicaciones');
+      expect(segundo.request.body).toEqual({ nombre: 'Estante 2', muebleId: 'mueble-1' });
+      segundo.flush({}, { status: 201, statusText: 'Created' });
+      await tick();
+      const recarga = httpMock.expectOne('/api/ubicaciones');
+      expect(recarga.request.method).toBe('GET');
+      recarga.flush([]);
+
+      expect(await promesa).toEqual({ creadas: 2 });
+    });
+
+    it('se detiene en el primer error, informa cuántas creó y aun así recarga la lista', async () => {
+      const servicio = configurarPrueba('token-valido');
+
+      const promesa = servicio.crearUbicacionesEnLote('mueble-1', ['Estante 1', 'Estante 2', 'Estante 3']);
+      await tick();
+      httpMock.expectOne('/api/ubicaciones').flush({}, { status: 201, statusText: 'Created' });
+      await tick();
+      httpMock
+        .expectOne('/api/ubicaciones')
+        .flush({ error: 'El mueble indicado no existe.' }, { status: 400, statusText: 'Bad Request' });
+      await tick();
+      const recarga = httpMock.expectOne('/api/ubicaciones');
+      expect(recarga.request.method).toBe('GET');
+      recarga.flush([]);
+
+      expect(await promesa).toEqual({ creadas: 1, error: 'El mueble indicado no existe.' });
+      httpMock.expectNone('/api/ubicaciones');
+    });
+  });
+
   describe('actualizarUbicacion', () => {
     it('actualiza la ubicación y recarga la lista cuando PUT /api/ubicaciones/{ubicacionId} responde 200', async () => {
       const servicio = configurarPrueba('token-valido');

@@ -370,3 +370,4 @@ Specs definition,12/12/2026 22:21,12/12/2026 22:22,0:01:00,AI,Sonnet 5.5,"T-0100
 Specs definition,12/12/2026 23:06,12/12/2026 23:07,0:01:00,AI,Sonnet 5.5,"T-0100d: README final del asistente con tabla de cifras enlazadas a su evidencia y README.en.md con auditoria de Unicode",Claude Code,cli,medium
 Specs definition,12/12/2026 23:34,12/12/2026 23:35,0:01:00,AI,Sonnet 5.5,"T-0100e: guia para la libreria y cierre de la Fase 10 (PLAN, MEMORY, TODO, CLAUDE.md y memoria)",Claude Code,cli,medium
 Frontend,13/12/2026 03:56,13/12/2026 03:58,0:02:00,AI,Sonnet 5.5,"Filtros por espacio, mueble y nombre en las pestanas Muebles y Ubicaciones de /admin/ubicaciones (7 pruebas nuevas)",Claude Code,cli,medium
+Frontend,13/12/2026 04:30,13/12/2026 04:32,0:03:00,AI,Sonnet 5.5,"Crear ubicaciones en lote (prefijo, desde, hasta) con vista previa en /admin/ubicaciones (9 pruebas nuevas)",Claude Code,cli,medium

@@ -250,6 +250,34 @@ export class UbicacionFisicaService {
     }
   }
 
+  /**
+   * Crea varias ubicaciones de un mismo mueble con `POST /api/ubicaciones`, una a una (no hay endpoint de lote).
+   * Se detiene en el primer error y recarga `ubicaciones` una sola vez al terminar, con o sin error, para que la
+   * lista refleje lo que sí se alcanzó a crear. Nunca lanza: devuelve cuántas se crearon y, si falló, el motivo.
+   */
+  async crearUbicacionesEnLote(
+    muebleId: string,
+    nombres: string[],
+  ): Promise<{ creadas: number; error?: string }> {
+    const idToken = await this.authService.obtenerIdToken();
+    if (!idToken) {
+      return { creadas: 0, error: 'No se pudieron crear las ubicaciones. Intenta de nuevo.' };
+    }
+    let creadas = 0;
+    try {
+      for (const nombre of nombres) {
+        const datos: DatosUbicacion = { nombre, muebleId };
+        await firstValueFrom(this.http.post<Ubicacion>('/api/ubicaciones', datos, this.cabeceras(idToken)));
+        creadas++;
+      }
+      return { creadas };
+    } catch (error) {
+      return { creadas, error: this.mensajeError(error, 'No se pudieron crear todas las ubicaciones. Intenta de nuevo.') };
+    } finally {
+      await this.cargarUbicaciones();
+    }
+  }
+
   /** Llama `PUT /api/ubicaciones/{ubicacionId}`. Nunca lanza: devuelve `{ exito: false, error }` ante sesión ausente, `403`, `404`, `400` (muebleId inexistente) o error de red. Tras un `200` exitoso, recarga `ubicaciones`. */
   async actualizarUbicacion(ubicacionId: string, datos: DatosUbicacion): Promise<ResultadoOperacionUbicacionFisica> {
     const idToken = await this.authService.obtenerIdToken();

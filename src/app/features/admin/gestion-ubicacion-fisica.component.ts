@@ -189,6 +189,119 @@ export class GestionUbicacionFisicaComponent implements OnInit {
     this.filtroUbicacionMuebleId.set('');
   }
 
+  // ---------------------------------------------------------------------
+  // Estantes en lote («Estante 1 a N»)
+  // ---------------------------------------------------------------------
+
+  /** Tope por tanda: evita crear cientos de ubicaciones por un número mal escrito. */
+  protected readonly maximoLote = 50;
+
+  protected readonly formularioLoteVisible = signal(false);
+  protected readonly guardandoLote = signal(false);
+  protected readonly espacioIdLote = signal('');
+  protected readonly formularioLote = this.fb.nonNullable.group({
+    espacioId: ['', Validators.required],
+    muebleId: ['', Validators.required],
+    prefijo: ['Estante', Validators.required],
+    desde: [1, [Validators.required, Validators.min(1)]],
+    hasta: [10, [Validators.required, Validators.min(1)]],
+  });
+  /** Se actualiza con cada cambio del formulario para que la vista previa sea reactiva. */
+  private readonly valoresLote = signal(this.formularioLote.getRawValue());
+
+  protected readonly mueblesDelEspacioLote = computed(() =>
+    this.muebles().filter((mueble) => mueble.espacioId === this.espacioIdLote()),
+  );
+
+  /** Nombres «prefijo N» del rango, cada uno marcado si ya existe en ese mueble (se omitirá). */
+  protected readonly vistaPreviaLote = computed(() => {
+    const { muebleId, prefijo, desde, hasta } = this.valoresLote();
+    const nombrePrefijo = prefijo.trim();
+    if (!muebleId || !nombrePrefijo || !Number.isInteger(desde) || !Number.isInteger(hasta) || desde < 1 || hasta < desde) {
+      return [];
+    }
+    const existentes = new Set(
+      this.ubicaciones()
+        .filter((ubicacion) => ubicacion.muebleId === muebleId)
+        .map((ubicacion) => normalizarParaBuscar(ubicacion.nombre)),
+    );
+    const cantidad = Math.min(hasta - desde + 1, this.maximoLote + 1);
+    return Array.from({ length: cantidad }, (_, i) => {
+      const nombre = `${nombrePrefijo} ${desde + i}`;
+      return { nombre, existe: existentes.has(normalizarParaBuscar(nombre)) };
+    });
+  });
+
+  protected readonly rangoLoteExcedeMaximo = computed(() => {
+    const { desde, hasta } = this.valoresLote();
+    return Number.isInteger(desde) && Number.isInteger(hasta) && hasta - desde + 1 > this.maximoLote;
+  });
+  protected readonly rangoLoteInvertido = computed(() => {
+    const { desde, hasta } = this.valoresLote();
+    return Number.isInteger(desde) && Number.isInteger(hasta) && hasta < desde;
+  });
+  protected readonly nombresNuevosLote = computed(() =>
+    this.rangoLoteExcedeMaximo()
+      ? []
+      : this.vistaPreviaLote()
+          .filter((item) => !item.existe)
+          .map((item) => item.nombre),
+  );
+
+  constructor() {
+    this.formularioLote.valueChanges.subscribe(() => this.valoresLote.set(this.formularioLote.getRawValue()));
+  }
+
+  protected abrirFormularioLote(): void {
+    this.mensajeExito.set(null);
+    this.mensajeError.set(null);
+    this.espacioIdLote.set('');
+    this.formularioLote.reset({ espacioId: '', muebleId: '', prefijo: 'Estante', desde: 1, hasta: 10 });
+    this.formularioLoteVisible.set(true);
+  }
+
+  protected cancelarLote(): void {
+    this.formularioLoteVisible.set(false);
+  }
+
+  protected alCambiarEspacioEnFormularioLote(): void {
+    this.espacioIdLote.set(this.formularioLote.controls.espacioId.value);
+    this.formularioLote.controls.muebleId.setValue('');
+  }
+
+  protected async guardarLote(): Promise<void> {
+    this.mensajeExito.set(null);
+    this.mensajeError.set(null);
+
+    if (this.formularioLote.invalid || this.rangoLoteExcedeMaximo() || this.rangoLoteInvertido()) {
+      this.formularioLote.markAllAsTouched();
+      return;
+    }
+    const nombres = this.nombresNuevosLote();
+    if (nombres.length === 0) {
+      this.mensajeError.set('Todas las ubicaciones del rango ya existen en ese mueble.');
+      return;
+    }
+
+    this.guardandoLote.set(true);
+    try {
+      const omitidas = this.vistaPreviaLote().length - nombres.length;
+      const resultado = await this.ubicacionFisicaService.crearUbicacionesEnLote(
+        this.formularioLote.controls.muebleId.value,
+        nombres,
+      );
+      if (resultado.error) {
+        this.mensajeError.set(`Se crearon ${resultado.creadas} de ${nombres.length}. ${resultado.error}`);
+      } else {
+        const sufijo = omitidas > 0 ? ` (${omitidas} ya existían y se omitieron)` : '';
+        this.mensajeExito.set(`Se crearon ${resultado.creadas} ubicaciones${sufijo}.`);
+        this.formularioLoteVisible.set(false);
+      }
+    } finally {
+      this.guardandoLote.set(false);
+    }
+  }
+
   ngOnInit(): void {
     void this.ubicacionFisicaService.cargarEspacios();
     void this.ubicacionFisicaService.cargarMuebles();
