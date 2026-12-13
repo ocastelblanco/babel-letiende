@@ -1,6 +1,6 @@
 # Asistente de Babel — recomendador de libros con IA
 
-> **Estado (12/12/2026):** **Melquíades está en producción y abierto al público desde el 02/12/2026** (aviso de la Ley 1581 aprobado por Le Tiende) con el prompt **v9**, que distingue el libro de un género del libro *sobre* el género, y con Gemini como modelo. Las fases 0 a 9 están hechas: construcción, evaluación con compuerta, operación segura, panel de administración, revisión manual de respuestas reales, y la comparación con cuatro modelos de Azure y otra versión de Gemini, que no superó a Gemini. La fase 10 (empaque) está en curso. El avance detallado vive en [`PLAN.md`](PLAN.md) y en la [bitácora](bitacora/README.md). Versión en inglés: [`README.en.md`](README.en.md).
+> **Estado (12/12/2026):** **Melquíades está en producción y abierto al público desde el 02/12/2026** (aviso de la Ley 1581 aprobado por Le Tiende) con el prompt **v9**, que distingue el libro de un género del libro *sobre* el género, y con Gemini como modelo. Las fases 0 a 9 están hechas: construcción, evaluación con compuerta, operación segura, panel de administración, revisión manual de respuestas reales, y la comparación con cuatro modelos de Azure y otra versión de Gemini, que no superó a Gemini. La fase 10 (empaque) quedó hecha el 12/12/2026: el subproyecto está completo y en mantenimiento. El avance detallado vive en [`PLAN.md`](PLAN.md) y en la [bitácora](bitacora/README.md). Versión en inglés: [`README.en.md`](README.en.md).
 
 Asistente conversacional para el catálogo público de **Babel**, la aplicación de inventario de la librería del centro cultural **Le Tiende** (Bogotá). Un visitante escribe lo que busca en lenguaje natural:
 
@@ -26,7 +26,7 @@ Más que la función en sí, el objetivo de este subproyecto es **demostrar con 
 | 7 | Chat en el catálogo (acceso `personal` o `publico`, valoración, aviso) | Hecha. **Producción en `publico` desde el 02/12/2026** |
 | 8 | Panel «Melquíades» (`/admin/melquiades`), interruptor, cola de revisión manual y análisis de respuestas reales; prompt **v9** | **Hecha (02 a 07/12); v9 activa desde el 07/12** |
 | 9 | Cambio de modelo y comparación con Azure | **Hecha (12/12/2026)**: `ProveedorAzure`, suite contra cuatro modelos y simulacro de versión de Gemini ([bitácora 11](bitacora/11-comparacion-azure.md), [procedimiento](fichas/procedimiento-cambio-modelo.md)); queda el costo por conversación |
-| 10 | Empaque: README final con cifras, versión en inglés, guía para la librería | En curso: cinco PRs (`T-0100a` a `T-0100e`, ver [`PLAN.md`](PLAN.md)); hechas la línea base v9, el registro de esfuerzo, el reporte final y este README; falta la guía para la librería |
+| 10 | Empaque: README final con cifras, versión en inglés, guía para la librería | **Hecha (12/12/2026)**: línea base v9, registro de esfuerzo, reporte final, este README y la [guía para la librería](fichas/guia-para-la-libreria.md) (`T-0100a` a `T-0100e`, ver [`PLAN.md`](PLAN.md)) |
 
 ## Cifras medidas
 
@@ -46,7 +46,7 @@ Cada cifra enlaza a la evidencia que la respalda. Lo que no se pudo medir está 
 | Gasto real fuera de la suscripción | Gemini COP$25.200 desde noviembre (evaluación y operación juntas); Azure US$3,77 (cuatro modelos) | [Bitácora 12 §1](bitacora/12-empaque-y-cierre.md) |
 | **No se puede afirmar** | Una tasa de error en producción (46 respuestas, casi todas del personal); el costo por conversación de Azure; el costo de construcción completo (el registro es un piso) | [Bitácora 12 §3](bitacora/12-empaque-y-cierre.md) |
 
-**Lo que sigue:** la guía para la librería (`T-0100e`); observar la primera semana pública y repetir el análisis cuando haya unas 100 respuestas con peso del público; y, en el backlog, el costo por conversación y los embeddings de Azure, que toda petición por país, género o región pase por `buscar_libros`, y el rango de edad desde las editoriales ([ficha](fichas/clasificacion-por-edad.md)).
+**Lo que sigue:** observar la primera semana pública y repetir el análisis cuando haya unas 100 respuestas con peso del público; y, en el backlog, el costo por conversación y los embeddings de Azure, que toda petición por país, género o región pase por `buscar_libros`, y el rango de edad desde las editoriales ([ficha](fichas/clasificacion-por-edad.md)).
 
 ---
 
@@ -104,6 +104,7 @@ asistente-ia/
     caso-de-uso.md           problema, usuarios, datos, indicadores, riesgos, escalamiento (antes de construir)
     riesgos-y-controles.md   OWASP Top 10 para LLM aplicado a este asistente
     datos-de-autores.md      plan de los datos de autores (T-0051)
+    guia-para-la-libreria.md  una página para el librero: qué hace, cómo apagarlo, a quién escalar
     procedimiento-cambio-modelo.md  cómo cambiar de modelo o de versión con evidencia
     clasificacion-por-edad.md  campo «Clasificación por edad» eliminado (02/12/2026): qué se averiguó y condiciones para retomar el rango de edad
   bitacora/
