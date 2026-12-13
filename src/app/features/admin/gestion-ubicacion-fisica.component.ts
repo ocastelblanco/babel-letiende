@@ -190,6 +190,57 @@ export class GestionUbicacionFisicaComponent implements OnInit {
   }
 
   // ---------------------------------------------------------------------
+  // Mover un mueble a otro espacio
+  // ---------------------------------------------------------------------
+
+  /** Mueble cuyo panel «Mover» está abierto (uno a la vez) y espacio de destino elegido. */
+  protected readonly muebleMoviendoId = signal<string | null>(null);
+  protected readonly espacioDestinoMover = signal('');
+  protected readonly moviendoMueble = signal(false);
+
+  protected abrirMover(mueble: Mueble): void {
+    this.mensajeExito.set(null);
+    this.mensajeError.set(null);
+    this.espacioDestinoMover.set('');
+    this.muebleMoviendoId.set(mueble.muebleId);
+  }
+
+  protected cancelarMover(): void {
+    this.muebleMoviendoId.set(null);
+    this.espacioDestinoMover.set('');
+  }
+
+  /** Espacios a los que se puede mover un mueble: todos menos el actual. */
+  protected espaciosDestino(mueble: Mueble): Espacio[] {
+    return this.espacios().filter((espacio) => espacio.espacioId !== mueble.espacioId);
+  }
+
+  protected async confirmarMover(mueble: Mueble): Promise<void> {
+    const destino = this.espacioDestinoMover();
+    if (destino === '' || destino === mueble.espacioId) {
+      return;
+    }
+    this.mensajeExito.set(null);
+    this.mensajeError.set(null);
+
+    this.moviendoMueble.set(true);
+    try {
+      const resultado = await this.ubicacionFisicaService.actualizarMueble(mueble.muebleId, {
+        nombre: mueble.nombre,
+        espacioId: destino,
+      });
+      if (resultado.exito) {
+        this.mensajeExito.set(`«${mueble.nombre}» ahora está en «${this.nombreEspacio(destino)}».`);
+        this.cancelarMover();
+      } else {
+        this.mensajeError.set(resultado.error);
+      }
+    } finally {
+      this.moviendoMueble.set(false);
+    }
+  }
+
+  // ---------------------------------------------------------------------
   // Estantes en lote («Estante 1 a N»)
   // ---------------------------------------------------------------------
 

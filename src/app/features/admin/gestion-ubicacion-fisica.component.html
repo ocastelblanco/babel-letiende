@@ -192,6 +192,13 @@
                 <div class="flex shrink-0 gap-2">
                   <button
                     type="button"
+                    (click)="abrirMover(mueble)"
+                    class="rounded-lg border border-primary/20 px-3 py-1 text-xs font-semibold text-primary transition-opacity hover:opacity-90"
+                  >
+                    Mover
+                  </button>
+                  <button
+                    type="button"
                     (click)="editarMueble(mueble)"
                     class="rounded-lg border border-primary/20 px-3 py-1 text-xs font-semibold text-primary transition-opacity hover:opacity-90"
                   >
@@ -207,6 +214,39 @@
                   </button>
                 </div>
               </li>
+              @if (muebleMoviendoId() === mueble.muebleId) {
+                <li class="-mt-1 flex flex-wrap items-center gap-2 rounded-xl bg-neutral/40 px-3 py-2">
+                  <label [for]="'mover-' + mueble.muebleId" class="text-xs font-semibold text-primary">
+                    Mover a
+                  </label>
+                  <select
+                    [id]="'mover-' + mueble.muebleId"
+                    [value]="espacioDestinoMover()"
+                    (change)="espacioDestinoMover.set(valorDe($event))"
+                    class="min-w-0 flex-1 rounded-xl border border-primary/20 bg-white px-3 py-1 text-sm text-primary"
+                  >
+                    <option value="" disabled>Elige el espacio de destino</option>
+                    @for (espacio of espaciosDestino(mueble); track espacio.espacioId) {
+                      <option [value]="espacio.espacioId">{{ espacio.nombre }}</option>
+                    }
+                  </select>
+                  <button
+                    type="button"
+                    (click)="confirmarMover(mueble)"
+                    [disabled]="moviendoMueble() || espacioDestinoMover() === ''"
+                    class="rounded-lg bg-primary px-3 py-1 text-xs font-semibold text-neutral transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {{ moviendoMueble() ? 'Moviendo…' : 'Confirmar' }}
+                  </button>
+                  <button
+                    type="button"
+                    (click)="cancelarMover()"
+                    class="rounded-lg border border-primary/20 px-3 py-1 text-xs font-semibold text-primary transition-opacity hover:opacity-90"
+                  >
+                    Cancelar
+                  </button>
+                </li>
+              }
             }
           </ul>
         }

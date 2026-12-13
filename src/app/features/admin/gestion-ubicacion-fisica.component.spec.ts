@@ -647,4 +647,89 @@ describe('GestionUbicacionFisicaComponent', () => {
       expect(fixture.nativeElement.textContent).toContain('Todas las ubicaciones del rango ya existen en ese mueble.');
     });
   });
+
+  // ---------------------------------------------------------------------
+  // Mover mueble de espacio
+  // ---------------------------------------------------------------------
+
+  describe('mover un mueble a otro espacio', () => {
+    const datos = { espacios: [espacioPrincipal, espacioTerraza], muebles: [muebleBiblioteca, muebleMesa] };
+
+    function abrirPanelMover(fixture: ComponentFixture<GestionUbicacionFisicaComponent>) {
+      botonPorTexto(fixture, 'Muebles').click();
+      fixture.detectChanges();
+      botonPorTexto(fixture, 'Mover').click();
+      fixture.detectChanges();
+    }
+
+    it('el panel ofrece todos los espacios menos el actual del mueble', () => {
+      const { fixture } = configurarPrueba(datos);
+
+      abrirPanelMover(fixture);
+
+      // El primer «Mover» es el de «Biblioteca 1», que está en el espacio principal.
+      const opciones = Array.from(fixture.nativeElement.querySelectorAll('#mover-m1 option')).map((o) =>
+        (o as HTMLOptionElement).textContent?.trim(),
+      );
+      expect(opciones).toEqual(['Elige el espacio de destino', 'Exhibidor terraza']);
+    });
+
+    it('«Confirmar» queda deshabilitado hasta elegir un destino', () => {
+      const { fixture } = configurarPrueba(datos);
+
+      abrirPanelMover(fixture);
+
+      expect(botonPorTexto(fixture, 'Confirmar').disabled).toBe(true);
+    });
+
+    it('mueve el mueble conservando su nombre y confirma en pantalla', async () => {
+      const { fixture, actualizarMuebleMock } = configurarPrueba(datos);
+      abrirPanelMover(fixture);
+
+      const select = fixture.nativeElement.querySelector('#mover-m1') as HTMLSelectElement;
+      select.value = 'e2';
+      select.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+      botonPorTexto(fixture, 'Confirmar').click();
+      await Promise.resolve();
+      await Promise.resolve();
+      fixture.detectChanges();
+
+      expect(actualizarMuebleMock).toHaveBeenCalledWith('m1', { nombre: 'Biblioteca 1', espacioId: 'e2' });
+      expect(fixture.nativeElement.textContent).toContain('«Biblioteca 1» ahora está en «Exhibidor terraza».');
+      expect(fixture.nativeElement.querySelector('#mover-m1')).toBeNull();
+    });
+
+    it('si el servidor rechaza el cambio, muestra el error y deja el panel abierto', async () => {
+      const { fixture, actualizarMuebleMock } = configurarPrueba(datos);
+      actualizarMuebleMock.mockResolvedValue({ exito: false, error: 'El espacio indicado no existe.' });
+      abrirPanelMover(fixture);
+
+      const select = fixture.nativeElement.querySelector('#mover-m1') as HTMLSelectElement;
+      select.value = 'e2';
+      select.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+      botonPorTexto(fixture, 'Confirmar').click();
+      await Promise.resolve();
+      await Promise.resolve();
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.textContent).toContain('El espacio indicado no existe.');
+      expect(fixture.nativeElement.querySelector('#mover-m1')).not.toBeNull();
+    });
+
+    it('«Cancelar» cierra el panel sin llamar al servicio', () => {
+      const { fixture, actualizarMuebleMock } = configurarPrueba(datos);
+      abrirPanelMover(fixture);
+
+      const cancelar = Array.from(fixture.nativeElement.querySelectorAll('li button')).find(
+        (b) => (b as HTMLElement).textContent?.trim() === 'Cancelar',
+      ) as HTMLButtonElement;
+      cancelar.click();
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelector('#mover-m1')).toBeNull();
+      expect(actualizarMuebleMock).not.toHaveBeenCalled();
+    });
+  });
 });
