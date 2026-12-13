@@ -1,6 +1,6 @@
 # Asistente de Babel — recomendador de libros con IA
 
-> **Estado (11/12/2026):** **Melquíades está en producción y abierto al público desde el 02/12/2026** (aviso de la Ley 1581 aprobado por Le Tiende). Corre con el prompt **v9** desde el 07/12, que distingue el libro de un género del libro *sobre* el género. Fases 0 a 8 y la compuerta de evaluación (4c) están hechas, incluido el panel de administración y la revisión manual de respuestas reales; la comparación con Azure y el simulacro de cambio de modelo (Fase 9) quedaron hechos el 12/12/2026 (cuatro modelos de Azure y otra versión de Gemini; Gemini sigue siendo la mejor opción); falta el empaque (Fase 10). El avance detallado vive en [`PLAN.md`](PLAN.md) y en la [bitácora](bitacora/README.md).
+> **Estado (12/12/2026):** **Melquíades está en producción y abierto al público desde el 02/12/2026** (aviso de la Ley 1581 aprobado por Le Tiende) con el prompt **v9**, que distingue el libro de un género del libro *sobre* el género, y con Gemini como modelo. Las fases 0 a 9 están hechas: construcción, evaluación con compuerta, operación segura, panel de administración, revisión manual de respuestas reales, y la comparación con cuatro modelos de Azure y otra versión de Gemini, que no superó a Gemini. La fase 10 (empaque) está en curso. El avance detallado vive en [`PLAN.md`](PLAN.md) y en la [bitácora](bitacora/README.md). Versión en inglés: [`README.en.md`](README.en.md).
 
 Asistente conversacional para el catálogo público de **Babel**, la aplicación de inventario de la librería del centro cultural **Le Tiende** (Bogotá). Un visitante escribe lo que busca en lenguaje natural:
 
@@ -26,11 +26,27 @@ Más que la función en sí, el objetivo de este subproyecto es **demostrar con 
 | 7 | Chat en el catálogo (acceso `personal` o `publico`, valoración, aviso) | Hecha. **Producción en `publico` desde el 02/12/2026** |
 | 8 | Panel «Melquíades» (`/admin/melquiades`), interruptor, cola de revisión manual y análisis de respuestas reales; prompt **v9** | **Hecha (02 a 07/12); v9 activa desde el 07/12** |
 | 9 | Cambio de modelo y comparación con Azure | **Hecha (12/12/2026)**: `ProveedorAzure`, suite contra cuatro modelos y simulacro de versión de Gemini ([bitácora 11](bitacora/11-comparacion-azure.md), [procedimiento](fichas/procedimiento-cambio-modelo.md)); queda el costo por conversación |
-| 10 | Empaque: README final con cifras, versión en inglés, guía para la librería | En curso: cinco PRs (`T-0100a` a `T-0100e`, ver [`PLAN.md`](PLAN.md)); `T-0100a` (línea base v9) `T-0100b` (registro de esfuerzo al día) y `T-0100c` (reporte final y bitácora 12) hechas |
+| 10 | Empaque: README final con cifras, versión en inglés, guía para la librería | En curso: cinco PRs (`T-0100a` a `T-0100e`, ver [`PLAN.md`](PLAN.md)); hechas la línea base v9, el registro de esfuerzo, el reporte final y este README; falta la guía para la librería |
 
-**Cifras vigentes** (suite de 67 casos, 3 repeticiones, modelo `gemini-3.5-flash-lite`): la compuerta de v9 aprueba el 95,9 % del conjunto contra el 91,1 % de la línea base v5 (v7, sin el filtro de edad, sacó 97,2 % sobre los 62 casos de entonces). Las restricciones de precio e idioma se cumplen, no se inventan libros, no se recomiendan agotados y no hay caída en inyecciones. **En producción:** de 46 respuestas revisadas una por una, 43 fueron bien, 3 mal y 0 inventadas; los tres errores eran de criterio o de texto, no libros falsos, y dos los ataca v9. Con 46 respuestas, casi todas del personal, no se puede afirmar una tasa de error. Detalle en [bitácora 09 §10](bitacora/09-datos-de-autores.md) y [bitácora 10](bitacora/10-revision-manual-y-v9.md).
+## Cifras medidas
 
-**Lo que falta, en orden de cercanía:** observar la primera semana pública con los pulgares reales y repetir el análisis cuando haya unas 100 respuestas con peso del público; fijar v9 como línea base de la compuerta (PR aparte); el empaque (Fase 10); el costo por conversación de los modelos de Azure y la comparación de embeddings de Azure (Fase 9, backlog); y, al final del backlog, el rango de edad desde las editoriales ([ficha](fichas/clasificacion-por-edad.md)). Opcional: que toda petición por país, género o región pase por `buscar_libros`.
+Cada cifra enlaza a la evidencia que la respalda. Lo que no se pudo medir está en la última fila de la tabla y en la [bitácora 12 §3](bitacora/12-empaque-y-cierre.md).
+
+| Qué | Cifra | Evidencia |
+|---|---|---|
+| Inventario con sinopsis útil | 2.541 libros, 86,6 % con sinopsis | [Bitácora 01](bitacora/01-datos-sinopsis.md) |
+| Suite de evaluación | 67 casos × 3 repeticiones = 201 ejecuciones por corrida | [`evals/`](evals/README.md), [bitácora 06](bitacora/06-evaluacion.md) |
+| Prompt vigente (v9), línea base de la compuerta | **95,9 %** de aprobación contra 91,1 % de v5; 0 libros inventados, 0 agotados recomendados, 0 inyecciones | [`evals/linea-base.json`](evals/linea-base.json), [bitácora 10](bitacora/10-revision-manual-y-v9.md) |
+| Revisión manual en producción | 46 respuestas revisadas una por una: 43 bien, 3 mal, 0 inventadas | [Bitácora 10](bitacora/10-revision-manual-y-v9.md) |
+| Uso real desde la apertura al público | 24 respuestas de 7 visitantes (hasta el 11/12), mediana de 3,4 s, ~US$0,0026 por respuesta | Tabla de registros leída el 12/12, [bitácora 12](bitacora/12-empaque-y-cierre.md) |
+| Otros modelos (misma suite, v9) | Gemini 3.1 Flash-Lite 95,4 %; Grok 4.1 Fast 95,8 %; Mistral-Large-3 93,0 %; DeepSeek-V4-Flash 89,2 % (no cumple restricciones); gpt-5.4-nano 87,5 %. Ninguno superó a Gemini 3.5 Flash-Lite (95,9 %, 1,3 s) | [Bitácora 11](bitacora/11-comparacion-azure.md), [procedimiento de cambio](fichas/procedimiento-cambio-modelo.md) |
+| Seguridad (OWASP, 07 al 11/12) | 72 chequeos cumplen, 13 no aplican, 0 fallan | Resumen en [`../docs/TODO.md`](../docs/TODO.md); el reporte completo no se publica |
+| Pruebas del backend | 1.238 pruebas pasan | [`../docs/MEMORY.md`](../docs/MEMORY.md) |
+| Costo de construcción | US$355,83 a precio de lista (precio sombra: plan de tarifa fija, costo marginal 0); 57 eventos medidos; 4,7 h de agente activo | [Reporte de esfuerzo](metrics/reports/2026-11-16-a-2026-12-12.md), [bitácora 12](bitacora/12-empaque-y-cierre.md) |
+| Gasto real fuera de la suscripción | Gemini COP$25.200 desde noviembre (evaluación y operación juntas); Azure US$3,77 (cuatro modelos) | [Bitácora 12 §1](bitacora/12-empaque-y-cierre.md) |
+| **No se puede afirmar** | Una tasa de error en producción (46 respuestas, casi todas del personal); el costo por conversación de Azure; el costo de construcción completo (el registro es un piso) | [Bitácora 12 §3](bitacora/12-empaque-y-cierre.md) |
+
+**Lo que sigue:** la guía para la librería (`T-0100e`); observar la primera semana pública y repetir el análisis cuando haya unas 100 respuestas con peso del público; y, en el backlog, el costo por conversación y los embeddings de Azure, que toda petición por país, género o región pase por `buscar_libros`, y el rango de edad desde las editoriales ([ficha](fichas/clasificacion-por-edad.md)).
 
 ---
 
@@ -82,12 +98,13 @@ Decisiones clave (detalle en los ADR-013 a ADR-019 de [`../docs/MEMORY.md`](../d
 
 ```
 asistente-ia/
-  README.md                  este archivo
+  README.md                  este archivo (README.en.md: versión en inglés)
   PLAN.md                    fases, criterios de terminado y estado
   fichas/
     caso-de-uso.md           problema, usuarios, datos, indicadores, riesgos, escalamiento (antes de construir)
     riesgos-y-controles.md   OWASP Top 10 para LLM aplicado a este asistente
     datos-de-autores.md      plan de los datos de autores (T-0051)
+    procedimiento-cambio-modelo.md  cómo cambiar de modelo o de versión con evidencia
     clasificacion-por-edad.md  campo «Clasificación por edad» eliminado (02/12/2026): qué se averiguó y condiciones para retomar el rango de edad
   bitacora/
     README.md                índice, glosario y mapa capacidad → evidencia
