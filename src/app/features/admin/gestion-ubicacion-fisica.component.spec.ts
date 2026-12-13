@@ -421,4 +421,126 @@ describe('GestionUbicacionFisicaComponent', () => {
       expect(fixture.nativeElement.textContent).toContain('La ubicación no existe.');
     });
   });
+
+  // ---------------------------------------------------------------------
+  // Filtros de las listas
+  // ---------------------------------------------------------------------
+
+  describe('filtros de Muebles y Ubicaciones', () => {
+    const muebleCajon: Mueble = { muebleId: 'm3', espacioId: 'e1', nombre: 'Cajón de ofertas' };
+    const ubicacionMesa: Ubicacion = { ubicacionId: 'u2', muebleId: 'm2', nombre: 'Estante 1' };
+    const ubicacionCajon: Ubicacion = { ubicacionId: 'u3', muebleId: 'm3', nombre: 'Nivel superior' };
+    const datos = {
+      espacios: [espacioPrincipal, espacioTerraza],
+      muebles: [muebleBiblioteca, muebleMesa, muebleCajon],
+      ubicaciones: [ubicacionEstante, ubicacionMesa, ubicacionCajon],
+    };
+
+    function elegir(fixture: ComponentFixture<GestionUbicacionFisicaComponent>, selector: string, valor: string) {
+      const select = fixture.nativeElement.querySelector(selector) as HTMLSelectElement;
+      select.value = valor;
+      select.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+    }
+
+    function escribir(fixture: ComponentFixture<GestionUbicacionFisicaComponent>, selector: string, texto: string) {
+      const entrada = fixture.nativeElement.querySelector(selector) as HTMLInputElement;
+      entrada.value = texto;
+      entrada.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+    }
+
+    it('Muebles: sin filtros muestra todos y el contador', () => {
+      const { fixture } = configurarPrueba(datos);
+
+      botonPorTexto(fixture, 'Muebles').click();
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.textContent).toContain('Mostrando 3 de 3');
+    });
+
+    it('Muebles: filtra por espacio', () => {
+      const { fixture } = configurarPrueba(datos);
+      botonPorTexto(fixture, 'Muebles').click();
+      fixture.detectChanges();
+
+      elegir(fixture, 'select[aria-label="Filtrar por espacio"]', 'e1');
+
+      const texto = fixture.nativeElement.textContent as string;
+      expect(texto).toContain('Mostrando 2 de 3');
+      expect(texto).toContain('Biblioteca 1');
+      expect(texto).toContain('Cajón de ofertas');
+      expect(texto).not.toContain('Mesa de descuentos');
+    });
+
+    it('Muebles: la búsqueda por nombre ignora tildes y mayúsculas', () => {
+      const { fixture } = configurarPrueba(datos);
+      botonPorTexto(fixture, 'Muebles').click();
+      fixture.detectChanges();
+
+      escribir(fixture, 'input[aria-label="Buscar mueble por nombre"]', 'CAJON');
+
+      const texto = fixture.nativeElement.textContent as string;
+      expect(texto).toContain('Mostrando 1 de 3');
+      expect(texto).toContain('Cajón de ofertas');
+      expect(texto).not.toContain('Biblioteca 1');
+    });
+
+    it('Muebles: sin coincidencias avisa y «Quitar filtros» restablece la lista', () => {
+      const { fixture } = configurarPrueba(datos);
+      botonPorTexto(fixture, 'Muebles').click();
+      fixture.detectChanges();
+
+      escribir(fixture, 'input[aria-label="Buscar mueble por nombre"]', 'zzz');
+      expect(fixture.nativeElement.textContent).toContain('Ningún mueble coincide con los filtros.');
+
+      botonPorTexto(fixture, 'Quitar filtros').click();
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.textContent).toContain('Mostrando 3 de 3');
+    });
+
+    it('Ubicaciones: filtra por espacio y por mueble', () => {
+      const { fixture } = configurarPrueba(datos);
+      botonPorTexto(fixture, 'Ubicaciones').click();
+      fixture.detectChanges();
+
+      elegir(fixture, 'select[aria-label="Filtrar por espacio"]', 'e1');
+      expect(fixture.nativeElement.textContent).toContain('Mostrando 2 de 3');
+
+      elegir(fixture, 'select[aria-label="Filtrar por mueble"]', 'm3');
+      const texto = fixture.nativeElement.textContent as string;
+      expect(texto).toContain('Mostrando 1 de 3');
+      expect(texto).toContain('Nivel superior');
+    });
+
+    it('Ubicaciones: el filtro de mueble solo ofrece los del espacio elegido y se limpia al cambiar de espacio', () => {
+      const { fixture } = configurarPrueba(datos);
+      botonPorTexto(fixture, 'Ubicaciones').click();
+      fixture.detectChanges();
+
+      elegir(fixture, 'select[aria-label="Filtrar por espacio"]', 'e1');
+      const opciones = fixture.nativeElement.querySelectorAll('select[aria-label="Filtrar por mueble"] option');
+      // «Todos los muebles» + los 2 muebles del espacio principal.
+      expect(opciones.length).toBe(3);
+
+      elegir(fixture, 'select[aria-label="Filtrar por mueble"]', 'm1');
+      elegir(fixture, 'select[aria-label="Filtrar por espacio"]', 'e2');
+
+      expect(instanciaDe(fixture).filtroUbicacionMuebleId()).toBe('');
+      expect(fixture.nativeElement.textContent).toContain('Mostrando 1 de 3');
+    });
+
+    it('Ubicaciones: la búsqueda por nombre se combina con los selectores', () => {
+      const { fixture } = configurarPrueba(datos);
+      botonPorTexto(fixture, 'Ubicaciones').click();
+      fixture.detectChanges();
+
+      escribir(fixture, 'input[aria-label="Buscar ubicación por nombre"]', 'estante');
+      expect(fixture.nativeElement.textContent).toContain('Mostrando 2 de 3');
+
+      elegir(fixture, 'select[aria-label="Filtrar por espacio"]', 'e2');
+      expect(fixture.nativeElement.textContent).toContain('Mostrando 1 de 3');
+    });
+  });
 });

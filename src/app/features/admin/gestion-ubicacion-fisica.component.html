@@ -150,8 +150,40 @@
         } @else if (muebles().length === 0) {
           <p class="text-sm text-primary/70">Todavía no hay muebles registrados.</p>
         } @else {
+          <div class="mb-3 grid gap-2 sm:grid-cols-2">
+            <select
+              aria-label="Filtrar por espacio"
+              [value]="filtroMuebleEspacioId()"
+              (change)="filtroMuebleEspacioId.set(valorDe($event))"
+              class="w-full rounded-xl border border-primary/20 bg-white px-3 py-2 text-sm text-primary"
+            >
+              <option value="">Todos los espacios</option>
+              @for (espacio of espacios(); track espacio.espacioId) {
+                <option [value]="espacio.espacioId">{{ espacio.nombre }}</option>
+              }
+            </select>
+            <input
+              type="search"
+              aria-label="Buscar mueble por nombre"
+              placeholder="Buscar por nombre"
+              [value]="filtroMuebleTexto()"
+              (input)="filtroMuebleTexto.set(valorDe($event))"
+              class="w-full rounded-xl border border-primary/20 px-3 py-2 text-sm text-primary"
+            />
+          </div>
+          <div class="mb-3 flex items-center justify-between gap-2 text-xs text-primary/60">
+            <span>Mostrando {{ mueblesFiltrados().length }} de {{ muebles().length }}</span>
+            @if (hayFiltroMuebles()) {
+              <button type="button" (click)="limpiarFiltrosMuebles()" class="font-semibold text-secondary underline">
+                Quitar filtros
+              </button>
+            }
+          </div>
+          @if (mueblesFiltrados().length === 0) {
+            <p class="text-sm text-primary/70">Ningún mueble coincide con los filtros.</p>
+          }
           <ul class="flex flex-col gap-2">
-            @for (mueble of muebles(); track mueble.muebleId) {
+            @for (mueble of mueblesFiltrados(); track mueble.muebleId) {
               <li class="flex items-center justify-between gap-2 rounded-xl border border-primary/10 px-3 py-2">
                 <div class="min-w-0">
                   <p class="truncate text-sm text-primary">{{ mueble.nombre }}</p>
@@ -262,8 +294,51 @@
         } @else if (ubicaciones().length === 0) {
           <p class="text-sm text-primary/70">Todavía no hay ubicaciones registradas.</p>
         } @else {
+          <div class="mb-3 grid gap-2 sm:grid-cols-3">
+            <select
+              aria-label="Filtrar por espacio"
+              [value]="filtroUbicacionEspacioId()"
+              (change)="alCambiarFiltroEspacioUbicacion(valorDe($event))"
+              class="w-full rounded-xl border border-primary/20 bg-white px-3 py-2 text-sm text-primary"
+            >
+              <option value="">Todos los espacios</option>
+              @for (espacio of espacios(); track espacio.espacioId) {
+                <option [value]="espacio.espacioId">{{ espacio.nombre }}</option>
+              }
+            </select>
+            <select
+              aria-label="Filtrar por mueble"
+              [value]="filtroUbicacionMuebleId()"
+              (change)="filtroUbicacionMuebleId.set(valorDe($event))"
+              class="w-full rounded-xl border border-primary/20 bg-white px-3 py-2 text-sm text-primary"
+            >
+              <option value="">Todos los muebles</option>
+              @for (mueble of mueblesParaFiltroUbicacion(); track mueble.muebleId) {
+                <option [value]="mueble.muebleId">{{ mueble.nombre }}</option>
+              }
+            </select>
+            <input
+              type="search"
+              aria-label="Buscar ubicación por nombre"
+              placeholder="Buscar por nombre"
+              [value]="filtroUbicacionTexto()"
+              (input)="filtroUbicacionTexto.set(valorDe($event))"
+              class="w-full rounded-xl border border-primary/20 px-3 py-2 text-sm text-primary"
+            />
+          </div>
+          <div class="mb-3 flex items-center justify-between gap-2 text-xs text-primary/60">
+            <span>Mostrando {{ ubicacionesFiltradas().length }} de {{ ubicaciones().length }}</span>
+            @if (hayFiltroUbicaciones()) {
+              <button type="button" (click)="limpiarFiltrosUbicaciones()" class="font-semibold text-secondary underline">
+                Quitar filtros
+              </button>
+            }
+          </div>
+          @if (ubicacionesFiltradas().length === 0) {
+            <p class="text-sm text-primary/70">Ninguna ubicación coincide con los filtros.</p>
+          }
           <ul class="flex flex-col gap-2">
-            @for (ubicacion of ubicaciones(); track ubicacion.ubicacionId) {
+            @for (ubicacion of ubicacionesFiltradas(); track ubicacion.ubicacionId) {
               <li class="flex items-center justify-between gap-2 rounded-xl border border-primary/10 px-3 py-2">
                 <div class="min-w-0">
                   <p class="truncate text-sm text-primary">{{ ubicacion.nombre }}</p>
