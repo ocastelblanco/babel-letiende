@@ -46,17 +46,17 @@
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "devDependencies": {
-    "@angular/build": "^22.3.1",
-    "@angular/cli": "^22.3.1",
-    "@angular/compiler-cli": "^22.3.3",
+    "@angular/build": "^22.3.2",
+    "@angular/cli": "^22.3.2",
+    "@angular/compiler-cli": "^22.3.4",
     "@tailwindcss/postcss": "^4.3.3",
     "@types/aws-lambda": "8.10.165",
     "@types/express": "^5.0.1",
     "@types/node": "^20.17.19",
     "jsdom": "^28.0.0",
-    "postcss": "^8.5.19",
-    "prettier": "^3.8.1",
-    "serverless": "4.49.0",
+    "postcss": "^8.5.35",
+    "prettier": "^3.10.3",
+    "serverless": "4.50.0",
     "tailwindcss": "^4.3.3",
     "typescript": "~6.0.2",
     "vitest": "^4.0.8"
